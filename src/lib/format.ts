@@ -70,7 +70,16 @@ export function initials(name: string): string {
 
 /** CSV cell with formula-injection guard (prototype csvCell). */
 export function csvCell(v: unknown): string {
-  let t = v === null || v === undefined ? "" : String(v);
+  let t =
+    v === null || v === undefined
+      ? ""
+      : typeof v === "string"
+        ? v
+        : typeof v === "number" || typeof v === "boolean"
+          ? String(v)
+          : v instanceof Date
+            ? v.toISOString()
+            : JSON.stringify(v);
   if (/^[=+\-@\t\r]/.test(t)) t = `'${t}`;
   return `"${t.replace(/"/g, '""')}"`;
 }

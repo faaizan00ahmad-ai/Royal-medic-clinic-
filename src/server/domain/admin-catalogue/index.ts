@@ -283,8 +283,8 @@ export async function saveContentBlock(actor: Actor, key: ContentKey, value: unk
   await db.$transaction(async (tx) => {
     await tx.contentBlock.upsert({
       where: { key_locale: { key, locale: "en" } },
-      create: { key, locale: "en", value: parsed.data as Prisma.InputJsonValue, updatedById: userId },
-      update: { value: parsed.data as Prisma.InputJsonValue, updatedById: userId },
+      create: { key, locale: "en", value: parsed.data, updatedById: userId },
+      update: { value: parsed.data, updatedById: userId },
     });
     await audit(tx, actor, "content.update", { entityType: "ContentBlock", entityId: key, summary: `Updated website content: ${key}` });
   });

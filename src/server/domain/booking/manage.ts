@@ -36,7 +36,7 @@ export async function cancelAppointmentTx(
   tx: Tx,
   actor: Actor,
   appointmentId: string,
-  opts: { by: "PATIENT" | "STAFF" | "SYSTEM"; reason: string; refundCents: number | "full" | 0; notify: boolean },
+  opts: { by: "PATIENT" | "STAFF" | "SYSTEM"; reason: string; /** 0 = no refund */ refundCents: number | "full"; notify: boolean },
 ) {
   const a = await tx.appointment.findUniqueOrThrow({ where: { id: appointmentId }, include: { payments: true } });
   if (!(ACTIVE as readonly string[]).includes(a.status)) throw new DomainError("CONFLICT", "This appointment cannot be cancelled");

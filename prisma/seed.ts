@@ -156,7 +156,7 @@ async function main() {
     await db.contentBlock.upsert({
       where: { key_locale: { key, locale: "en" } },
       update: {},
-      create: { key, locale: "en", value: CONTENT_DEFAULTS[key] as Prisma.InputJsonValue },
+      create: { key, locale: "en", value: CONTENT_DEFAULTS[key] },
     });
   for (const kind of Object.keys(DEFAULT_TEMPLATES) as TemplateKind[])
     await db.messageTemplate.upsert({
@@ -200,7 +200,7 @@ async function main() {
           locale: "en",
           status: PUBLISH ? "PUBLISHED" : "DRAFT",
           publishedAt: PUBLISH ? new Date() : null,
-          snapshot: content as unknown as Prisma.InputJsonValue,
+          snapshot: content,
           sections: {
             create: content.sections.map((s, si) => ({
               title: s.title,

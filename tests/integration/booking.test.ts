@@ -10,13 +10,14 @@ import { signManageToken } from "@/server/infra/tokens";
 import { sha256Hex } from "@/server/infra/crypto";
 import { localToUtc, addDays, todayLocal, weekdayOf } from "@/lib/time";
 import type { BookingSubmit } from "@/lib/schemas/booking";
+import { PatientInputSchema } from "@/lib/schemas/patient";
 
 let serviceId = "";
 let longServiceId = "";
 let doctorId = "";
 let friday = "";
 
-const patient = {
+const rawPatient = {
   firstName: "Aoife",
   lastName: "Test",
   dateOfBirth: "1990-01-01",
@@ -29,6 +30,7 @@ const patient = {
   coverType: "NONE" as const,
   interpreterRequired: false,
 };
+const patient = PatientInputSchema.parse(rawPatient);
 const consents = { privacy: true as const, terms: true as const, comms: true as const, health: true as const, marketing: false };
 
 beforeAll(async () => {
@@ -106,7 +108,7 @@ describe("booking submit, payment and cancellation", () => {
 
   it("medical card holders are never charged online", async () => {
     const h = await createHold({ serviceId, doctorId, start: at(10 * 60) });
-    await submitBooking({ ...input("ONLINE"), patient: { ...patient, email: "mc@example.test", coverType: "MEDICAL_CARD" } }, { holdToken: h.token, verifiedEmail: "mc@example.test", actor: { type: "PATIENT" } });
+    await submitBooking({ ...input("ONLINE"), patient: PatientInputSchema.parse({ ...rawPatient, email: "mc@example.test", coverType: "MEDICAL_CARD" }) }, { holdToken: h.token, verifiedEmail: "mc@example.test", actor: { type: "PATIENT" } });
     const a = await db.appointment.findUniqueOrThrow({ where: { id: h.appointmentId }, include: { payments: true } });
     expect(a.status).toBe("CONFIRMED");
     expect(a.payments).toHaveLength(0);
@@ -114,7 +116,7 @@ describe("booking submit, payment and cancellation", () => {
 
   it("online (mock) payment confirmation is idempotent; cancel refunds in full", async () => {
     const h = await createHold({ serviceId, doctorId, start: at(11 * 60) });
-    const r = await submitBooking({ ...input("ONLINE"), patient: { ...patient, email: "pay@example.test" } }, { holdToken: h.token, verifiedEmail: "pay@example.test", actor: { type: "PATIENT" } });
+    const r = await submitBooking({ ...input("ONLINE"), patient: PatientInputSchema.parse({ ...rawPatient, email: "pay@example.test" }) }, { holdToken: h.token, verifiedEmail: "pay@example.test", actor: { type: "PATIENT" } });
     expect(r.kind).toBe("checkout");
     const p = await db.payment.findFirstOrThrow({ where: { appointmentId: h.appointmentId } });
     const [x, y] = await Promise.all([confirmPaid(p.id, { method: "mock" }), confirmPaid(p.id, { method: "mock" })]);

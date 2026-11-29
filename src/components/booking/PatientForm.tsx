@@ -26,7 +26,7 @@ export function PatientForm({
   medicalCardNote: string;
   lockEmail?: boolean;
 }) {
-  const s = (k: string) => (typeof values[k] === "string" ? (values[k] as string) : "");
+  const s = (k: string) => (typeof values[k] === "string" ? (values[k]) : "");
   const dob = s("dateOfBirth");
   const minor = /^\d{4}-\d{2}-\d{2}$/.test(dob) && ageOn(dob, new Date().toISOString().slice(0, 10)) < GUARDIAN_AGE;
   const under16 = minor && ageOn(dob, new Date().toISOString().slice(0, 10)) < 16;

@@ -80,7 +80,8 @@ export interface HoldResult {
  */
 export async function createHold(input: {
   serviceId: string;
-  doctorId: string | "any";
+  /** A doctor id, or "any". */
+  doctorId: string;
   start: Date;
   previousToken?: string;
   now?: Date;

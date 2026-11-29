@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 
 export default async function BookPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
-  const one = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string) : undefined);
+  const one = (k: string) => (typeof sp[k] === "string" ? (sp[k]) : undefined);
   const [services, doctorsBy, emergency, intro, location, settings, hold] = await Promise.all([
     getServices(),
     bookableDoctorsByService(),

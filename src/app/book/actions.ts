@@ -1,7 +1,7 @@
 "use server";
 import { cookies } from "next/headers";
 import { after } from "next/server";
-import { z } from "zod";
+import { type z } from "zod";
 import { createHold, extendHold, findHold, releaseHoldByToken, submitBooking } from "@/server/domain/booking";
 import { serviceBySlug } from "@/server/domain/availability";
 import { patientsForEmail, requestCode, verifyCode, type KnownPatient } from "@/server/domain/patients";

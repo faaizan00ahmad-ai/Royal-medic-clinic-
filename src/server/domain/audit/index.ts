@@ -1,5 +1,5 @@
 import "server-only";
-import { db, Prisma, type Tx } from "@/server/infra/db";
+import { db, type Prisma, type Tx } from "@/server/infra/db";
 
 /** Who is acting. Every domain function takes one and checks permissions itself. */
 export type Role = "OWNER" | "ADMIN" | "RECEPTION" | "DOCTOR";

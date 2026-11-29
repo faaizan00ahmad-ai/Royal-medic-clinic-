@@ -8,7 +8,6 @@ export function DiaryPoller() {
   const last = useRef<string | null>(null);
   const [toast, setToast] = useState("");
   useEffect(() => {
-    let timer: ReturnType<typeof setInterval> | undefined;
     const tick = async () => {
       if (document.visibilityState !== "visible") return;
       try {
@@ -29,11 +28,11 @@ export function DiaryPoller() {
       }
     };
     void tick();
-    timer = setInterval(() => void tick(), 15_000);
+    const timer = setInterval(() => void tick(), 15_000);
     const onVis = () => document.visibilityState === "visible" && void tick();
     document.addEventListener("visibilitychange", onVis);
     return () => {
-      if (timer) clearInterval(timer);
+      clearInterval(timer);
       document.removeEventListener("visibilitychange", onVis);
     };
   }, [router]);

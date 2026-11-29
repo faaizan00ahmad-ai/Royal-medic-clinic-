@@ -55,7 +55,7 @@ async function writeContent(tx: Tx, versionId: string, content: VersionContent) 
         },
       },
     });
-  await tx.questionnaireVersion.update({ where: { id: versionId }, data: { snapshot: content as unknown as Prisma.InputJsonValue } });
+  await tx.questionnaireVersion.update({ where: { id: versionId }, data: { snapshot: content } });
 }
 
 /** The editable draft, cloned from the latest version if none exists. */

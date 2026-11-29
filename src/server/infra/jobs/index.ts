@@ -1,6 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { db, type Tx, Prisma } from "../db";
+import { db, type Tx, type Prisma } from "../db";
 import { log } from "../logger";
 
 /**

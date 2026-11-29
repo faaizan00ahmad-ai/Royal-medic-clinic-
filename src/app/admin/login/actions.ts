@@ -8,6 +8,11 @@ import { clientIpHash } from "@/server/domain/security";
 import { setSessionCookie } from "../_lib/auth";
 import { errorCopy } from "@/lib/errors";
 
+const fstr = (f: FormData, k: string) => {
+  const v = f.get(k);
+  return typeof v === "string" ? v : "";
+};
+
 export type FormState = { error?: string } | null;
 
 export async function loginAction(_s: FormState, form: FormData): Promise<FormState> {
@@ -26,7 +31,7 @@ export async function loginAction(_s: FormState, form: FormData): Promise<FormSt
 }
 
 export async function twoFactorAction(_s: FormState, form: FormData): Promise<FormState> {
-  const code = String(form.get("code") ?? "");
+  const code = fstr(form, "code");
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) redirect("/admin/login");
   try {
@@ -66,9 +71,9 @@ export async function logoutAction() {
 }
 
 export async function setPasswordAction(_s: FormState, form: FormData): Promise<FormState> {
-  const token = String(form.get("token") ?? "");
-  const pw = String(form.get("password") ?? "");
-  if (pw !== String(form.get("confirm") ?? "")) return { error: "The two passwords do not match." };
+  const token = fstr(form, "token");
+  const pw = fstr(form, "password");
+  if (pw !== fstr(form, "confirm")) return { error: "The two passwords do not match." };
   try {
     await setPasswordWithToken(token, pw);
   } catch (e) {

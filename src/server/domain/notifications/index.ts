@@ -133,7 +133,7 @@ export async function handleEmailJob(payload: Record<string, unknown>): Promise<
     if (!a || !a.patient) return;
     const values = appointmentValues(a);
     if (kind === "CLINIC_NOTIFICATION") {
-      const r = await renderEmail(kind, { ref: a.reference, when: values.when, payment: String(payload.event ?? a.status).toLowerCase() });
+      const r = await renderEmail(kind, { ref: a.reference, when: values.when, payment: (typeof payload.event === "string" ? payload.event : a.status).toLowerCase() });
       await sendEmail({ kind, to: env().CLINIC_NOTIFY_EMAIL, ...r, appointmentId: a.id, idempotencyKey: key });
       return;
     }

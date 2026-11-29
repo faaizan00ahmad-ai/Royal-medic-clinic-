@@ -13,7 +13,8 @@ export type { AvailabilityResult, Slot } from "./engine";
 
 export interface AvailabilityQuery {
   serviceId: string;
-  doctorId?: string | "any";
+  /** A doctor id, or "any". */
+  doctorId?: string;
   fromDate?: string;
   days?: number;
   now?: Date;

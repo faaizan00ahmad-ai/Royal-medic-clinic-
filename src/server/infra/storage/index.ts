@@ -42,7 +42,7 @@ const localDisk: Storage = {
   },
 };
 
-function supabaseStorage(client: SupabaseClient): Storage {
+function supabaseStorage(client: Pick<SupabaseClient, "storage">): Storage {
   const e = env();
   const priv = () => client.storage.from(e.SUPABASE_PRIVATE_BUCKET);
   const pub = () => client.storage.from(e.SUPABASE_PUBLIC_BUCKET);

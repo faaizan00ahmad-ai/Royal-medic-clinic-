@@ -227,7 +227,7 @@ export const getGallery = cached(
 const loadContentBlocks = cached(
   async () => {
     const rows = await db.contentBlock.findMany({ where: { locale: "en" } });
-    return Object.fromEntries(rows.map((r) => [r.key, r.value])) as Record<string, unknown>;
+    return Object.fromEntries(rows.map((r) => [r.key, r.value]));
   },
   ["content-blocks"],
   [TAGS.contentAll],

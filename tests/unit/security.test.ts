@@ -16,7 +16,8 @@ describe("crypto envelope", () => {
   });
   it("detects tampering", () => {
     const { data } = encryptJson({ a: 1 }, "x");
-    data[data.length - 20] ^= 0xff;
+    const i = data.length - 20;
+    data[i] = (data[i] ?? 0) ^ 0xff;
     expect(() => decryptJson(data, "x")).toThrow();
   });
   it("decrypts with an older (rotated) key", () => {
