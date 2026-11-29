@@ -1,0 +1,62 @@
+import type { Metadata } from "next";
+import { Catalogue, type CatItem, type CatRail } from "@/components/site/Catalogue";
+import { getCategories, getServices } from "@/server/domain/content";
+import { priceLabel } from "@/lib/format";
+
+export const revalidate = 300;
+export const metadata: Metadata = {
+  title: "Services",
+  description: "GP consultations, urgent care, screening, women's and men's health, blood tests and more at Royal Medics, Barronstrand Street, Waterford.",
+  alternates: { canonical: "/services" },
+};
+
+const STEPS = [
+  ["Book online", "Use our booking page or call us to choose a convenient date and time."],
+  ["Arrive and check in", "Arrive 5 to 10 minutes early with your ID and any relevant documents."],
+  ["Consultation", "The doctor listens, examines and gives clear guidance. Approximately 15 to 20 minutes."],
+  ["Treatment plan", "Leave with a clear plan: prescriptions, referrals or follow-up as needed."],
+] as const;
+
+export default async function ServicesPage() {
+  const [services, categories] = await Promise.all([getServices(), getCategories()]);
+  const rails: CatRail[] = [
+    { key: "book", title: "Book online", sub: "Pick a free time in a few taps", tag: "Book online" },
+    ...categories
+      .filter((c) => services.some((s) => s.categorySlug === c.slug && !s.bookableOnline))
+      .map((c) => ({ key: c.slug, title: c.name, sub: c.blurb, tag: c.name })),
+  ];
+  const items: CatItem[] = services.map((s) => ({
+    slug: s.slug,
+    name: s.name,
+    meta: s.bookableOnline ? `${s.durationMin} min · ${s.channels.includes("PHONE") && !s.channels.includes("IN_PERSON") ? "Phone" : "In-person"}` : s.categoryName ?? "",
+    text: s.shortDescription,
+    price: s.priceText || s.priceCents !== null ? priceLabel(s) : "",
+    bookable: s.bookableOnline,
+    rail: s.bookableOnline ? "book" : (s.categorySlug ?? "care"),
+    highlights: s.highlights,
+    imageUrl: s.imageUrl,
+  }));
+  return (
+    <section className="sec">
+      <p className="eyebrow">What we offer</p>
+      <h1>Services</h1>
+      <p className="lead">Swipe through our catalogue. Tap any card for details, or book in a few taps.</p>
+      <Catalogue rails={rails} items={items} />
+      <section className="railsec" aria-labelledby="exp-t">
+        <div className="railhead">
+          <h2 id="exp-t">What to expect on your first visit</h2>
+        </div>
+        <div className="how">
+          {STEPS.map(([t, d]) => (
+            <div className="card" key={t}>
+              <h3>{t}</h3>
+              <p className="mut small" style={{ margin: 0 }}>
+                {d}
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
+    </section>
+  );
+}

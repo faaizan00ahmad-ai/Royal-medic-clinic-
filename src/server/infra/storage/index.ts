@@ -72,8 +72,12 @@ export function storage(): Storage {
   if (instance) return instance;
   const e = env();
   instance =
-    e.SUPABASE_URL && e.SUPABASE_SERVICE_ROLE_KEY
-      ? supabaseStorage(createClient(e.SUPABASE_URL, e.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } }))
+    e.NEXT_PUBLIC_SUPABASE_URL && e.SUPABASE_SECRET_KEY
+      ? supabaseStorage(
+          createClient(e.NEXT_PUBLIC_SUPABASE_URL, e.SUPABASE_SECRET_KEY, {
+            auth: { persistSession: false, autoRefreshToken: false },
+          }),
+        )
       : localDisk;
   return instance;
 }

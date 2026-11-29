@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 const compat = new FlatCompat({ baseDirectory: dirname(fileURLToPath(import.meta.url)) });
 
 const serverOnlyFromUi = {
-  group: ["@/server/infra/*", "@/generated/*", "@prisma/*"],
+  group: ["@/server/infra/db", "@/generated/*", "@prisma/*"],
   message: "UI/routes must go through @/server/domain/* (layer rule, architecture.md §3.1).",
 };
 

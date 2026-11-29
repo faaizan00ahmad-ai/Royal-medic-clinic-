@@ -23,7 +23,7 @@ const appHost = (() => {
 
 const supabaseHost = (() => {
   try {
-    return process.env.SUPABASE_URL ? new URL(process.env.SUPABASE_URL).hostname : undefined;
+    return process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname : undefined;
   } catch {
     return undefined;
   }

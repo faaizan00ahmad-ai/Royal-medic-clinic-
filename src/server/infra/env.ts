@@ -27,8 +27,9 @@ const Schema = z.object({
   RESEND_API_KEY: z.string().optional(),
   EMAIL_FROM: z.string().default("Royal Medics <bookings@mail.royalclinicmedics.ie>"),
   CLINIC_NOTIFY_EMAIL: z.string().default("info@royalclinicmedics.ie"),
-  SUPABASE_URL: z.string().optional(),
-  SUPABASE_SERVICE_ROLE_KEY: z.string().optional(),
+  NEXT_PUBLIC_SUPABASE_URL: z.string().url().optional(),
+  /** Server-only Supabase secret key (Storage). Never exposed to the browser. */
+  SUPABASE_SECRET_KEY: z.string().optional(),
   SUPABASE_PUBLIC_BUCKET: z.string().default("media"),
   SUPABASE_PRIVATE_BUCKET: z.string().default("patient-uploads"),
   GOOGLE_MAPS_EMBED_KEY: z.string().optional(),
@@ -53,7 +54,7 @@ export function env(): Env {
   const e = parsed.data;
   if (e.VERCEL_ENV === "production") {
     const missing = (
-      ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "RESEND_API_KEY", "SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"] as const
+      ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "RESEND_API_KEY", "NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_SECRET_KEY"] as const
     ).filter((k) => !e[k]);
     if (missing.length) throw new Error(`Production requires: ${missing.join(", ")}`);
     for (const k of ["TOKEN_HMAC_SECRET", "MANAGE_TOKEN_SECRET", "SESSION_SECRET", "CRON_SECRET"] as const)
