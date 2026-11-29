@@ -27,7 +27,7 @@ const Schema = z.object({
   RESEND_API_KEY: z.string().optional(),
   EMAIL_FROM: z.string().default("Royal Medics <bookings@mail.royalclinicmedics.ie>"),
   CLINIC_NOTIFY_EMAIL: z.string().default("info@royalclinicmedics.ie"),
-  NEXT_PUBLIC_SUPABASE_URL: z.string().url().optional(),
+  SUPABASE_URL: z.string().url().optional(),
   /** Server-only Supabase secret key (Storage). Never exposed to the browser. */
   SUPABASE_SECRET_KEY: z.string().optional(),
   SUPABASE_PUBLIC_BUCKET: z.string().default("media"),
@@ -54,11 +54,15 @@ export function env(): Env {
   const e = parsed.data;
   if (e.VERCEL_ENV === "production") {
     const missing = (
-      ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "RESEND_API_KEY", "NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_SECRET_KEY"] as const
+      ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "RESEND_API_KEY", "SUPABASE_URL", "SUPABASE_SECRET_KEY"] as const
     ).filter((k) => !e[k]);
     if (missing.length) throw new Error(`Production requires: ${missing.join(", ")}`);
-    for (const k of ["TOKEN_HMAC_SECRET", "MANAGE_TOKEN_SECRET", "SESSION_SECRET", "CRON_SECRET"] as const)
-      if (e[k].length < 32) throw new Error(`${k} must be at least 32 characters in production`);
+    for (const k of ["TOKEN_HMAC_SECRET", "MANAGE_TOKEN_SECRET", "SESSION_SECRET", "CRON_SECRET", "IP_HASH_SALT"] as const)
+      if (e[k].length < 32 || /REPLACE|test-/i.test(e[k])) throw new Error(`${k} must be a real secret of at least 32 characters in production`);
+    // Dev keys (generated into .env.local with "dev" key ids) or placeholders must never protect real data.
+    const keyIds = e.DATA_ENCRYPTION_KEYS.split(",").map((p) => p.trim().split(":")[0] ?? "");
+    if (/REPLACE/.test(e.DATA_ENCRYPTION_KEYS) || keyIds.some((id) => id.startsWith("dev")))
+      throw new Error("DATA_ENCRYPTION_KEYS is a development or placeholder key; generate production keys (ids must not start with 'dev')");
     if (!e.APP_URL.startsWith("https://")) throw new Error("APP_URL must be https in production");
     if (e.DEV_SHOW_UNAPPROVED_QUESTIONNAIRES === "true") throw new Error("DEV_SHOW_UNAPPROVED_QUESTIONNAIRES is not allowed in production");
   }

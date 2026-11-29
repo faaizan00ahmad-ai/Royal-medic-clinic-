@@ -9,7 +9,7 @@ import { NextResponse, type NextRequest } from "next/server";
 const dev = process.env.NODE_ENV !== "production";
 const supabase = (() => {
   try {
-    return process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin : "";
+    return process.env.SUPABASE_URL ? new URL(process.env.SUPABASE_URL).origin : "";
   } catch {
     return "";
   }
