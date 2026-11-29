@@ -337,3 +337,24 @@ legend{font-weight:600;font-size:.92rem;padding:0;margin-bottom:6px}
 .next .btn.light{color:var(--brand)}
 @media(max-width:799px){.cookie{bottom:84px}}
 @media print{.topbar,.mbar,footer.site,.cookie{display:none!important}.shell{box-shadow:none;border-radius:0}}
+/* ===== admin ===== */
+.shell.admin .pillnav{order:3;flex:0 0 100%}
+.shell.admin .pillnav a{padding:0 14px}
+@media(min-width:800px){.shell.admin .pillnav{flex-wrap:wrap;overflow:visible}}
+.toast{display:block}
+.adminhead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.adminhead h1{font-size:2rem}
+.formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 14px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.inline{display:inline}
+.danger{color:var(--bad)!important}
+.kvcard dl.kv{gap:6px 18px}
+.qa dt{font-weight:600;color:var(--ink);margin-top:10px}.qa dd{margin:2px 0 0;color:#3d4a5c;white-space:pre-wrap}
+.flag-emergency{border-left:4px solid var(--red);padding-left:10px}
+.flag-urgent{border-left:4px solid #b7791f;padding-left:10px}
+.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.wk .col{gap:6px}
+.wk .card{padding:10px}
+@media(max-width:900px){.wk{grid-template-columns:1fr}}
+.tablewrap{overflow-x:auto}
+.tag.warn{background:#fdf0d5;color:#7a4a00}

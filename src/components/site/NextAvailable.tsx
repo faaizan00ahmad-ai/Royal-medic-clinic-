@@ -75,7 +75,7 @@ export function DayPickerCard({ service, serviceName, doctorName, priceLabel, du
 }) {
   const data = useAvailability(service, 7);
   const [sel, setSel] = useState<string | null>(null);
-  const days = data && data !== "error" ? data.days.slice(0, 5) : [];
+  const days = data && data !== "error" ? data.days.slice(0, 7) : [];
   const chosen = sel ?? days.find((d) => d.count > 0)?.date ?? days[0]?.date ?? null;
   const slots = chosen && data && data !== "error" ? (data.slots[chosen] ?? []).slice(0, 4) : [];
   return (

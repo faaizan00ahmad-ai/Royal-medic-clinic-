@@ -36,6 +36,7 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["@electric-sql/pglite", "sharp"],
   experimental: {
     serverActions: { allowedOrigins: [appHost], bodySizeLimit: "1mb" },
+    authInterrupts: true,
   },
   images: {
     formats: ["image/avif", "image/webp"],
