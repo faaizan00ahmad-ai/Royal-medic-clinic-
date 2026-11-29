@@ -1,0 +1,226 @@
+{
+  "gp-consultation": {
+    "body": "### Who it's for\n\nAdults and children with a new health concern, an ongoing condition, a prescription review or a form or certificate after a consultation. Phone consultation is available where suitable.\n\n### What happens\n\nYou tell the doctor what's going on, the doctor asks questions and examines you if needed, then explains the options. This may include a prescription, tests, a referral or self-care advice.\n\n### How long\n\n15 minutes (one main concern). Book a longer slot for several issues.\n\n### What to bring\n\nShared list. Also your parent or guardian for under-16s.\n\n### Preparation\n\nFill in the online questionnaire beforehand so more of the appointment is spent on you. Note down when symptoms started.",
+    "faqs": [
+      {
+        "q": "Can I get a sick cert?",
+        "a": "Certificates are given when the doctor has assessed you, normally at or soon after a consultation here. Book a GP consultation first if you haven't been seen."
+      },
+      {
+        "q": "Can I discuss more than one problem?",
+        "a": "A standard appointment usually covers one main concern. Tell us when booking so we can allow enough time."
+      }
+    ]
+  },
+  "urgent-care": {
+    "body": "### Who it's for\n\nProblems that need a doctor today but are not life-threatening: infections, earache, sore throat, urinary symptoms, rashes, minor injuries, sprains.\n\n### What happens\n\nSame-day assessment, treatment or prescription where appropriate, and onward referral if needed.\n\n### How long\n\n15 minutes.\n\n### What to bring\n\nShared list, plus details of any injury (how and when it happened).\n\n### Preparation\n\nBook the next available slot, including Friday or Saturday evening. If a slot isn't shown, phone 051 876531.",
+    "faqs": [
+      {
+        "q": "Is this an emergency department?",
+        "a": "No. For chest pain, severe breathlessness, stroke signs, serious injury or heavy bleeding, call 112/999 or go to the ED at University Hospital Waterford."
+      }
+    ]
+  },
+  "chest-pain-cardiac-assessment": {
+    "body": "### Who it's for\n\nPeople with **non-urgent**, recurring chest discomfort that has already settled, those with heart risk factors or a family history, or anyone needing an ECG or a heart check. **Not** for chest pain happening now.\n\n### What happens\n\nHistory, blood pressure, pulse and examination, a resting ECG, and blood tests (cholesterol, sugar) if needed. The doctor explains your risk and next steps, which may include a referral to cardiology.\n\n### How long\n\n30 minutes.\n\n### What to bring\n\nPrevious ECGs, letters, medication list, home blood pressure readings.\n\n### Preparation\n\nWear a top that's easy to remove for ECG stickers. If cholesterol bloods are planned, ask whether to fast.\n\n### Safety box (prominent)\n\nChest pain now, or pain that spreads to the arm, jaw or back with sweating, sickness or breathlessness, needs **112/999 now**. Do not book.",
+    "faqs": [
+      {
+        "q": "Will an ECG rule out heart disease?",
+        "a": "No single test can. The doctor uses it with your history and other results and will explain what it shows."
+      },
+      {
+        "q": "Do I need a referral?",
+        "a": "No, you can book directly."
+      },
+      {
+        "q": "Can I drive afterwards?",
+        "a": "Yes, a resting ECG and examination don't affect driving."
+      }
+    ]
+  },
+  "palpitations-assessment": {
+    "body": "### Who it's for\n\nPeople aware of a fast, pounding, fluttering or skipped heartbeat that comes and goes.\n\n### What happens\n\nQuestions about the episodes and triggers, examination, ECG, and blood tests (thyroid, blood count, salts). A heart monitor or referral may follow.\n\n### How long\n\n20–30 minutes.\n\n### What to bring\n\nSmartwatch or phone ECG recordings, a diary of episodes, a list of supplements and energy drinks.\n\n### Preparation\n\nIf you can, note the time, what you were doing and how long each episode lasted.",
+    "faqs": [
+      {
+        "q": "Are palpitations dangerous?",
+        "a": "Most are harmless, but some need treatment. That's why it is worth having them assessed. Palpitations with fainting, chest pain or breathlessness need urgent care (112/999)."
+      },
+      {
+        "q": "Can caffeine cause them?",
+        "a": "It can be a trigger for some people. The doctor will talk through yours."
+      }
+    ]
+  },
+  "respiratory-assessment": {
+    "body": "### Who it's for\n\nA cough lasting more than 3 weeks, wheeze, breathlessness on exertion, asthma or COPD reviews, recurring chest infections.\n\n### What happens\n\nHistory, chest examination, oxygen level, peak flow, an inhaler technique check, and a plan, X-ray or referral if needed.\n\n### How long\n\n20–30 minutes.\n\n### What to bring\n\nAll inhalers and spacers, peak-flow diary, discharge letters.\n\n### Preparation\n\nBring the inhalers you actually use. For spirometry, the clinic will advise if you need to pause inhalers.",
+    "faqs": [
+      {
+        "q": "When is a cough worth checking?",
+        "a": "If it lasts more than 3 weeks, or sooner if you cough up blood, lose weight or feel very unwell."
+      },
+      {
+        "q": "What if I'm very breathless?",
+        "a": "Severe breathlessness, blue lips or being unable to finish sentences means call 112/999."
+      }
+    ]
+  },
+  "endocrine-check-up": {
+    "body": "### Who it's for\n\nPeople with diabetes or thyroid conditions wanting a review, or anyone with symptoms such as thirst, passing urine often, tiredness or weight change.\n\n### What happens\n\nReview of symptoms, medicines and readings, blood pressure and weight, blood tests (HbA1c, thyroid, kidney, cholesterol), a foot check for diabetes, and a plan.\n\n### How long\n\n20–30 minutes.\n\n### What to bring\n\nGlucose meter or sensor readings, last HbA1c and thyroid results, all medicines.\n\n### Preparation\n\nFasting may be needed for some bloods. We'll tell you when you book. Don't stop diabetes medicines without advice.",
+    "faqs": [
+      {
+        "q": "Do I need to fast?",
+        "a": "Not for HbA1c or thyroid tests. A fasting glucose or lipid test may need 8–12 hours without food (water is fine). Your booking email will say."
+      },
+      {
+        "q": "Are you replacing my diabetes clinic?",
+        "a": "No. We can work alongside your hospital or GP team and share results with your permission."
+      },
+      {
+        "q": "Can you prescribe weight-loss injections?",
+        "a": "The doctor will discuss whether any treatment is suitable after assessment. No treatment can be promised in advance."
+      }
+    ]
+  },
+  "womens-health": {
+    "body": "### Who it's for\n\nContraception, period problems, menopause, pelvic or vaginal symptoms, breast concerns, pre-pregnancy advice, cervical screening.\n\n### What happens\n\nA private conversation and examination if needed, with a chaperone offered. Tests or referral as appropriate.\n\n### How long\n\n20–30 minutes.\n\n### What to bring\n\nDate of your last period, previous smear results, contraception details.\n\n### Preparation\n\nFor a smear, book mid-cycle when not bleeding if possible, and avoid lubricants or pessaries for 2 days beforehand.",
+    "faqs": [
+      {
+        "q": "Is my smear free?",
+        "a": "Free under CervicalCheck if you are 25–65, due one, and the clinic is registered. A private test outside the programme has a fee."
+      }
+    ]
+  },
+  "mens-health": {
+    "body": "### Who it's for\n\nGeneral health checks, urinary symptoms, erection problems, testicular lumps, prostate and PSA questions, low energy.\n\n### What happens\n\nA confidential discussion, blood pressure, examination if needed (chaperone offered), and bloods such as PSA, testosterone and cholesterol after a discussion of pros and cons.\n\n### How long\n\n20–30 minutes.\n\n### What to bring\n\nMedication list (include anything bought online), previous PSA results.\n\n### Preparation\n\nTestosterone bloods are best taken in the morning. Avoid vigorous cycling or ejaculation for 48 hours before a PSA test.",
+    "faqs": [
+      {
+        "q": "Should I have a PSA test?",
+        "a": "It has benefits and limitations. The doctor will go through them so you can decide."
+      },
+      {
+        "q": "I found a lump in my testicle, what now?",
+        "a": "Book promptly. Sudden severe testicle pain needs the ED now."
+      },
+      {
+        "q": "Is it confidential?",
+        "a": "Yes. Your answers go only to the clinic team."
+      }
+    ]
+  },
+  "sti-screening": {
+    "body": "### Who it's for\n\nAnyone wanting a sexual health check, with or without symptoms, a new partner, or a partner who has an STI.\n\n### What happens\n\nA short private conversation, then urine, swabs (often self-taken) and blood tests as needed. Treatment or referral if a result is positive.\n\n### How long\n\n15–20 minutes.\n\n### What to bring\n\nPrevious results, details of any contact notification.\n\n### Preparation\n\nDon't pass urine for 1–2 hours before a urine test if possible. Some infections take time to show up on tests (window periods), so the doctor may suggest a repeat test.",
+    "faqs": [
+      {
+        "q": "How soon after sex can I test?",
+        "a": "Chlamydia and gonorrhoea usually from 2 weeks, HIV and syphilis blood tests up to 6–12 weeks. The doctor will advise the right timing."
+      },
+      {
+        "q": "I had risky sex in the last 72 hours.",
+        "a": "HIV prevention medication (PEP) may help, but it works best as soon as possible. Go to an ED or STI clinic now, don't wait for an appointment."
+      }
+    ]
+  },
+  "occupational-health": {
+    "body": "### Who it's for\n\nDriving licence medical reports (NDLS), taxi and Group 2 (truck and bus) medicals, pre-employment medicals, fitness to work and return to work, sports and pre-travel forms.\n\n### What happens\n\nReview of your form and health history, then examination (blood pressure, vision check, urine, heart and lungs as the form requires) and completion and signing of the form.\n\n### How long\n\n20–30 minutes.\n\n### What to bring\n\n**The form itself** (e.g. NDLS medical report form; check ndls.ie for the current version), photo ID, glasses or contact lenses, medication list, specialist letters for any condition on the form.\n\n### Preparation\n\nCheck your deadline. Some employer forms need extra tests.",
+    "faqs": [
+      {
+        "q": "Do I need a medical for my licence?",
+        "a": "The NDLS needs a medical report in some cases, including age 75+ and Group 2 licences. Check ndls.ie."
+      },
+      {
+        "q": "Can you guarantee the form will be signed?",
+        "a": "No. The doctor must complete it honestly based on the examination and the medical fitness-to-drive guidelines."
+      }
+    ]
+  },
+  "preventive-health-screening": {
+    "body": "### Who it's for\n\nAdults who want a structured check of heart, metabolic and lifestyle risk. Packages: Men's Health, Heart Screening, Fatigue, Diabetes Check, Executive Health Check.\n\n### What happens\n\nQuestionnaire, blood pressure, BMI and waist, blood tests per package, then a results review with a personal plan.\n\n### How long\n\n30 minutes, plus a results review ().\n\n### What to bring\n\nFamily history details, previous results.\n\n### Preparation\n\nUsually **fasting for 8–12 hours** (water is fine, take usual medicines unless told otherwise).",
+    "faqs": [
+      {
+        "q": "Will a screen find everything?",
+        "a": "No screening test can find every condition. It looks for common risk factors, and the doctor will explain its limits."
+      },
+      {
+        "q": "Do I still need national screening?",
+        "a": "Yes. Keep up with BreastCheck, BowelScreen and CervicalCheck invitations if you are eligible."
+      },
+      {
+        "q": "What happens if something is abnormal?",
+        "a": "The doctor will explain and arrange follow-up or referral."
+      }
+    ]
+  },
+  "genetic-screening": {
+    "body": "### Who it's for\n\nPeople with a strong family history of a condition, a known family gene variant, or planning a pregnancy and asking about carrier testing, or who have a direct-to-consumer result they want explained.\n\n### What happens\n\nA detailed family history (three generations), a discussion of whether testing is appropriate, then arranging a test or a referral to clinical genetics services. **Pre-test counselling comes before any test.**\n\n### How long\n\n30 minutes.\n\n### What to bring\n\nFamily members' diagnoses and ages, any relative's genetic report (with their permission), your own previous results.\n\n### Preparation\n\nTalk to relatives if you can. Think about how you would feel about the result.",
+    "faqs": [
+      {
+        "q": "Will the test tell me if I'll get the disease?",
+        "a": "Usually it gives a risk, not a certainty. The doctor will explain what a result can and cannot tell you."
+      },
+      {
+        "q": "Can results affect my family?",
+        "a": "Yes, they may be relevant to relatives. You decide whether to share them."
+      },
+      {
+        "q": "Are online DNA kits reliable for health?",
+        "a": "Some results need confirming in a clinical laboratory. Bring the report and the doctor will advise."
+      }
+    ]
+  },
+  "premarital-couples-screening": {
+    "body": "### Who it's for\n\nCouples planning marriage or a family, including where an embassy or religious body requests certain tests.\n\n### What happens\n\nA history, then blood tests chosen with you (e.g. blood group, blood count and haemoglobin variants, HIV, hepatitis B and C, syphilis, rubella immunity), a results review and pre-pregnancy advice. Each partner is booked as their own patient.\n\n### How long\n\n20 minutes per person, plus a results review.\n\n### What to bring\n\nAny form you need completed, photo ID, vaccination records.\n\n### Preparation\n\nUsually no fasting. Check the deadline for your form.",
+    "faqs": [
+      {
+        "q": "Will my partner see my results?",
+        "a": "Only if you give written consent. Results are confidential to each person."
+      },
+      {
+        "q": "Should I take folic acid?",
+        "a": "If you are planning a pregnancy, the doctor will advise on folic acid and vaccines."
+      }
+    ]
+  },
+  "minor-surgery": {
+    "body": "### Who it's for\n\nSkin tags, cysts, lipomas, some moles or skin lesions (removal or biopsy), ingrown toenails, joint or soft-tissue injections.\n\n### What happens\n\nA short assessment (sometimes a separate appointment first), written consent with the risks explained (bleeding, infection, scarring, recurrence), local anaesthetic, the procedure, and dressing and aftercare advice. Samples may go to the lab.\n\n### How long\n\n30–45 minutes.\n\n### What to bring\n\nMedication list (especially blood thinners), a photo of the lesion if it changes.\n\n### Preparation\n\n**Don't stop blood thinners without advice**, tell us when booking. Eat normally. Arrange a lift after toenail surgery. Wear loose clothing.",
+    "faqs": [
+      {
+        "q": "Will it leave a scar?",
+        "a": "Any cut to the skin can leave a scar. The doctor will discuss what to expect for your skin and site."
+      },
+      {
+        "q": "When can I go back to work or the gym?",
+        "a": "It depends on the procedure. You'll get written aftercare advice."
+      }
+    ]
+  },
+  "dermatology": {
+    "body": "### Who it's for\n\nRashes, eczema, psoriasis, acne, hair and nail problems, warts, hives, and mole or skin lesion checks by a GP.\n\n### What happens\n\nHistory, skin examination (dermatoscope), treatment plan, minor procedure or referral to dermatology if needed.\n\n### How long\n\n15–20 minutes.\n\n### What to bring\n\nCreams and treatments you've tried, photos of flare-ups.\n\n### Preparation\n\nDon't apply make-up, fake tan or nail varnish over the area to be checked.",
+    "faqs": [
+      {
+        "q": "Are you a dermatologist?",
+        "a": "No. This is a GP skin assessment. We refer to a consultant dermatologist where needed."
+      },
+      {
+        "q": "Can I send photos?",
+        "a": "You can upload photos with your questionnaire. Please don't upload intimate images, the doctor will examine in person with a chaperone available."
+      },
+      {
+        "q": "What makes a mole worth checking?",
+        "a": "A mole that is new, changing, bleeding, itchy or looks different from your others."
+      }
+    ]
+  },
+  "blood-tests": {
+    "body": "### Who it's for\n\nTests requested by our doctor or another doctor, or routine checks you want. Common tests: blood count, kidney, liver, thyroid, cholesterol, HbA1c, iron, B12, vitamin D, PSA.\n\n### What happens\n\nA short check of your details and request, then a sample taken from the arm. Sent to an accredited laboratory. Results are reviewed by the doctor.\n\n### How long\n\n10–15 minutes.\n\n### What to bring\n\nThe request form or letter, photo ID, medication list.\n\n### Preparation\n\nSome tests need **fasting for 8–12 hours** (water only). Drink water to make veins easier. Tell us if you faint with needles. Stop biotin supplements for 2 days before thyroid tests.",
+    "faqs": [
+      {
+        "q": "Does an evening appointment affect results?",
+        "a": "Some samples need to reach the lab quickly or be taken in the morning (e.g. testosterone, cortisol). We'll book you at the right time."
+      },
+      {
+        "q": "Will results be emailed?",
+        "a": "No. We don't send results by ordinary email."
+      }
+    ]
+  }
+}

@@ -1,0 +1,42 @@
+import "server-only";
+import { db } from "./db";
+import { sha256Hex } from "./crypto";
+
+/**
+ * Postgres fixed-window rate limiter (architecture.md §8.3). Keys never hold raw IPs
+ * or emails: callers pass hashed identifiers via `rlKey`.
+ */
+export async function hit(key: string, limit: number, windowSec: number): Promise<{ ok: boolean; count: number }> {
+  const now = Date.now();
+  const windowStart = new Date(Math.floor(now / (windowSec * 1000)) * windowSec * 1000);
+  const rows = await db.$queryRaw<{ count: number }[]>`
+    INSERT INTO "RateLimit" ("key", "windowStart", "count") VALUES (${key}, ${windowStart}, 1)
+    ON CONFLICT ("key", "windowStart") DO UPDATE SET "count" = "RateLimit"."count" + 1
+    RETURNING "count"`;
+  const count = Number(rows[0]?.count ?? 1);
+  return { ok: count <= limit, count };
+}
+
+export function rlKey(kind: string, id: string): string {
+  return `${kind}:${sha256Hex(id + (process.env.IP_HASH_SALT ?? "")).slice(0, 32)}`;
+}
+
+/** Limits in one place (architecture.md §8.3). */
+export const LIMITS = {
+  loginIp: [20, 900],
+  loginAccount: [5, 900],
+  otpEmail: [3, 900],
+  otpIp: [10, 3600],
+  holdIp: [20, 600],
+  submitIp: [10, 3600],
+  contactIp: [5, 3600],
+  manageIp: [60, 600],
+  availabilityIp: [120, 60],
+  uploadIp: [30, 3600],
+} as const satisfies Record<string, readonly [number, number]>;
+
+export async function limit(kind: keyof typeof LIMITS, id: string): Promise<boolean> {
+  const [max, win] = LIMITS[kind];
+  if (process.env.E2E === "true") return true;
+  return (await hit(rlKey(kind, id), max, win)).ok;
+}

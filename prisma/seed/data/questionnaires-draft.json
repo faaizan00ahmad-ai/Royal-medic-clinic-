@@ -1,0 +1,4887 @@
+{
+  "meta": {
+    "status": "DRAFT FOR CLINICAL REVIEW",
+    "notice": "This is patient intake to inform the doctor, not a triage or diagnostic tool. The clinic's doctor must review and approve every questionnaire, question and safety message before go-live, and record the approval in admin.",
+    "generated": "2026-11-29",
+    "conventions": {
+      "types": [
+        "text",
+        "textarea",
+        "yesno",
+        "single",
+        "multi",
+        "scale",
+        "date",
+        "file"
+      ],
+      "yesnoValues": [
+        "yes",
+        "no"
+      ],
+      "options": "Array of {value,label}. Store value. Show label. Version the label with the answer.",
+      "showIf": "{questionId, equals} or {questionId, in:[...]}. For multi answers, 'in' means any selected value matches. questionId may use the 'patient.' prefix to reference registration fields (e.g. patient.sexAtBirth). Hidden questions are never required.",
+      "redFlag": "{when:{equals|in|gte}, severity:'emergency'|'urgent', message}. Show the message on screen as soon as the condition matches. Never block, diagnose or score. Store and highlight to the clinician. Never send by email.",
+      "scale": "min and max included (0 to 10 unless stated).",
+      "file": "accept = MIME types. multiple = several files. maxSizeMb default 10. Store privately (signed URLs, clinician access only).",
+      "serviceKeys": "Service slugs from research-seo-content.md section 1.3. '*' = attach to every bookable service. Aliases (e.g. phone-consultation, sick-certificate) map the prototype's existing services.",
+      "scores": "AUDIT-C (g_audit1-3, 0-12) and PHQ-2 (phq1+phq2, 0-6) may be computed for the clinician view only. Patients do not see scores."
+    }
+  },
+  "questionnaires": [
+    {
+      "key": "general",
+      "title": "General pre-consultation health questionnaire",
+      "serviceKeys": [
+        "*"
+      ],
+      "general": true,
+      "status": "draft_for_clinical_review",
+      "version": 1,
+      "sections": [
+        {
+          "title": "Before you start",
+          "questions": [
+            {
+              "id": "g_emergency_check",
+              "label": "Do you have any of these right now?",
+              "type": "multi",
+              "required": true,
+              "options": [
+                {
+                  "value": "chest_pain",
+                  "label": "Severe chest pain, or chest pain spreading to the arm, jaw or back"
+                },
+                {
+                  "value": "breathing",
+                  "label": "Severe difficulty breathing"
+                },
+                {
+                  "value": "stroke",
+                  "label": "Face drooping, arm or leg weakness, or slurred speech"
+                },
+                {
+                  "value": "bleeding",
+                  "label": "Bleeding that will not stop"
+                },
+                {
+                  "value": "collapse",
+                  "label": "Fainting, collapse or a seizure"
+                },
+                {
+                  "value": "allergy",
+                  "label": "Swelling of the lips, tongue or throat"
+                },
+                {
+                  "value": "selfharm",
+                  "label": "Thoughts of ending your life, with a plan"
+                },
+                {
+                  "value": "none",
+                  "label": "None of these"
+                }
+              ],
+              "help": "This is not a diagnosis. It checks that this booking is the right place for you today.",
+              "redFlag": {
+                "when": {
+                  "in": [
+                    "chest_pain",
+                    "breathing",
+                    "stroke",
+                    "bleeding",
+                    "collapse",
+                    "allergy",
+                    "selfharm"
+                  ]
+                },
+                "severity": "emergency",
+                "message": "If this is happening now, do not wait for your appointment. Call 112 or 999, or go to your nearest Emergency Department. Royal Medics is not an emergency service. You can still save your answers so the doctor can see them."
+              }
+            }
+          ]
+        },
+        {
+          "title": "Reason for your visit",
+          "questions": [
+            {
+              "id": "g_reason",
+              "label": "What is the main reason for your visit?",
+              "type": "textarea",
+              "required": true,
+              "help": "A few words is fine, e.g. \"sore throat for 4 days\" or \"blood pressure check\"."
+            },
+            {
+              "id": "g_onset",
+              "label": "When did your symptoms start?",
+              "type": "single",
+              "required": true,
+              "options": [
+                {
+                  "value": "today",
+                  "label": "Today"
+                },
+                {
+                  "value": "1_3d",
+                  "label": "1 to 3 days ago"
+                },
+                {
+                  "value": "4_7d",
+                  "label": "4 to 7 days ago"
+                },
+                {
+                  "value": "1_4w",
+                  "label": "1 to 4 weeks ago"
+                },
+                {
+                  "value": "1_6m",
+                  "label": "1 to 6 months ago"
+                },
+                {
+                  "value": "gt_6m",
+                  "label": "More than 6 months ago"
+                },
+                {
+                  "value": "no_symptoms",
+                  "label": "I have no symptoms (check-up, form or test)"
+                }
+              ]
+            },
+            {
+              "id": "g_onset_date",
+              "label": "If you know it, the date symptoms started",
+              "type": "date",
+              "required": false,
+              "showIf": {
+                "questionId": "g_onset",
+                "in": [
+                  "1_4w",
+                  "1_6m",
+                  "gt_6m"
+                ]
+              }
+            },
+            {
+              "id": "g_course",
+              "label": "Are your symptoms…",
+              "type": "single",
+              "required": true,
+              "options": [
+                {
+                  "value": "improving",
+                  "label": "Getting better"
+                },
+                {
+                  "value": "worsening",
+                  "label": "Getting worse"
+                },
+                {
+                  "value": "unchanged",
+                  "label": "About the same"
+                },
+                {
+                  "value": "variable",
+                  "label": "Coming and going"
+                }
+              ],
+              "showIf": {
+                "questionId": "g_onset",
+                "in": [
+                  "today",
+                  "1_3d",
+                  "4_7d",
+                  "1_4w",
+                  "1_6m",
+                  "gt_6m"
+                ]
+              }
+            },
+            {
+              "id": "g_severity",
+              "label": "How severe are your symptoms? (0 = none, 10 = worst imaginable)",
+              "type": "scale",
+              "required": true,
+              "min": 0,
+              "max": 10,
+              "showIf": {
+                "questionId": "g_onset",
+                "in": [
+                  "today",
+                  "1_3d",
+                  "4_7d",
+                  "1_4w",
+                  "1_6m",
+                  "gt_6m"
+                ]
+              }
+            },
+            {
+              "id": "g_treated",
+              "label": "Have you had any treatment for this problem (including from a pharmacy)?",
+              "type": "yesno",
+              "required": true
+            },
+            {
+              "id": "g_treated_detail",
+              "label": "What treatment, and did it help?",
+              "type": "textarea",
+              "required": true,
+              "showIf": {
+                "questionId": "g_treated",
+                "equals": "yes"
+              }
+            },
+            {
+              "id": "g_seen_other",
+              "label": "Have you seen another doctor or service about this problem?",
+              "type": "yesno",
+              "required": true
+            },
+            {
+              "id": "g_seen_other_detail",
+              "label": "Who did you see, when, and what were you told?",
+              "type": "textarea",
+              "required": false,
+              "showIf": {
+                "questionId": "g_seen_other",
+                "equals": "yes"
+              }
+            }
+          ]
+        },
+        {
+          "title": "Medical history",
+          "questions": [
+            {
+              "id": "g_conditions",
+              "label": "Do you have, or have you had, any of these conditions?",
+              "type": "multi",
+              "required": true,
+              "options": [
+                {
+                  "value": "diabetes",
+                  "label": "Diabetes"
+                },
+                {
+                  "value": "hypertension",
+                  "label": "High blood pressure"
+                },
+                {
+                  "value": "heart",
+                  "label": "Heart disease"
+                },
+                {
+                  "value": "asthma_copd",
+                  "label": "Asthma or COPD"
+                },
+                {
+                  "value": "kidney",
+                  "label": "Kidney disease"
+                },
+                {
+                  "value": "liver",
+                  "label": "Liver disease"
+                },
+                {
+                  "value": "thyroid",
+                  "label": "Thyroid disease"
+                },
+                {
+                  "value": "cancer",
+                  "label": "Cancer"
+                },
+                {
+                  "value": "mental_health",
+                  "label": "Mental health condition"
+                },
+                {
+                  "value": "other",
+                  "label": "Other medical condition"
+                },
+                {
+                  "value": "none",
+                  "label": "None of the above"
+                }
+              ]
+            },
+            {
+              "id": "g_conditions_other",
+              "label": "Which other condition(s)?",
+              "type": "text",
+              "required": true,
+              "showIf": {
+                "questionId": "g_conditions",
+                "in": [
+                  "other"
+                ]
+              }
+            },
+            {
+              "id": "g_conditions_detail",
+              "label": "Anything the doctor should know about these conditions (e.g. type, year diagnosed, specialist)?",
+              "type": "textarea",
+              "required": false,
+              "showIf": {
+                "questionId": "g_conditions",
+                "in": [
+                  "diabetes",
+                  "hypertension",
+                  "heart",
+                  "asthma_copd",
+                  "kidney",
+                  "liver",
+                  "thyroid",
+                  "cancer",
+                  "mental_health",
+                  "other"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "title": "Surgical history",
+          "questions": [
+            {
+              "id": "g_operations",
+              "label": "Have you had any operations?",
+              "type": "yesno",
+              "required": true
+            },
+            {
+              "id": "g_operations_detail",
+              "label": "Which operations, and roughly when?",
+              "type": "textarea",
+              "required": false,
+              "showIf": {
+                "questionId": "g_operations",
+                "equals": "yes"
+              }
+            },
+            {
+              "id": "g_admissions",
+              "label": "Have you been admitted to hospital in the last 12 months?",
+              "type": "yesno",
+              "required": true
+            },
+            {
+              "id": "g_admissions_detail",
+              "label": "Where, when and why?",
+              "type": "textarea",
+              "required": false,
+              "showIf": {
+                "questionId": "g_admissions",
+                "equals": "yes"
+              }
+            }
+          ]
+        },
+        {
+          "title": "Medicines and allergies",
+          "questions": [
+            {
+              "id": "g_meds",
+              "label": "Do you take any medicines or supplements (including the contraceptive pill, inhalers, creams, herbal or online products)?",
+              "type": "yesno",
+              "required": true
+            },
+            {
+              "id": "g_meds_list",
+              "label": "Please list them with the dose if you know it",
+              "type": "textarea",
+              "required": true,
+              "showIf": {
+                "questionId": "g_meds",
+                "equals": "yes"
+              },
+              "help": "You can also upload a photo of your prescription or boxes at the end."
+            },
+            {
+              "id": "g_blood_thinners",
+              "label": "Do you take a blood-thinning medicine?",
+              "type": "single",
+              "required": true,
+              "options": [
+                {
+                  "value": "no",
+                  "label": "No"
+                },
+                {
+                  "value": "warfarin",
+                  "label": "Yes: warfarin"
+                },
+                {
+                  "value": "doac",
+                  "label": "Yes: apixaban, rivaroxaban, edoxaban or dabigatran"
+                },
+                {
+                  "value": "antiplatelet",
+                  "label": "Yes: aspirin, clopidogrel, ticagrelor or prasugrel"
+                },
+                {
+                  "value": "other",
+                  "label": "Yes: other"
+                },
+                {
+                  "value": "unsure",
+                  "label": "Not sure"
+                }
+              ]
+            },
+            {
+              "id": "g_allergies",
+              "label": "Do you have any allergies to medicines, foods, latex, plasters or anything else?",
+              "type": "yesno",
+              "required": true
+            },
+            {
+              "id": "g_allergy_list",
+              "label": "What are you allergic to?",
+              "type": "text",
+              "required": true,
+              "showIf": {
+                "questionId": "g_allergies",
+                "equals": "yes"
+              }
+            },
+            {
+              "id": "g_allergy_reaction",
+              "label": "What happened when you reacted (e.g. rash, swelling, breathing difficulty)?",
+              "type": "textarea",
+              "required": true,
+              "showIf": {
+                "questionId": "g_allergies",
+                "equals": "yes"
+              }
+            }
+          ]
+        },
+        {
+          "title": "Lifestyle",
+          "questions": [
+            {
+              "id": "g_smoking",
+              "label": "Do you smoke or vape?",
+              "type": "single",
+              "required": true,
+              "options": [
+                {
+                  "value": "never",
+                  "label": "Never smoked"
+                },
+                {
+                  "value": "ex",
+                  "label": "Ex-smoker"
+                },
+                {
+                  "value": "current",
+                  "label": "Current smoker"
+                },
+                {
+                  "value": "vape",
+                  "label": "Vape only"
+                },
+                {
+                  "value": "both",
+                  "label": "Smoke and vape"
+                }
+              ]
+            },
+            {
+              "id": "g_smoking_amount",
+              "label": "About how much per day, and for how many years?",
+              "type": "text",
+              "required": false,
+              "showIf": {
+                "questionId": "g_smoking",
+                "in": [
+                  "current",
+                  "both",
+                  "ex"
+                ]
+              }
+            },
+            {
+              "id": "g_audit1",
+              "label": "How often do you have a drink containing alcohol?",
+              "type": "single",
+              "required": true,
+              "options": [
+                {
+                  "value": "0",
+                  "label": "Never"
+                },
+                {
+                  "value": "1",
+                  "label": "Monthly or less"
+                },
+                {
+                  "value": "2",
+                  "label": "2 to 4 times a month"
+                },
+                {
+                  "value": "3",
+                  "label": "2 to 3 times a week"
+                },
+                {
+                  "value": "4",
+                  "label": "4 or more times a week"
+                }
+              ],
+              "help": "AUDIT-C question 1."
+            },
+            {
+              "id": "g_audit2",
+              "label": "How many standard drinks do you have on a typical day when you are drinking?",
+              "type": "single",
+              "required": true,
+              "options": [
+                {
+                  "value": "0",
+                  "label": "1 or 2"
+                },
+                {
+                  "value": "1",
+                  "label": "3 or 4"
+                },
+                {
+                  "value": "2",
+                  "label": "5 or 6"
+                },
+                {
+                  "value": "3",
+                  "label": "7 to 9"
+                },
+                {
+                  "value": "4",
+                  "label": "10 or more"
+                }
+              ],
+              "showIf": {
+                "questionId": "g_audit1",
+                "in": [
+                  "1",
+                  "2",
+                  "3",
+                  "4"
+                ]
+              },
+              "help": "One standard drink in Ireland is about half a pint of beer, a small glass of wine or a single measure of spirits. AUDIT-C question 2."
+            },
+            {
+              "id": "g_audit3",
+              "label": "How often do you have 6 or more standard drinks on one occasion?",
+              "type": "single",
+              "required": true,
+              "options": [
+                {
+                  "value": "0",
+                  "label": "Never"
+                },
+                {
+                  "value": "1",
+                  "label": "Less than monthly"
+                },
+                {
+                  "value": "2",
+                  "label": "Monthly"
+                },
+                {
+                  "value": "3",
+                  "label": "Weekly"
+                },
+                {
+                  "value": "4",
+                  "label": "Daily or almost daily"
+                }
+              ],
+              "showIf": {
+                "questionId": "g_audit1",
+                "in": [
+                  "1",
+                  "2",
+                  "3",
+                  "4"
+                ]
+              },
+              "help": "AUDIT-C question 3. The score is for the doctor only and is not shown to you."
+            },
+            {
+              "id": "g_drugs",
+              "label": "Do you use recreational drugs?",
+              "type": "single",
+              "required": false,
+              "options": [
+                {
+                  "value": "never",
+                  "label": "No"
+                },
+                {
+                  "value": "past",
+                  "label": "In the past"
+                },
+                {
+                  "value": "current",
+                  "label": "Yes, currently"
+                },
+                {
+                  "value": "prefer_not",
+                  "label": "Prefer not to say"
+                }
+              ],
+              "help": "Optional and confidential. It can matter for safe prescribing."
+            },
+            {
+              "id": "g_drugs_detail",
+              "label": "Which, and how often?",
+              "type": "text",
+              "required": false,
+              "showIf": {
+                "questionId": "g_drugs",
+                "in": [
+                  "current",
+                  "past"
+                ]
+              }
+            },
+            {
+              "id": "g_occupation",
+              "label": "What is your occupation?",
+              "type": "text",
+              "required": false
+            }
+          ]
+        },
+        {
+          "title": "Other information",
+          "questions": [
+            {
+              "id": "g_pregnancy",
+              "label": "Are you pregnant, breastfeeding, or could you be pregnant?",
+              "type": "single",
+              "required": true,
+              "options": [
+                {
+                  "value": "no",
+                  "label": "No"
+                },
+                {
+                  "value": "pregnant",
+                  "label": "Yes, pregnant"
+                },
+                {
+                  "value": "possibly",
+                  "label": "Possibly pregnant"
+                },
+                {
+                  "value": "breastfeeding",
+                  "label": "Breastfeeding"
+                },
+                {
+                  "value": "not_applicable",
+                  "label": "Not applicable to me"
+                }
+              ],
+              "help": "This affects which medicines and tests are safe."
+            },
+            {
+              "id": "g_pregnancy_weeks",
+              "label": "How many weeks pregnant (approximately)?",
+              "type": "text",
+              "required": false,
+              "showIf": {
+                "questionId": "g_pregnancy",
+                "in": [
+                  "pregnant"
+                ]
+              }
+            },
+            {
+              "id": "g_family_history",
+              "label": "Is there any significant illness in your close family (parents, brothers, sisters, children)?",
+              "type": "yesno",
+              "required": false,
+              "help": "For example heart disease or stroke before 60, diabetes, cancer, or inherited conditions."
+            },
+            {
+              "id": "g_family_history_detail",
+              "label": "Who, what condition, and at what age?",
+              "type": "textarea",
+              "required": false,
+              "showIf": {
+                "questionId": "g_family_history",
+                "equals": "yes"
+              }
+            },
+            {
+              "id": "g_anything_else",
+              "label": "Is there anything else you would like the doctor to know?",
+              "type": "textarea",
+              "required": false
+            }
+          ]
+        },
+        {
+          "title": "Supporting documents (optional)",
+          "questions": [
+            {
+              "id": "g_uploads",
+              "label": "Upload previous blood results, reports, referral letters or relevant clinical photos",
+              "type": "file",
+              "required": false,
+              "multiple": true,
+              "accept": [
+                "application/pdf",
+                "image/jpeg",
+                "image/png",
+                "image/heic"
+              ],
+              "maxSizeMb": 10,
+              "help": "Files are stored securely and seen only by the clinic team. Please do not upload photos of intimate areas. The doctor will examine you in person, with a chaperone available."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "gp-consultation",
+      "title": "GP consultation",
+      "serviceKeys": [
+        "gp-consultation",
+        "phone-consultation",
+        "sick-certificate"
+      ],
+      "general": false,
+      "status": "draft_for_clinical_review",
+      "version": 1,
+      "sections": [
+        {
+          "title": "About this appointment",
+          "questions": [
+            {
+              "id": "gp_type",
+              "label": "What is this appointment mainly for?",
+              "type": "single",
+              "required": true,
+              "options": [
+                {
+                  "value": "new",
+                  "label": "A new problem"
+                },
+                {
+                  "value": "ongoing",
+                  "label": "Review of an ongoing condition"
+                },
+                {
+                  "value": "prescription",
+                  "label": "Repeat prescription or medication review"
+                },
+                {
+                  "value": "certificate",
+                  "label": "Sick or fitness-to-work certificate"
+                },
+                {
+                  "value": "form",
+                  "label": "A form or medical report"
+                },
+                {
+                  "value": "referral",
+                  "label": "Referral to a specialist"
+                },
+                {
+                  "value": "results",
+                  "label": "Discussing test results"
+                },
+                {
+                  "value": "other",
+                  "label": "Something else"
+                }
+              ]
+            },
+            {
+              "id": "gp_cert_seen",
+              "label": "Have you been seen by a Royal Medics doctor for this illness in the last 7 days?",
+              "type": "yesno",
+              "required": true,
+              "showIf": {
+                "questionId": "gp_type",
+                "in": [
+                  "certificate"
+                ]
+              },
+              "help": "Certificates are issued after the doctor has assessed you. If you have not been seen, this appointment will be a full consultation."
+            },
+            {
+              "id": "gp_cert_dates",
+              "label": "Which dates do you need the certificate to cover?",
+              "type": "text",
+              "required": true,
+              "showIf": {
+                "questionId": "gp_type",
+                "in": [
+                  "certificate"
+                ]
+              }
+            },
+            {
+              "id": "gp_referral_to",
+              "label": "Which specialty or hospital, if you know?",
+              "type": "text",
+              "required": false,
+              "showIf": {
+                "questionId": "gp_type",
+                "in": [
+                  "referral"
+                ]
+              }
+            },
+            {
+              "id": "gp_issues",
+              "label": "How many separate problems would you like to discuss?",
+              "type": "single",
+              "required": true,
+              "options": [
+                {
+                  "value": "1",
+                  "label": "One"
+                },
+                {
+                  "value": "2",
+                  "label": "Two"
+                },
+                {
+                  "value": "3",
+                  "label": "Three or more"
+                }
+              ],
+              "help": "A standard appointment usually allows time for one main problem. If you have more, the doctor may suggest another appointment."
+            },
+            {
+              "id": "gp_ideas",
+              "label": "What do you think might be causing this, and what are you most worried about?",
+              "type": "textarea",
+              "required": false
+            },
+            {
+              "id": "gp_expectations",
+              "label": "What would you like to get from this appointment?",
+              "type": "textarea",
+              "required": false
+            }
+          ]
+        },
+        {
+          "title": "Mood (optional)",
+          "questions": [
+            {
+              "id": "gp_mood_discuss",
+              "label": "Would you also like to talk about your mood, stress or sleep?",
+              "type": "yesno",
+              "required": false
+            },
+            {
+              "id": "gp_phq1",
+              "label": "Over the last 2 weeks, how often have you had little interest or pleasure in doing things?",
+              "type": "single",
+              "required": false,
+              "options": [
+                {
+                  "value": "0",
+                  "label": "Not at all"
+                },
+                {
+                  "value": "1",
+                  "label": "Several days"
+                },
+                {
+                  "value": "2",
+                  "label": "More than half the days"
+                },
+                {
+                  "value": "3",
+                  "label": "Nearly every day"
+                }
+              ],
+              "showIf": {
+                "questionId": "gp_mood_discuss",
+                "equals": "yes"
+              },
+              "help": "PHQ-2 question 1."
+            },
+            {
+              "id": "gp_phq2",
+              "label": "Over the last 2 weeks, how often have you been feeling down, depressed or hopeless?",
+              "type": "single",
+              "required": false,
+              "options": [
+                {
+                  "value": "0",
+                  "label": "Not at all"
+                },
+                {
+                  "value": "1",
+                  "label": "Several days"
+                },
+                {
+                  "value": "2",
+                  "label": "More than half the days"
+                },
+                {
+                  "value": "3",
+                  "label": "Nearly every day"
+                }
+              ],
+              "showIf": {
+                "questionId": "gp_mood_discuss",
+                "equals": "yes"
+              },
+              "help": "PHQ-2 question 2."
+            },
+            {
+              "id": "gp_selfharm",
+              "label": "Have you had thoughts that you would be better off dead, or of hurting yourself?",
+              "type": "single",
+              "required": false,
+              "options": [
+                {
+                  "value": "no",
+                  "label": "No"
+                },
+                {
+                  "value": "past",
+                  "label": "In the past, not now"
+                },
+                {
+                  "value": "now",
+                  "label": "Yes, recently or now"
+                }
+              ],
+              "showIf": {
+                "questionId": "gp_mood_discuss",
+                "equals": "yes"
+              },
+              "redFlag": {
+                "when": {
+                  "equals": "now"
+                },
+                "severity": "emergency",
+                "message": "If you are thinking about ending your life or harming yourself right now, please call 112 or 999, or go to your nearest Emergency Department. You can also call Samaritans free on 116 123 or Pieta on 1800 247 247, any time. The doctor will see your answer before your appointment."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "urgent-care",
+      "title": "Urgent care (same day)",
+      "serviceKeys": [
+        "urgent-care"
+      ],
+      "general": false,
+      "status": "draft_for_clinical_review",
+      "version": 1,
+      "sections": [
+        {
+          "title": "Safety check",
+          "questions": [
+            {
+              "id": "urg_emergency",
+              "label": "Do you have any of these now?",
+              "type": "multi",
+              "required": true,
+              "options": [
+                {
+                  "value": "chest",
+                  "label": "Chest pain or pressure"
+                },
+                {
+                  "value": "breath",
+                  "label": "Struggling to breathe or unable to finish sentences"
+                },
+                {
+                  "value": "blue",
+                  "label": "Blue, grey or very pale lips or skin"
+                },
+                {
+                  "value": "fast",
+                  "label": "Face drooping, arm weakness or speech problems"
+                },
+                {
+                  "value": "headache",
+                  "label": "Sudden, severe \"worst ever\" headache"
+                },
+                {
+                  "value": "confused",
+                  "label": "New confusion, or very drowsy and hard to wake"
+                },
+                {
+                  "value": "rash",
+                  "label": "A rash that does not fade when a glass is pressed on it, with fever"
+                },
+                {
+                  "value": "bleeding",
+                  "label": "Heavy bleeding that will not stop"
+                },
+                {
+                  "value": "injury",
+                  "label": "Serious injury, suspected broken bone with deformity, or a deep wound"
+                },
+                {
+                  "value": "none",
+                  "label": "None of these"
+                }
+              ],
+              "redFlag": {
+                "when": {
+                  "in": [
+                    "chest",
+                    "breath",
+                    "blue",
+                    "fast",
+                    "headache",
+                    "confused",
+                    "rash",
+                    "bleeding",
+                    "injury"
+                  ]
+                },
+                "severity": "emergency",
+                "message": "If this is happening now, do not wait for your appointment. Call 112 or 999, or go to your nearest Emergency Department. Royal Medics is not an emergency service. You can still save your answers so the doctor can see them."
+              }
+            }
+          ]
+        },
+        {
+          "title": "Your problem today",
+          "questions": [
+            {
+              "id": "urg_category",
+              "label": "Which best describes the problem?",
+              "type": "single",
+              "required": true,
+              "options": [
+                {
+                  "value": "infection",
+                  "label": "Fever or infection"
+                },
+                {
+                  "value": "injury",
+                  "label": "Minor injury (sprain, cut, bump)"
+                },
+                {
+                  "value": "pain",
+                  "label": "Pain"
+                },
+                {
+                  "value": "respiratory",
+                  "label": "Cough, cold or breathing"
+                },
+                {
+                  "value": "urinary",
+                  "label": "Urinary symptoms"
+                },
+                {
+                  "value": "skin",
+                  "label": "Skin or rash"
+                },
+                {
+                  "value": "ent_eye",
+                  "label": "Ear, nose, throat or eye"
+                },
+                {
+                  "value": "gut",
+                  "label": "Stomach, vomiting or diarrhoea"
+                },
+                {
+                  "value": "other",
+                  "label": "Other"
+                }
+              ]
+            },
+            {
+              "id": "urg_temp",
+              "label": "Highest temperature measured (°C), if known",
+              "type": "text",
+              "required": false,
+              "showIf": {
+                "questionId": "urg_category",
+                "in": [
+                  "infection",
+                  "respiratory",
+                  "urinary",
+                  "gut",
+                  "ent_eye"
+                ]
+              }
+            },
+            {
+              "id": "urg_fluids",
+              "label": "Are you able to keep fluids down?",
+              "type": "yesno",
+              "required": false,
+              "showIf": {
+                "questionId": "urg_category",
+                "in": [
+                  "infection",
+                  "gut"
+                ]
+              },
+              "redFlag": {
+                "when": {
+                  "equals": "no"
+                },
+                "severity": "urgent",
+                "message": "If you cannot keep any fluids down, are passing very little urine or feel faint, please seek care today. Phone the clinic or, if we are closed, call Caredoc or go to an Emergency Department."
+              }
+            },
+            {
+              "id": "urg_injury_how",
+              "label": "How and when did the injury happen?",
+              "type": "textarea",
+              "required": true,
+              "showIf": {
+                "questionId": "urg_category",
+                "in": [
+                  "injury"
+                ]
+              }
+            },
+            {
+              "id": "urg_head_injury",
+              "label": "Did you hit your head?",
+              "type": "yesno",
+              "required": true,
+              "showIf": {
+                "questionId": "urg_category",
+                "in": [
+                  "injury"
+                ]
+              }
+            },
+            {
+              "id": "urg_head_flags",
+              "label": "Since the head injury, have you had any of these?",
+              "type": "multi",
+              "required": true,
+              "showIf": {
+                "questionId": "urg_head_injury",
+                "equals": "yes"
+              },
+              "options": [
+                {
+                  "value": "loc",
+                  "label": "Knocked out, even briefly"
+                },
+                {
+                  "value": "vomit",
+                  "label": "Vomiting"
+                },
+                {
+                  "value": "memory",
+                  "label": "Memory loss or confusion"
+                },
+                {
+                  "value": "headache",
+                  "label": "Worsening headache"
+                },
+                {
+                  "value": "seizure",
+                  "label": "A fit or seizure"
+                },
+                {
+                  "value": "thinners",
+                  "label": "I take blood-thinning medicine"
+                },
+                {
+                  "value": "none",
+                  "label": "None of these"
+                }
+              ],
+              "redFlag": {
+                "when": {
+                  "in": [
+                    "loc",
+                    "vomit",
+                    "memory",
+                    "headache",
+                    "seizure",
+                    "thinners"
+                  ]
+                },
+                "severity": "urgent",
+                "message": "After a head injury, these signs mean you should be assessed at an Emergency Department today. Please do not wait for this appointment. Call 112 or 999 if symptoms are severe."
+              }
+            },
+            {
+              "id": "urg_tetanus",
+              "label": "When did you last have a tetanus vaccine?",
+              "type": "single",
+              "required": false,
+              "showIf": {
+                "questionId": "urg_category",
+                "in": [
+                  "injury"
+                ]
+              },
+              "options": [
+                {
+                  "value": "lt_10y",
+                  "label": "Within the last 10 years"
+                },
+                {
+                  "value": "gt_10y",
+                  "label": "More than 10 years ago"
+                },
+                {
+                  "value": "unknown",
+                  "label": "Don't know"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "chest-pain-cardiac",
+      "title": "Chest pain and cardiac assessment",
+      "serviceKeys": [
+        "chest-pain-cardiac-assessment",
+        "heart-screening"
+      ],
+      "general": false,
+      "status": "draft_for_clinical_review",
+      "version": 1,
+      "sections": [
+        {
+          "title": "Safety check",
+          "questions": [
+            {
+              "id": "cp_now",
+              "label": "Do you have chest pain now, or in the last 12 hours have you had chest pain that was severe, crushing or spreading to your arm, jaw, neck or back, or came with sweating, feeling sick or breathlessness?",
+              "type": "yesno",
+              "required": true,
+              "redFlag": {
+                "when": {
+                  "equals": "yes"
+                },
+                "severity": "emergency",
+                "message": "This could be a heart problem that needs emergency care. If this is happening now, do not wait for your appointment. Call 112 or 999, or go to your nearest Emergency Department. Royal Medics is not an emergency service. You can still save your answers so the doctor can see them."
+              }
+            },
+            {
+              "id": "cp_pe_flags",
+              "label": "Do you have any of these?",
+              "type": "multi",
+              "required": true,
+              "options": [
+                {
+                  "value": "sudden_breath",
+                  "label": "Sudden breathlessness"
+                },
+                {
+                  "value": "blood",
+                  "label": "Coughing up blood"
+                },
+                {
+                  "value": "calf",
+                  "label": "One swollen, painful calf"
+                },
+                {
+                  "value": "faint",
+                  "label": "Fainting or blacking out with the pain"
+                },
+                {
+                  "value": "none",
+                  "label": "None of these"
+                }
+              ],
+              "help": "Shown for your safety. It does not score or diagnose anything.",
+              "redFlag": {
+                "when": {
+                  "in": [
+                    "sudden_breath",
+                    "blood",
+                    "calf",
+                    "faint"
+                  ]
+                },
+                "severity": "emergency",
+                "message": "If this is happening now, do not wait for your appointment. Call 112 or 999, or go to your nearest Emergency Department. Royal Medics is not an emergency service. You can still save your answers so the doctor can see them."
+              }
+            }
+          ]
+        },
+        {
+          "title": "About your symptoms",
+          "questions": [
+            {
+              "id": "cp_reason",
+              "label": "What is the main reason for this assessment?",
+              "type": "single",
+              "required": true,
+              "options": [
+                {
+                  "value": "pain",
+                  "label": "Chest pain or discomfort that has settled"
+                },
+                {
+                  "value": "known",
+                  "label": "Review of a known heart condition"
+                },
+                {
+                  "value": "abnormal",
+                  "label": "Abnormal ECG, blood pressure or cholesterol result"
+                },
+                {
+                  "value": "family",
+                  "label": "Family history of heart disease"
+                },
+                {
+                  "value": "fitness",
+                  "label": "Heart check before sport or exercise"
+                },
+                {
+                  "value": "other",
+                  "label": "Other"
+                }
+              ]
+            },
+            {
+              "id": "cp_pattern",
+              "label": "When does the discomfort come on?",
+              "type": "single",
+              "required": true,
+              "showIf": {
+                "questionId": "cp_reason",
+                "in": [
+                  "pain"
+                ]
+              },
+              "options": [
+                {
+                  "value": "exertion",
+                  "label": "With exertion (walking, stairs) and eases with rest"
+                },
+                {
+                  "value": "rest",
+                  "label": "At rest"
+                },
+                {
+                  "value": "both",
+                  "label": "Both"
+                },
+                {
+                  "value": "eating",
+                  "label": "After eating or lying down"
+                },
+                {
+                  "value": "random",
+                  "label": "No clear pattern"
+                }
+              ]
+            },
+            {
+              "id": "cp_character",
+              "label": "What does it feel like?",
+              "type": "multi",
+              "required": false,
+              "showIf": {
+                "questionId": "cp_reason",
+                "in": [
+                  "pain"
+                ]
+              },
+              "options": [
+                {
+                  "value": "pressure",
+                  "label": "Tight, heavy or pressing"
+                },
+                {
+                  "value": "sharp",
+                  "label": "Sharp or stabbing"
+                },
+                {
+                  "value": "burning",
+                  "label": "Burning"
+                },
+                {
+                  "value": "breathing",
+                  "label": "Worse when breathing in"
+                },
+                {
+                  "value": "touch",
+                  "label": "Worse when pressing on the chest"
+                },
+                {
+                  "value": "other",
+                  "label": "Other"
+                }
+              ]
+            },
+            {
+              "id": "cp_duration",
+              "label": "How long does each episode last?",
+              "type": "single",
+              "required": false,
+              "showIf": {
+                "questionId": "cp_reason",
+                "in": [
+                  "pain"
+                ]
+              },
+              "options": [
+                {
+                  "value": "seconds",
+                  "label": "Seconds"
+                },
+                {
+                  "value": "lt15",
+                  "label": "Less than 15 minutes"
+                },
+                {
+                  "value": "gt15",
+                  "label": "15 minutes or more"
+                },
+                {
+                  "value": "hours",
+                  "label": "Hours or constant"
+                }
+              ]
+            },
+            {
+              "id": "cp_associated",
+              "label": "Do you get any of these with it?",
+              "type": "multi",
+              "required": false,
+              "showIf": {
+                "questionId": "cp_reason",
+                "in": [
+                  "pain"
+                ]
+              },
+              "options": [
+                {
+                  "value": "breathless",
+                  "label": "Breathlessness"
+                },
+                {
+                  "value": "palpitations",
+                  "label": "Palpitations"
+                },
+                {
+                  "value": "dizzy",
+                  "label": "Dizziness"
+                },
+                {
+                  "value": "sweating",
+                  "label": "Sweating"
+                },
+                {
+                  "value": "nausea",
+                  "label": "Feeling sick"
+                },
+                {
+                  "value": "ankles",
+                  "label": "Swollen ankles"
+                },
+                {
+                  "value": "none",
+                  "label": "None of these"
+                }
+              ]
+            },
+            {
+              "id": "cp_risk",
+              "label": "Do any of these apply to you?",
+              "type": "multi",
+              "required": true,
+              "options": [
+                {
+                  "value": "bp",
+                  "label": "High blood pressure"
+                },
+                {
+                  "value": "chol",
+                  "label": "High cholesterol"
+                },
+                {
+                  "value": "diabetes",
+                  "label": "Diabetes"
+                },
+                {
+                  "value": "smoker",
+                  "label": "Current or recent smoker"
+                },
+                {
+                  "value": "family",
+                  "label": "Parent, brother or sister with heart disease before 60"
+                },
+                {
+                  "value": "previous",
+                  "label": "Previous heart attack, stent or bypass"
+                },
+                {
+                  "value": "none",
+                  "label": "None of these"
+                }
+              ]
+            },
+            {
+              "id": "cp_tests",
+              "label": "Upload any previous ECGs, heart scans or letters",
+              "type": "file",
+              "required": false,
+              "multiple": true,
+              "accept": [
+                "application/pdf",
+                "image/jpeg",
+                "image/png"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "palpitations",
+      "title": "Palpitations assessment",
+      "serviceKeys": [
+        "palpitations-assessment"
+      ],
+      "general": false,
+      "status": "draft_for_clinical_review",
+      "version": 1,
+      "sections": [
+        {
+          "title": "Safety check",
+          "questions": [
+            {
+              "id": "palp_now",
+              "label": "Are you having palpitations now together with chest pain, severe breathlessness, fainting or feeling very unwell?",
+              "type": "yesno",
+              "required": true,
+              "redFlag": {
+                "when": {
+                  "equals": "yes"
+                },
+                "severity": "emergency",
+                "message": "If this is happening now, do not wait for your appointment. Call 112 or 999, or go to your nearest Emergency Department. Royal Medics is not an emergency service. You can still save your answers so the doctor can see them."
+              }
+            },
+            {
+              "id": "palp_exercise_faint",
+              "label": "Have you ever fainted or blacked out during exercise?",
+              "type": "yesno",
+              "required": true,
+              "redFlag": {
+                "when": {
+                  "equals": "yes"
+                },
+                "severity": "urgent",
+                "message": "Fainting during exercise should be checked promptly. Please avoid strenuous exercise until you have seen a doctor, and phone the clinic so we can make sure you are seen soon. If it happens again, call 112 or 999."
+              }
+            }
+          ]
+        },
+        {
+          "title": "About the palpitations",
+          "questions": [
+            {
+              "id": "palp_feel",
+              "label": "What do they feel like?",
+              "type": "single",
+              "required": true,
+              "options": [
+                {
+                  "value": "fast_regular",
+                  "label": "Fast and regular"
+                },
+                {
+                  "value": "fast_irregular",
+                  "label": "Fast and irregular"
+                },
+                {
+                  "value": "skipped",
+                  "label": "Skipped or extra beats"
+                },
+                {
+                  "value": "pounding",
+                  "label": "Pounding"
+                },
+                {
+                  "value": "unsure",
+                  "label": "Not sure"
+                }
+              ]
+            },
+            {
+              "id": "palp_frequency",
+              "label": "How often do they happen?",
+              "type": "single",
+              "required": true,
+              "options": [
+                {
+                  "value": "daily",
+                  "label": "Every day"
+                },
+                {
+                  "value": "weekly",
+                  "label": "Every week"
+                },
+                {
+                  "value": "monthly",
+                  "label": "Every month or less"
+                },
+                {
+                  "value": "once",
+                  "label": "Only once so far"
+                }
+              ]
+            },
+            {
+              "id": "palp_length",
+              "label": "How long does an episode usually last?",
+              "type": "single",
+              "required": true,
+              "options": [
+                {
+                  "value": "seconds",
+                  "label": "Seconds"
+                },
+                {
+                  "value": "minutes",
+                  "label": "Minutes"
+                },
+                {
+                  "value": "hours",
+                  "label": "Hours"
+                },
+                {
+                  "value": "constant",
+                  "label": "Constant"
+                }
+              ]
+            },
+            {
+              "id": "palp_onset",
+              "label": "Do they start and stop suddenly?",
+              "type": "yesno",
+              "required": false
+            },
+            {
+              "id": "palp_triggers",
+              "label": "Have you noticed any triggers?",
+              "type": "multi",
+              "required": false,
+              "options": [
+                {
+                  "value": "exercise",
+                  "label": "Exercise"
+                },
+                {
+                  "value": "caffeine",
+                  "label": "Coffee, tea or energy drinks"
+                },
+                {
+                  "value": "alcohol",
+                  "label": "Alcohol"
+                },
+                {
+                  "value": "stress",
+                  "label": "Stress or anxiety"
+                },
+                {
+                  "value": "lying",
+                  "label": "Lying down or at night"
+                },
+                {
+                  "value": "meds",
+                  "label": "Decongestants, diet pills or other stimulants"
+                },
+                {
+                  "value": "none",
+                  "label": "None noticed"
+                }
+              ]
+            },
+            {
+              "id": "palp_associated",
+              "label": "Do you get any of these during episodes?",
+              "type": "multi",
+              "required": false,
+              "options": [
+                {
+                  "value": "dizzy",
+                  "label": "Dizziness or light-headedness"
+                },
+                {
+                  "value": "nearfaint",
+                  "label": "Nearly fainting"
+                },
+                {
+                  "value": "chest",
+                  "label": "Chest discomfort"
+                },
+                {
+                  "value": "breathless",
+                  "label": "Breathlessness"
+                },
+                {
+                  "value": "none",
+                  "label": "None of these"
+                }
+              ]
+            },
+            {
+              "id": "palp_family_sudden",
+              "label": "Has anyone in your family died suddenly or unexpectedly before the age of 40, or been diagnosed with an inherited heart rhythm condition?",
+              "type": "single",
+              "required": false,
+              "options": [
+                {
+                  "value": "yes",
+                  "label": "Yes"
+                },
+                {
+                  "value": "no",
+                  "label": "No"
+                },
+                {
+                  "value": "unsure",
+                  "label": "Not sure"
+                }
+              ]
+            },
+            {
+              "id": "palp_recordings",
+              "label": "Upload any smartwatch or phone ECG recordings",
+              "type": "file",
+              "required": false,
+              "multiple": true,
+              "accept": [
+                "application/pdf",
+                "image/jpeg",
+                "image/png"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "respiratory",
+      "title": "Respiratory assessment",
+      "serviceKeys": [
+        "respiratory-assessment"
+      ],
+      "general": false,
+      "status": "draft_for_clinical_review",
+      "version": 1,
+      "sections": [
+        {
+          "title": "Safety check",
+          "questions": [
+            {
+              "id": "resp_emergency",
+              "label": "Do you have any of these now?",
+              "type": "multi",
+              "required": true,
+              "options": [
+                {
+                  "value": "breath",
+                  "label": "Struggling to breathe or unable to finish sentences"
+                },
+                {
+                  "value": "blue",
+                  "label": "Blue or grey lips"
+                },
+                {
+                  "value": "chest",
+                  "label": "Chest pain"
+                },
+                {
+                  "value": "blood",
+                  "label": "Coughing up more than a teaspoon of blood"
+                },
+                {
+                  "value": "inhaler",
+                  "label": "Asthma reliever inhaler not helping"
+                },
+                {
+                  "value": "none",
+                  "label": "None of these"
+                }
+              ],
+              "redFlag": {
+                "when": {
+                  "in": [
+                    "breath",
+                    "blue",
+                    "chest",
+                    "blood",
+                    "inhaler"
+                  ]
+                },
+                "severity": "emergency",
+                "message": "If this is happening now, do not wait for your appointment. Call 112 or 999, or go to your nearest Emergency Department. Royal Medics is not an emergency service. You can still save your answers so the doctor can see them."
+              }
+            }
+          ]
+        },
+        {
+          "title": "Your breathing",
+          "questions": [
+            {
+              "id": "resp_symptoms",
+              "label": "Which symptoms do you have?",
+              "type": "multi",
+              "required": true,
+              "options": [
+                {
+                  "value": "cough",
+                  "label": "Cough"
+                },
+                {
+                  "value": "phlegm",
+                  "label": "Coughing up phlegm"
+                },
+                {
+                  "value": "wheeze",
+                  "label": "Wheeze"
+                },
+                {
+                  "value": "breathless",
+                  "label": "Breathlessness on exertion"
+                },
+                {
+                  "value": "tightness",
+                  "label": "Chest tightness"
+                },
+                {
+                  "value": "blood_streak",
+                  "label": "Streaks of blood in phlegm"
+                },
+                {
+                  "value": "snoring",
+                  "label": "Snoring or pauses in breathing at night"
+                },
+                {
+                  "value": "other",
+                  "label": "Other"
+                }
+              ]
+            },
+            {
+              "id": "resp_duration",
+              "label": "How long have you had these symptoms?",
+              "type": "single",
+              "required": true,
+              "options": [
+                {
+                  "value": "lt3w",
+                  "label": "Less than 3 weeks"
+                },
+                {
+                  "value": "3_8w",
+                  "label": "3 to 8 weeks"
+                },
+                {
+                  "value": "gt8w",
+                  "label": "More than 8 weeks"
+                },
+                {
+                  "value": "recurrent",
+                  "label": "They keep coming back"
+                }
+              ]
+            },
+            {
+              "id": "resp_general",
+              "label": "Have you had any of these?",
+              "type": "multi",
+              "required": false,
+              "options": [
+                {
+                  "value": "fever",
+                  "label": "Fever"
+                },
+                {
+                  "value": "weightloss",
+                  "label": "Unexplained weight loss"
+                },
+                {
+                  "value": "sweats",
+                  "label": "Night sweats"
+                },
+                {
+                  "value": "hoarse",
+                  "label": "Hoarse voice for more than 3 weeks"
+                },
+                {
+                  "value": "none",
+                  "label": "None of these"
+                }
+              ]
+            },
+            {
+              "id": "resp_known",
+              "label": "Have you been diagnosed with a lung condition?",
+              "type": "single",
+              "required": true,
+              "options": [
+                {
+                  "value": "asthma",
+                  "label": "Asthma"
+                },
+                {
+                  "value": "copd",
+                  "label": "COPD"
+                },
+                {
+                  "value": "other",
+                  "label": "Other lung condition"
+                },
+                {
+                  "value": "none",
+                  "label": "No"
+                }
+              ]
+            },
+            {
+              "id": "resp_inhalers",
+              "label": "Which inhalers do you use, and how often do you use your reliever?",
+              "type": "textarea",
+              "required": false,
+              "showIf": {
+                "questionId": "resp_known",
+                "in": [
+                  "asthma",
+                  "copd",
+                  "other"
+                ]
+              }
+            },
+            {
+              "id": "resp_steroids",
+              "label": "How many courses of steroid tablets or hospital visits for your chest have you had in the last 12 months?",
+              "type": "single",
+              "required": false,
+              "showIf": {
+                "questionId": "resp_known",
+                "in": [
+                  "asthma",
+                  "copd",
+                  "other"
+                ]
+              },
+              "options": [
+                {
+                  "value": "0",
+                  "label": "None"
+                },
+                {
+                  "value": "1",
+                  "label": "One"
+                },
+                {
+                  "value": "2plus",
+                  "label": "Two or more"
+                }
+              ]
+            },
+            {
+              "id": "resp_exposures",
+              "label": "Are you exposed to any of these?",
+              "type": "multi",
+              "required": false,
+              "options": [
+                {
+                  "value": "work",
+                  "label": "Dust, fumes or chemicals at work"
+                },
+                {
+                  "value": "birds",
+                  "label": "Birds or feathers"
+                },
+                {
+                  "value": "mould",
+                  "label": "Damp or mould at home"
+                },
+                {
+                  "value": "smoke",
+                  "label": "Other people's smoke"
+                },
+                {
+                  "value": "none",
+                  "label": "None of these"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "endocrine",
+      "title": "Endocrine check-up (diabetes and thyroid)",
+      "serviceKeys": [
+        "endocrine-check-up",
+        "diabetes-check"
+      ],
+      "general": false,
+      "status": "draft_for_clinical_review",
+      "version": 1,
+      "sections": [
+        {
+          "title": "Safety check",
+          "questions": [
+            {
+              "id": "endo_dka",
+              "label": "Do you have diabetes and, right now, vomiting, tummy pain, fast or deep breathing, confusion or very high sugar readings that will not come down?",
+              "type": "yesno",
+              "required": true,
+              "redFlag": {
+                "when": {
+                  "equals": "yes"
+                },
+                "severity": "emergency",
+                "message": "If this is happening now, do not wait for your appointment. Call 112 or 999, or go to your nearest Emergency Department. Royal Medics is not an emergency service. You can still save your answers so the doctor can see them."
+              }
+            }
+          ]
+        },
+        {
+          "title": "About your check-up",
+          "questions": [
+            {
+              "id": "endo_reason",
+              "label": "What is this check-up for?",
+              "type": "multi",
+              "required": true,
+              "options": [
+                {
+                  "value": "diabetes_review",
+                  "label": "Review of my diabetes"
+                },
+                {
+                  "value": "thyroid_review",
+                  "label": "Review of my thyroid condition"
+                },
+                {
+                  "value": "diabetes_symptoms",
+                  "label": "Symptoms that might be diabetes"
+                },
+                {
+                  "value": "thyroid_symptoms",
+                  "label": "Symptoms that might be thyroid-related"
+                },
+                {
+                  "value": "weight",
+                  "label": "Weight concerns"
+                },
+                {
+                  "value": "result",
+                  "label": "An abnormal blood test result"
+                },
+                {
+                  "value": "other",
+                  "label": "Other hormone concern"
+                }
+              ]
+            },
+            {
+              "id": "endo_diabetes_type",
+              "label": "Which type of diabetes do you have?",
+              "type": "single",
+              "required": true,
+              "showIf": {
+                "questionId": "endo_reason",
+                "in": [
+                  "diabetes_review"
+                ]
+              },
+              "options": [
+                {
+                  "value": "type1",
+                  "label": "Type 1"
+                },
+                {
+                  "value": "type2",
+                  "label": "Type 2"
+                },
+                {
+                  "value": "prediabetes",
+                  "label": "Pre-diabetes"
+                },
+                {
+                  "value": "gestational",
+                  "label": "Diabetes in pregnancy"
+                },
+                {
+                  "value": "unsure",
+                  "label": "Not sure"
+                }
+              ]
+            },
+            {
+              "id": "endo_diabetes_treatment",
+              "label": "How is your diabetes treated?",
+              "type": "multi",
+              "required": false,
+              "showIf": {
+                "questionId": "endo_reason",
+                "in": [
+                  "diabetes_review"
+                ]
+              },
+              "options": [
+                {
+                  "value": "diet",
+                  "label": "Diet and lifestyle"
+                },
+                {
+                  "value": "metformin",
+                  "label": "Metformin"
+                },
+                {
+                  "value": "tablets_other",
+                  "label": "Other tablets"
+                },
+                {
+                  "value": "glp1",
+                  "label": "Weekly or daily injection that is not insulin (e.g. GLP-1)"
+                },
+                {
+                  "value": "insulin",
+                  "label": "Insulin"
+                }
+              ]
+            },
+            {
+              "id": "endo_hypos",
+              "label": "Have you had low sugar episodes (hypos) in the last month?",
+              "type": "yesno",
+              "required": false,
+              "showIf": {
+                "questionId": "endo_reason",
+                "in": [
+                  "diabetes_review"
+                ]
+              }
+            },
+            {
+              "id": "endo_foot",
+              "label": "Do you have a foot wound, ulcer or area of redness that is not healing?",
+              "type": "yesno",
+              "required": false,
+              "showIf": {
+                "questionId": "endo_reason",
+                "in": [
+                  "diabetes_review",
+                  "diabetes_symptoms"
+                ]
+              },
+              "redFlag": {
+                "when": {
+                  "equals": "yes"
+                },
+                "severity": "urgent",
+                "message": "A foot wound with diabetes should be checked soon. Please phone the clinic today. If the foot is hot, swollen and you feel unwell, go to an Emergency Department."
+              }
+            },
+            {
+              "id": "endo_thyroid_meds",
+              "label": "Which thyroid medicine and dose do you take?",
+              "type": "text",
+              "required": false,
+              "showIf": {
+                "questionId": "endo_reason",
+                "in": [
+                  "thyroid_review"
+                ]
+              }
+            },
+            {
+              "id": "endo_symptoms",
+              "label": "Have you noticed any of these?",
+              "type": "multi",
+              "required": false,
+              "options": [
+                {
+                  "value": "thirst",
+                  "label": "Increased thirst"
+                },
+                {
+                  "value": "urine",
+                  "label": "Passing urine more often"
+                },
+                {
+                  "value": "tired",
+                  "label": "Tiredness"
+                },
+                {
+                  "value": "weight_loss",
+                  "label": "Weight loss"
+                },
+                {
+                  "value": "weight_gain",
+                  "label": "Weight gain"
+                },
+                {
+                  "value": "temp",
+                  "label": "Feeling unusually hot or cold"
+                },
+                {
+                  "value": "palpitations",
+                  "label": "Palpitations"
+                },
+                {
+                  "value": "hair_skin",
+                  "label": "Hair or skin changes"
+                },
+                {
+                  "value": "mood",
+                  "label": "Low mood"
+                },
+                {
+                  "value": "none",
+                  "label": "None of these"
+                }
+              ]
+            },
+            {
+              "id": "endo_results",
+              "label": "Upload recent HbA1c, thyroid results or glucose readings",
+              "type": "file",
+              "required": false,
+              "multiple": true,
+              "accept": [
+                "application/pdf",
+                "image/jpeg",
+                "image/png",
+                "text/csv"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "womens-health",
+      "title": "Women's health",
+      "serviceKeys": [
+        "womens-health",
+        "smear-test"
+      ],
+      "general": false,
+      "status": "draft_for_clinical_review",
+      "version": 1,
+      "sections": [
+        {
+          "title": "Safety check",
+          "questions": [
+            {
+              "id": "wh_emergency",
+              "label": "Do you have any of these now?",
+              "type": "multi",
+              "required": true,
+              "options": [
+                {
+                  "value": "ectopic",
+                  "label": "Possibly pregnant with severe pain low in the tummy on one side, or shoulder-tip pain"
+                },
+                {
+                  "value": "bleeding",
+                  "label": "Very heavy bleeding (soaking a pad every hour) with dizziness or fainting"
+                },
+                {
+                  "value": "fever",
+                  "label": "Severe pelvic pain with fever"
+                },
+                {
+                  "value": "none",
+                  "label": "None of these"
+                }
+              ],
+              "redFlag": {
+                "when": {
+                  "in": [
+                    "ectopic",
+                    "bleeding",
+                    "fever"
+                  ]
+                },
+                "severity": "emergency",
+                "message": "If this is happening now, do not wait for your appointment. Call 112 or 999, or go to your nearest Emergency Department. Royal Medics is not an emergency service. You can still save your answers so the doctor can see them."
+              }
+            }
+          ]
+        },
+        {
+          "title": "About your visit",
+          "questions": [
+            {
+              "id": "wh_reason",
+              "label": "What would you like to discuss?",
+              "type": "multi",
+              "required": true,
+              "options": [
+                {
+                  "value": "contraception",
+                  "label": "Contraception"
+                },
+                {
+                  "value": "smear",
+                  "label": "Cervical screening (smear test)"
+                },
+                {
+                  "value": "periods",
+                  "label": "Period problems"
+                },
+                {
+                  "value": "menopause",
+                  "label": "Menopause symptoms or HRT"
+                },
+                {
+                  "value": "pelvic",
+                  "label": "Pelvic or vaginal symptoms"
+                },
+                {
+                  "value": "breast",
+                  "label": "Breast concern"
+                },
+                {
+                  "value": "fertility",
+                  "label": "Pregnancy planning or fertility"
+                },
+                {
+                  "value": "other",
+                  "label": "Other"
+                }
+              ],
+              "help": "Under-17s: the doctor will review your booking and may contact you first."
+            },
+            {
+              "id": "wh_lmp",
+              "label": "First day of your last period",
+              "type": "date",
+              "required": false
+            },
+            {
+              "id": "wh_cycle",
+              "label": "Are your periods…",
+              "type": "single",
+              "required": false,
+              "options": [
+                {
+                  "value": "regular",
+                  "label": "Regular"
+                },
+                {
+                  "value": "irregular",
+                  "label": "Irregular"
+                },
+                {
+                  "value": "stopped_menopause",
+                  "label": "Stopped (menopause)"
+                },
+                {
+                  "value": "stopped_other",
+                  "label": "Stopped for another reason"
+                },
+                {
+                  "value": "not_applicable",
+                  "label": "Not applicable"
+                }
+              ]
+            },
+            {
+              "id": "wh_bleeding",
+              "label": "Have you had any of these?",
+              "type": "multi",
+              "required": false,
+              "options": [
+                {
+                  "value": "postcoital",
+                  "label": "Bleeding after sex"
+                },
+                {
+                  "value": "intermenstrual",
+                  "label": "Bleeding between periods"
+                },
+                {
+                  "value": "postmenopausal",
+                  "label": "Bleeding after the menopause"
+                },
+                {
+                  "value": "none",
+                  "label": "None of these"
+                }
+              ],
+              "help": "Please tell us even if it happened only once. The doctor will advise."
+            },
+            {
+              "id": "wh_smear_last",
+              "label": "When was your last smear test?",
+              "type": "single",
+              "required": true,
+              "showIf": {
+                "questionId": "wh_reason",
+                "in": [
+                  "smear"
+                ]
+              },
+              "options": [
+                {
+                  "value": "never",
+                  "label": "Never"
+                },
+                {
+                  "value": "lt3y",
+                  "label": "Less than 3 years ago"
+                },
+                {
+                  "value": "3_5y",
+                  "label": "3 to 5 years ago"
+                },
+                {
+                  "value": "gt5y",
+                  "label": "More than 5 years ago"
+                },
+                {
+                  "value": "unsure",
+                  "label": "Don't know"
+                }
+              ]
+            },
+            {
+              "id": "wh_smear_abnormal",
+              "label": "Have you ever had an abnormal smear or colposcopy?",
+              "type": "yesno",
+              "required": false,
+              "showIf": {
+                "questionId": "wh_reason",
+                "in": [
+                  "smear"
+                ]
+              }
+            },
+            {
+              "id": "wh_contraception_current",
+              "label": "What contraception do you use now?",
+              "type": "single",
+              "required": false,
+              "showIf": {
+                "questionId": "wh_reason",
+                "in": [
+                  "contraception",
+                  "fertility",
+                  "periods"
+                ]
+              },
+              "options": [
+                {
+                  "value": "none",
+                  "label": "None"
+                },
+                {
+                  "value": "condoms",
+                  "label": "Condoms"
+                },
+                {
+                  "value": "pill",
+                  "label": "Pill"
+                },
+                {
+                  "value": "patch_ring",
+                  "label": "Patch or ring"
+                },
+                {
+                  "value": "injection",
+                  "label": "Injection"
+                },
+                {
+                  "value": "implant",
+                  "label": "Implant"
+                },
+                {
+                  "value": "iud",
+                  "label": "Coil (copper or hormonal)"
+                },
+                {
+                  "value": "other",
+                  "label": "Other"
+                }
+              ]
+            },
+            {
+              "id": "wh_breast_detail",
+              "label": "Please describe the breast concern (e.g. lump, nipple discharge, skin change) and when you noticed it",
+              "type": "textarea",
+              "required": false,
+              "showIf": {
+                "questionId": "wh_reason",
+                "in": [
+                  "breast"
+                ]
+              }
+            },
+            {
+              "id": "wh_menopause_symptoms",
+              "label": "Which symptoms affect you?",
+              "type": "multi",
+              "required": false,
+              "showIf": {
+                "questionId": "wh_reason",
+                "in": [
+                  "menopause"
+                ]
+              },
+              "options": [
+                {
+                  "value": "flushes",
+                  "label": "Hot flushes or night sweats"
+                },
+                {
+                  "value": "sleep",
+                  "label": "Poor sleep"
+                },
+                {
+                  "value": "mood",
+                  "label": "Mood changes or anxiety"
+                },
+                {
+                  "value": "memory",
+                  "label": "Brain fog"
+                },
+                {
+                  "value": "joints",
+                  "label": "Joint aches"
+                },
+                {
+                  "value": "vaginal",
+                  "label": "Vaginal dryness"
+                },
+                {
+                  "value": "libido",
+                  "label": "Low libido"
+                }
+              ]
+            },
+            {
+              "id": "wh_chaperone",
+              "label": "Would you like a chaperone present for any examination?",
+              "type": "single",
+              "required": false,
+              "options": [
+                {
+                  "value": "yes",
+                  "label": "Yes, please"
+                },
+                {
+                  "value": "no",
+                  "label": "No"
+                },
+                {
+                  "value": "decide",
+                  "label": "I'll decide on the day"
+                }
+              ],
+              "help": "You can ask for a chaperone at any time, even if you choose \"No\" now."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "mens-health",
+      "title": "Men's health",
+      "serviceKeys": [
+        "mens-health",
+        "mens-health-package"
+      ],
+      "general": false,
+      "status": "draft_for_clinical_review",
+      "version": 1,
+      "sections": [
+        {
+          "title": "Safety check",
+          "questions": [
+            {
+              "id": "mh_emergency",
+              "label": "Do you have any of these now?",
+              "type": "multi",
+              "required": true,
+              "options": [
+                {
+                  "value": "torsion",
+                  "label": "Sudden, severe pain in a testicle (started within the last few hours)"
+                },
+                {
+                  "value": "retention",
+                  "label": "Unable to pass urine at all, with a painful swollen bladder"
+                },
+                {
+                  "value": "priapism",
+                  "label": "An erection lasting more than 4 hours"
+                },
+                {
+                  "value": "none",
+                  "label": "None of these"
+                }
+              ],
+              "redFlag": {
+                "when": {
+                  "in": [
+                    "torsion",
+                    "retention",
+                    "priapism"
+                  ]
+                },
+                "severity": "emergency",
+                "message": "If this is happening now, do not wait for your appointment. Call 112 or 999, or go to your nearest Emergency Department. Royal Medics is not an emergency service. You can still save your answers so the doctor can see them."
+              }
+            }
+          ]
+        },
+        {
+          "title": "About your visit",
+          "questions": [
+            {
+              "id": "mh_reason",
+              "label": "What would you like to discuss?",
+              "type": "multi",
+              "required": true,
+              "options": [
+                {
+                  "value": "check",
+                  "label": "General health check"
+                },
+                {
+                  "value": "urinary",
+                  "label": "Urinary symptoms"
+                },
+                {
+                  "value": "ed",
+                  "label": "Erection difficulties"
+                },
+                {
+                  "value": "testicular",
+                  "label": "Testicular lump, swelling or pain"
+                },
+                {
+                  "value": "psa",
+                  "label": "Prostate check or PSA test"
+                },
+                {
+                  "value": "energy",
+                  "label": "Low energy or testosterone"
+                },
+                {
+                  "value": "hair",
+                  "label": "Hair loss"
+                },
+                {
+                  "value": "wellbeing",
+                  "label": "Stress or mental wellbeing"
+                },
+                {
+                  "value": "other",
+                  "label": "Other"
+                }
+              ],
+              "help": "Under-17s: the doctor will review your booking and may contact you first."
+            },
+            {
+              "id": "mh_urinary",
+              "label": "Which urinary symptoms do you have?",
+              "type": "multi",
+              "required": false,
+              "showIf": {
+                "questionId": "mh_reason",
+                "in": [
+                  "urinary",
+                  "psa"
+                ]
+              },
+              "options": [
+                {
+                  "value": "weak",
+                  "label": "Weak stream"
+                },
+                {
+                  "value": "frequency",
+                  "label": "Going more often"
+                },
+                {
+                  "value": "nocturia",
+                  "label": "Getting up at night to pass urine"
+                },
+                {
+                  "value": "urgency",
+                  "label": "Sudden urgency"
+                },
+                {
+                  "value": "dribble",
+                  "label": "Dribbling"
+                },
+                {
+                  "value": "blood",
+                  "label": "Blood in urine"
+                },
+                {
+                  "value": "pain",
+                  "label": "Pain passing urine"
+                }
+              ]
+            },
+            {
+              "id": "mh_testicular_detail",
+              "label": "When did you notice it, and is it painful?",
+              "type": "textarea",
+              "required": false,
+              "showIf": {
+                "questionId": "mh_reason",
+                "in": [
+                  "testicular"
+                ]
+              }
+            },
+            {
+              "id": "mh_ed_duration",
+              "label": "How long have erection difficulties been a problem?",
+              "type": "single",
+              "required": false,
+              "showIf": {
+                "questionId": "mh_reason",
+                "in": [
+                  "ed"
+                ]
+              },
+              "options": [
+                {
+                  "value": "lt_1w",
+                  "label": "Less than 1 week"
+                },
+                {
+                  "value": "1_4w",
+                  "label": "1 to 4 weeks"
+                },
+                {
+                  "value": "1_6m",
+                  "label": "1 to 6 months"
+                },
+                {
+                  "value": "gt_6m",
+                  "label": "More than 6 months"
+                },
+                {
+                  "value": "not_applicable",
+                  "label": "Not applicable"
+                }
+              ]
+            },
+            {
+              "id": "mh_nitrates",
+              "label": "Do you use a GTN spray or nitrate tablets (e.g. isosorbide) for chest pain, or \"poppers\"?",
+              "type": "yesno",
+              "required": true,
+              "showIf": {
+                "questionId": "mh_reason",
+                "in": [
+                  "ed"
+                ]
+              },
+              "help": "This matters because some erection medicines are unsafe with nitrates."
+            },
+            {
+              "id": "mh_psa_previous",
+              "label": "Have you had a PSA test before? If so, when and what was the result?",
+              "type": "text",
+              "required": false,
+              "showIf": {
+                "questionId": "mh_reason",
+                "in": [
+                  "psa",
+                  "urinary",
+                  "check"
+                ]
+              }
+            },
+            {
+              "id": "mh_family_prostate",
+              "label": "Has your father or a brother had prostate cancer?",
+              "type": "single",
+              "required": false,
+              "options": [
+                {
+                  "value": "yes",
+                  "label": "Yes"
+                },
+                {
+                  "value": "no",
+                  "label": "No"
+                },
+                {
+                  "value": "unsure",
+                  "label": "Not sure"
+                }
+              ]
+            },
+            {
+              "id": "mh_phq1",
+              "label": "Over the last 2 weeks, how often have you had little interest or pleasure in doing things?",
+              "type": "single",
+              "required": false,
+              "options": [
+                {
+                  "value": "0",
+                  "label": "Not at all"
+                },
+                {
+                  "value": "1",
+                  "label": "Several days"
+                },
+                {
+                  "value": "2",
+                  "label": "More than half the days"
+                },
+                {
+                  "value": "3",
+                  "label": "Nearly every day"
+                }
+              ],
+              "showIf": {
+                "questionId": "mh_reason",
+                "in": [
+                  "wellbeing",
+                  "energy",
+                  "check"
+                ]
+              },
+              "help": "PHQ-2 question 1."
+            },
+            {
+              "id": "mh_phq2",
+              "label": "Over the last 2 weeks, how often have you been feeling down, depressed or hopeless?",
+              "type": "single",
+              "required": false,
+              "options": [
+                {
+                  "value": "0",
+                  "label": "Not at all"
+                },
+                {
+                  "value": "1",
+                  "label": "Several days"
+                },
+                {
+                  "value": "2",
+                  "label": "More than half the days"
+                },
+                {
+                  "value": "3",
+                  "label": "Nearly every day"
+                }
+              ],
+              "showIf": {
+                "questionId": "mh_reason",
+                "in": [
+                  "wellbeing",
+                  "energy",
+                  "check"
+                ]
+              },
+              "help": "PHQ-2 question 2."
+            },
+            {
+              "id": "mh_chaperone",
+              "label": "Would you like a chaperone present for any examination?",
+              "type": "single",
+              "required": false,
+              "options": [
+                {
+                  "value": "yes",
+                  "label": "Yes, please"
+                },
+                {
+                  "value": "no",
+                  "label": "No"
+                },
+                {
+                  "value": "decide",
+                  "label": "I'll decide on the day"
+                }
+              ],
+              "help": "You can ask for a chaperone at any time, even if you choose \"No\" now."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "sti-screening",
+      "title": "STI screening",
+      "serviceKeys": [
+        "sti-screening"
+      ],
+      "general": false,
+      "status": "draft_for_clinical_review",
+      "version": 1,
+      "sections": [
+        {
+          "title": "Time-sensitive check",
+          "questions": [
+            {
+              "id": "sti_pep",
+              "label": "In the last 72 hours, have you had sex that might have put you at risk of HIV (for example condomless sex with someone who has HIV or whose status you do not know, or a sexual assault)?",
+              "type": "yesno",
+              "required": true,
+              "redFlag": {
+                "when": {
+                  "equals": "yes"
+                },
+                "severity": "urgent",
+                "message": "Medicine to prevent HIV (PEP) works best as soon as possible and must be started within 72 hours. Please do not wait for this appointment: go to an Emergency Department or a public STI clinic today. Call 112 or 999 if you are in danger."
+              }
+            },
+            {
+              "id": "sti_ec",
+              "label": "In the last 5 days, have you had unprotected vaginal sex and do not want to become pregnant?",
+              "type": "single",
+              "required": false,
+              "options": [
+                {
+                  "value": "yes",
+                  "label": "Yes"
+                },
+                {
+                  "value": "no",
+                  "label": "No"
+                },
+                {
+                  "value": "not_applicable",
+                  "label": "Not applicable"
+                }
+              ],
+              "redFlag": {
+                "when": {
+                  "equals": "yes"
+                },
+                "severity": "urgent",
+                "message": "Emergency contraception works best the sooner it is taken. A pharmacist or GP can provide it today, so please do not wait for this appointment."
+              }
+            },
+            {
+              "id": "sti_assault",
+              "label": "Has any of your recent sexual contact been without your consent?",
+              "type": "single",
+              "required": false,
+              "options": [
+                {
+                  "value": "no",
+                  "label": "No"
+                },
+                {
+                  "value": "yes",
+                  "label": "Yes"
+                },
+                {
+                  "value": "prefer_not",
+                  "label": "Prefer not to say"
+                }
+              ],
+              "help": "Optional. Answering yes will not be shared with anyone outside the clinic without your agreement.",
+              "redFlag": {
+                "when": {
+                  "equals": "yes"
+                },
+                "severity": "urgent",
+                "message": "We're sorry this happened. Sexual Assault Treatment Units (SATUs) give free, confidential care and you do not have to report to the Gardaí. The Rape Crisis Centre 24-hour helpline is 1800 77 8888. If you are in danger, call 112 or 999."
+              }
+            }
+          ]
+        },
+        {
+          "title": "Reason and symptoms",
+          "questions": [
+            {
+              "id": "sti_reason",
+              "label": "Why would you like a test?",
+              "type": "multi",
+              "required": true,
+              "options": [
+                {
+                  "value": "routine",
+                  "label": "Routine check, no symptoms"
+                },
+                {
+                  "value": "symptoms",
+                  "label": "I have symptoms"
+                },
+                {
+                  "value": "contact",
+                  "label": "A partner has an STI, or I was told I am a contact"
+                },
+                {
+                  "value": "risk",
+                  "label": "Recent condomless sex or a condom broke"
+                },
+                {
+                  "value": "new_partner",
+                  "label": "Starting a new relationship"
+                },
+                {
+                  "value": "prep",
+                  "label": "PrEP check or interested in PrEP"
+                },
+                {
+                  "value": "other",
+                  "label": "Other"
+                }
+              ],
+              "help": "Under-17s: the doctor will review your booking and may contact you first."
+            },
+            {
+              "id": "sti_symptoms",
+              "label": "Which symptoms do you have?",
+              "type": "multi",
+              "required": true,
+              "showIf": {
+                "questionId": "sti_reason",
+                "in": [
+                  "symptoms"
+                ]
+              },
+              "options": [
+                {
+                  "value": "discharge",
+                  "label": "Unusual discharge"
+                },
+                {
+                  "value": "dysuria",
+                  "label": "Pain passing urine"
+                },
+                {
+                  "value": "sores",
+                  "label": "Sores, blisters or ulcers"
+                },
+                {
+                  "value": "lumps",
+                  "label": "Lumps or warts"
+                },
+                {
+                  "value": "rash",
+                  "label": "Rash"
+                },
+                {
+                  "value": "pelvic",
+                  "label": "Lower tummy or pelvic pain"
+                },
+                {
+                  "value": "testicular",
+                  "label": "Testicular pain"
+                },
+                {
+                  "value": "bleeding",
+                  "label": "Bleeding after sex or between periods"
+                },
+                {
+                  "value": "anal",
+                  "label": "Anal pain or discharge"
+                },
+                {
+                  "value": "throat",
+                  "label": "Sore throat"
+                },
+                {
+                  "value": "other",
+                  "label": "Other"
+                }
+              ]
+            },
+            {
+              "id": "sti_contact_infection",
+              "label": "Which infection were you told about, and when?",
+              "type": "text",
+              "required": false,
+              "showIf": {
+                "questionId": "sti_reason",
+                "in": [
+                  "contact"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "title": "Sexual history",
+          "questions": [
+            {
+              "id": "sti_last_sex",
+              "label": "When did you last have sex?",
+              "type": "single",
+              "required": true,
+              "options": [
+                {
+                  "value": "lt72h",
+                  "label": "In the last 72 hours"
+                },
+                {
+                  "value": "3_14d",
+                  "label": "3 to 14 days ago"
+                },
+                {
+                  "value": "2_6w",
+                  "label": "2 to 6 weeks ago"
+                },
+                {
+                  "value": "6_12w",
+                  "label": "6 to 12 weeks ago"
+                },
+                {
+                  "value": "gt12w",
+                  "label": "More than 12 weeks ago"
+                }
+              ],
+              "help": "Some infections take time to show up on tests, so the doctor may suggest a repeat test."
+            },
+            {
+              "id": "sti_partners_3m",
+              "label": "How many sexual partners have you had in the last 3 months?",
+              "type": "single",
+              "required": false,
+              "options": [
+                {
+                  "value": "0",
+                  "label": "None"
+                },
+                {
+                  "value": "1",
+                  "label": "One"
+                },
+                {
+                  "value": "2_5",
+                  "label": "2 to 5"
+                },
+                {
+                  "value": "6plus",
+                  "label": "6 or more"
+                },
+                {
+                  "value": "prefer_not",
+                  "label": "Prefer not to say"
+                }
+              ]
+            },
+            {
+              "id": "sti_partner_gender",
+              "label": "Your partners in the last 3 months have been…",
+              "type": "multi",
+              "required": false,
+              "options": [
+                {
+                  "value": "men",
+                  "label": "Men"
+                },
+                {
+                  "value": "women",
+                  "label": "Women"
+                },
+                {
+                  "value": "trans_nb",
+                  "label": "Trans or non-binary people"
+                },
+                {
+                  "value": "prefer_not",
+                  "label": "Prefer not to say"
+                }
+              ],
+              "help": "This helps the doctor choose the right tests and sample sites."
+            },
+            {
+              "id": "sti_sex_type",
+              "label": "Which types of sex have you had?",
+              "type": "multi",
+              "required": false,
+              "options": [
+                {
+                  "value": "vaginal",
+                  "label": "Vaginal"
+                },
+                {
+                  "value": "anal_receptive",
+                  "label": "Anal (receptive)"
+                },
+                {
+                  "value": "anal_insertive",
+                  "label": "Anal (insertive)"
+                },
+                {
+                  "value": "oral",
+                  "label": "Oral"
+                },
+                {
+                  "value": "prefer_not",
+                  "label": "Prefer not to say"
+                }
+              ]
+            },
+            {
+              "id": "sti_condoms",
+              "label": "How often do you use condoms?",
+              "type": "single",
+              "required": false,
+              "options": [
+                {
+                  "value": "always",
+                  "label": "Always"
+                },
+                {
+                  "value": "sometimes",
+                  "label": "Sometimes"
+                },
+                {
+                  "value": "never",
+                  "label": "Never"
+                }
+              ]
+            },
+            {
+              "id": "sti_previous",
+              "label": "Have you had an STI before?",
+              "type": "yesno",
+              "required": false
+            },
+            {
+              "id": "sti_previous_detail",
+              "label": "Which, when, and was it treated?",
+              "type": "text",
+              "required": false,
+              "showIf": {
+                "questionId": "sti_previous",
+                "equals": "yes"
+              }
+            },
+            {
+              "id": "sti_hiv_last",
+              "label": "When was your last HIV test?",
+              "type": "single",
+              "required": false,
+              "options": [
+                {
+                  "value": "never",
+                  "label": "Never"
+                },
+                {
+                  "value": "lt3m",
+                  "label": "Less than 3 months ago"
+                },
+                {
+                  "value": "3_12m",
+                  "label": "3 to 12 months ago"
+                },
+                {
+                  "value": "gt12m",
+                  "label": "More than a year ago"
+                }
+              ]
+            },
+            {
+              "id": "sti_prep",
+              "label": "Are you on PrEP?",
+              "type": "single",
+              "required": false,
+              "options": [
+                {
+                  "value": "yes",
+                  "label": "Yes"
+                },
+                {
+                  "value": "no",
+                  "label": "No"
+                },
+                {
+                  "value": "interested",
+                  "label": "No, but I would like to know more"
+                }
+              ]
+            },
+            {
+              "id": "sti_vaccines",
+              "label": "Have you been vaccinated against any of these?",
+              "type": "multi",
+              "required": false,
+              "options": [
+                {
+                  "value": "hepb",
+                  "label": "Hepatitis B"
+                },
+                {
+                  "value": "hepa",
+                  "label": "Hepatitis A"
+                },
+                {
+                  "value": "hpv",
+                  "label": "HPV"
+                },
+                {
+                  "value": "mpox",
+                  "label": "Mpox"
+                },
+                {
+                  "value": "unsure",
+                  "label": "Not sure"
+                },
+                {
+                  "value": "none",
+                  "label": "None"
+                }
+              ]
+            },
+            {
+              "id": "sti_chemsex",
+              "label": "Have you used drugs to enhance or prolong sex (chemsex) in the last 3 months?",
+              "type": "single",
+              "required": false,
+              "options": [
+                {
+                  "value": "no",
+                  "label": "No"
+                },
+                {
+                  "value": "yes",
+                  "label": "Yes"
+                },
+                {
+                  "value": "prefer_not",
+                  "label": "Prefer not to say"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "occupational-health",
+      "title": "Occupational health assessment",
+      "serviceKeys": [
+        "occupational-health",
+        "medicals",
+        "driving-medical"
+      ],
+      "general": false,
+      "status": "draft_for_clinical_review",
+      "version": 1,
+      "sections": [
+        {
+          "title": "Your assessment",
+          "questions": [
+            {
+              "id": "occ_type",
+              "label": "What type of assessment do you need?",
+              "type": "single",
+              "required": true,
+              "options": [
+                {
+                  "value": "driving",
+                  "label": "Driving licence medical report (NDLS)"
+                },
+                {
+                  "value": "spsv",
+                  "label": "Taxi or SPSV medical"
+                },
+                {
+                  "value": "pre_employment",
+                  "label": "Pre-employment medical"
+                },
+                {
+                  "value": "fitness",
+                  "label": "Fitness to work or return to work"
+                },
+                {
+                  "value": "work_problem",
+                  "label": "Health problem related to work"
+                },
+                {
+                  "value": "sport",
+                  "label": "Sports or fitness medical"
+                },
+                {
+                  "value": "travel",
+                  "label": "Pre-travel medical form"
+                },
+                {
+                  "value": "other",
+                  "label": "Other"
+                }
+              ]
+            },
+            {
+              "id": "occ_licence_group",
+              "label": "Which licence category?",
+              "type": "single",
+              "required": true,
+              "showIf": {
+                "questionId": "occ_type",
+                "in": [
+                  "driving",
+                  "spsv"
+                ]
+              },
+              "options": [
+                {
+                  "value": "group1",
+                  "label": "Group 1 (car, motorbike, tractor)"
+                },
+                {
+                  "value": "group2",
+                  "label": "Group 2 (truck, bus)"
+                },
+                {
+                  "value": "unsure",
+                  "label": "Not sure"
+                }
+              ]
+            },
+            {
+              "id": "occ_has_form",
+              "label": "Do you have a form that needs to be completed?",
+              "type": "yesno",
+              "required": true,
+              "help": "Please bring the original form to your appointment."
+            },
+            {
+              "id": "occ_form_upload",
+              "label": "Upload a copy of the form (optional)",
+              "type": "file",
+              "required": false,
+              "showIf": {
+                "questionId": "occ_has_form",
+                "equals": "yes"
+              },
+              "accept": [
+                "application/pdf",
+                "image/jpeg",
+                "image/png"
+              ]
+            },
+            {
+              "id": "occ_organisation",
+              "label": "Which employer or organisation is the assessment for?",
+              "type": "text",
+              "required": false,
+              "showIf": {
+                "questionId": "occ_type",
+                "in": [
+                  "pre_employment",
+                  "fitness",
+                  "work_problem",
+                  "sport",
+                  "other"
+                ]
+              }
+            },
+            {
+              "id": "occ_role",
+              "label": "Describe your job or role and its main physical tasks",
+              "type": "textarea",
+              "required": false,
+              "showIf": {
+                "questionId": "occ_type",
+                "in": [
+                  "pre_employment",
+                  "fitness",
+                  "work_problem"
+                ]
+              }
+            },
+            {
+              "id": "occ_hazards",
+              "label": "Does your work involve any of these?",
+              "type": "multi",
+              "required": false,
+              "showIf": {
+                "questionId": "occ_type",
+                "in": [
+                  "pre_employment",
+                  "fitness",
+                  "work_problem"
+                ]
+              },
+              "options": [
+                {
+                  "value": "heights",
+                  "label": "Working at heights"
+                },
+                {
+                  "value": "lifting",
+                  "label": "Heavy lifting"
+                },
+                {
+                  "value": "nights",
+                  "label": "Night or shift work"
+                },
+                {
+                  "value": "driving",
+                  "label": "Driving for work"
+                },
+                {
+                  "value": "noise",
+                  "label": "Loud noise"
+                },
+                {
+                  "value": "chemicals",
+                  "label": "Chemicals or dust"
+                },
+                {
+                  "value": "healthcare",
+                  "label": "Healthcare or food handling"
+                },
+                {
+                  "value": "none",
+                  "label": "None of these"
+                }
+              ]
+            },
+            {
+              "id": "occ_driving_conditions",
+              "label": "Do you have, or have you had, any of these?",
+              "type": "multi",
+              "required": true,
+              "showIf": {
+                "questionId": "occ_type",
+                "in": [
+                  "driving",
+                  "spsv"
+                ]
+              },
+              "options": [
+                {
+                  "value": "seizure",
+                  "label": "Epilepsy, seizures or fits"
+                },
+                {
+                  "value": "blackout",
+                  "label": "Blackouts or unexplained fainting"
+                },
+                {
+                  "value": "diabetes",
+                  "label": "Diabetes treated with insulin or tablets"
+                },
+                {
+                  "value": "heart",
+                  "label": "Heart condition"
+                },
+                {
+                  "value": "sleep",
+                  "label": "Sleep apnoea or excessive daytime sleepiness"
+                },
+                {
+                  "value": "vision",
+                  "label": "Eyesight problem (other than glasses)"
+                },
+                {
+                  "value": "stroke",
+                  "label": "Stroke or brain condition"
+                },
+                {
+                  "value": "alcohol_drugs",
+                  "label": "Alcohol or drug dependency"
+                },
+                {
+                  "value": "none",
+                  "label": "None of these"
+                }
+              ],
+              "help": "Based on the RSA medical fitness-to-drive guidelines. The doctor will discuss any of these with you."
+            },
+            {
+              "id": "occ_glasses",
+              "label": "Do you wear glasses or contact lenses for driving or distance?",
+              "type": "yesno",
+              "required": false,
+              "showIf": {
+                "questionId": "occ_type",
+                "in": [
+                  "driving",
+                  "spsv"
+                ]
+              },
+              "help": "Please bring them with you."
+            },
+            {
+              "id": "occ_deadline",
+              "label": "By what date do you need the completed form?",
+              "type": "date",
+              "required": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "preventive-screening",
+      "title": "Preventive health screening",
+      "serviceKeys": [
+        "preventive-health-screening",
+        "executive-health-check",
+        "heart-screening-package",
+        "fatigue-package"
+      ],
+      "general": false,
+      "status": "draft_for_clinical_review",
+      "version": 1,
+      "sections": [
+        {
+          "title": "Your screening",
+          "questions": [
+            {
+              "id": "prev_package",
+              "label": "Which package have you booked or are you interested in?",
+              "type": "single",
+              "required": true,
+              "options": [
+                {
+                  "value": "mens",
+                  "label": "Men's Health Package"
+                },
+                {
+                  "value": "heart",
+                  "label": "Heart Screening Package"
+                },
+                {
+                  "value": "fatigue",
+                  "label": "Fatigue Package"
+                },
+                {
+                  "value": "diabetes",
+                  "label": "Diabetes Check"
+                },
+                {
+                  "value": "executive",
+                  "label": "Executive Health Check"
+                },
+                {
+                  "value": "unsure",
+                  "label": "Not sure, please advise"
+                }
+              ]
+            },
+            {
+              "id": "prev_last_check",
+              "label": "When did you last have a health check or routine bloods?",
+              "type": "single",
+              "required": false,
+              "options": [
+                {
+                  "value": "lt1y",
+                  "label": "Within the last year"
+                },
+                {
+                  "value": "1_3y",
+                  "label": "1 to 3 years ago"
+                },
+                {
+                  "value": "gt3y",
+                  "label": "More than 3 years ago"
+                },
+                {
+                  "value": "never",
+                  "label": "Never"
+                }
+              ]
+            },
+            {
+              "id": "prev_measurements",
+              "label": "Your height and weight, if you know them",
+              "type": "text",
+              "required": false,
+              "help": "Optional. We will measure you at the appointment."
+            },
+            {
+              "id": "prev_family",
+              "label": "Have any close relatives had these?",
+              "type": "multi",
+              "required": false,
+              "options": [
+                {
+                  "value": "heart",
+                  "label": "Heart disease or stroke before 60"
+                },
+                {
+                  "value": "diabetes",
+                  "label": "Diabetes"
+                },
+                {
+                  "value": "chol",
+                  "label": "High cholesterol"
+                },
+                {
+                  "value": "bowel",
+                  "label": "Bowel cancer"
+                },
+                {
+                  "value": "breast_ovarian",
+                  "label": "Breast or ovarian cancer"
+                },
+                {
+                  "value": "prostate",
+                  "label": "Prostate cancer"
+                },
+                {
+                  "value": "none",
+                  "label": "None of these"
+                }
+              ]
+            },
+            {
+              "id": "prev_activity",
+              "label": "On how many days a week are you active for 30 minutes or more?",
+              "type": "single",
+              "required": false,
+              "options": [
+                {
+                  "value": "0",
+                  "label": "0"
+                },
+                {
+                  "value": "1_2",
+                  "label": "1 to 2"
+                },
+                {
+                  "value": "3_4",
+                  "label": "3 to 4"
+                },
+                {
+                  "value": "5plus",
+                  "label": "5 or more"
+                }
+              ]
+            },
+            {
+              "id": "prev_sleep",
+              "label": "How would you rate your sleep? (0 = very poor, 10 = excellent)",
+              "type": "scale",
+              "required": false,
+              "min": 0,
+              "max": 10
+            },
+            {
+              "id": "prev_national",
+              "label": "Have you taken part in any national screening programme you are eligible for?",
+              "type": "multi",
+              "required": false,
+              "options": [
+                {
+                  "value": "cervical",
+                  "label": "CervicalCheck (ages 25–65)"
+                },
+                {
+                  "value": "breast",
+                  "label": "BreastCheck (ages 50–69)"
+                },
+                {
+                  "value": "bowel",
+                  "label": "BowelScreen"
+                },
+                {
+                  "value": "not_eligible",
+                  "label": "Not eligible or not invited yet"
+                },
+                {
+                  "value": "unsure",
+                  "label": "Not sure"
+                }
+              ]
+            },
+            {
+              "id": "prev_phq1",
+              "label": "Over the last 2 weeks, how often have you had little interest or pleasure in doing things?",
+              "type": "single",
+              "required": false,
+              "options": [
+                {
+                  "value": "0",
+                  "label": "Not at all"
+                },
+                {
+                  "value": "1",
+                  "label": "Several days"
+                },
+                {
+                  "value": "2",
+                  "label": "More than half the days"
+                },
+                {
+                  "value": "3",
+                  "label": "Nearly every day"
+                }
+              ],
+              "help": "PHQ-2 question 1 (optional)."
+            },
+            {
+              "id": "prev_phq2",
+              "label": "Over the last 2 weeks, how often have you been feeling down, depressed or hopeless?",
+              "type": "single",
+              "required": false,
+              "options": [
+                {
+                  "value": "0",
+                  "label": "Not at all"
+                },
+                {
+                  "value": "1",
+                  "label": "Several days"
+                },
+                {
+                  "value": "2",
+                  "label": "More than half the days"
+                },
+                {
+                  "value": "3",
+                  "label": "Nearly every day"
+                }
+              ],
+              "help": "PHQ-2 question 2 (optional)."
+            },
+            {
+              "id": "prev_goals",
+              "label": "Is there anything specific you would like the screening to focus on?",
+              "type": "textarea",
+              "required": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "genetic-screening",
+      "title": "Genetic screening",
+      "serviceKeys": [
+        "genetic-screening"
+      ],
+      "general": false,
+      "status": "draft_for_clinical_review",
+      "version": 1,
+      "sections": [
+        {
+          "title": "Reason and family history",
+          "questions": [
+            {
+              "id": "gen_reason",
+              "label": "Why are you interested in genetic screening?",
+              "type": "single",
+              "required": true,
+              "options": [
+                {
+                  "value": "family_history",
+                  "label": "A condition runs in my family"
+                },
+                {
+                  "value": "known_variant",
+                  "label": "A relative has a known gene change (variant)"
+                },
+                {
+                  "value": "carrier",
+                  "label": "Carrier screening before or during pregnancy planning"
+                },
+                {
+                  "value": "dtc",
+                  "label": "I have a result from an online or home DNA test"
+                },
+                {
+                  "value": "other",
+                  "label": "Other"
+                }
+              ]
+            },
+            {
+              "id": "gen_condition",
+              "label": "Which condition(s) are you concerned about?",
+              "type": "text",
+              "required": true
+            },
+            {
+              "id": "gen_relatives",
+              "label": "Which relatives were affected, with their condition and age at diagnosis?",
+              "type": "textarea",
+              "required": true,
+              "help": "For example: \"Mother, breast cancer, 42; maternal aunt, ovarian cancer, 55\". Include both sides of the family if you can."
+            },
+            {
+              "id": "gen_variant_report",
+              "label": "Upload a relative's genetic report, if you have it and they have agreed",
+              "type": "file",
+              "required": false,
+              "showIf": {
+                "questionId": "gen_reason",
+                "in": [
+                  "known_variant"
+                ]
+              },
+              "accept": [
+                "application/pdf",
+                "image/jpeg",
+                "image/png"
+              ]
+            },
+            {
+              "id": "gen_previous_test",
+              "label": "Have you had a genetic test before (including online or home kits)?",
+              "type": "yesno",
+              "required": false
+            },
+            {
+              "id": "gen_previous_upload",
+              "label": "Upload your previous genetic test report",
+              "type": "file",
+              "required": false,
+              "showIf": {
+                "questionId": "gen_previous_test",
+                "equals": "yes"
+              },
+              "accept": [
+                "application/pdf",
+                "image/jpeg",
+                "image/png"
+              ]
+            },
+            {
+              "id": "gen_pregnancy_plans",
+              "label": "Are you planning a pregnancy?",
+              "type": "single",
+              "required": false,
+              "options": [
+                {
+                  "value": "yes",
+                  "label": "Yes"
+                },
+                {
+                  "value": "pregnant",
+                  "label": "Already pregnant"
+                },
+                {
+                  "value": "no",
+                  "label": "No"
+                },
+                {
+                  "value": "not_applicable",
+                  "label": "Not applicable"
+                }
+              ]
+            },
+            {
+              "id": "gen_related_partner",
+              "label": "Are you and your partner related by blood (for example cousins)?",
+              "type": "single",
+              "required": false,
+              "showIf": {
+                "questionId": "gen_reason",
+                "in": [
+                  "carrier"
+                ]
+              },
+              "options": [
+                {
+                  "value": "no",
+                  "label": "No"
+                },
+                {
+                  "value": "yes",
+                  "label": "Yes"
+                },
+                {
+                  "value": "prefer_not",
+                  "label": "Prefer not to say"
+                }
+              ],
+              "help": "Optional. It can affect which carrier tests are useful."
+            },
+            {
+              "id": "gen_understand",
+              "label": "I understand that genetic results can be uncertain, can be relevant to my relatives, and that the doctor will discuss whether testing is right for me before any test.",
+              "type": "yesno",
+              "required": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "premarital-couples",
+      "title": "Premarital and couples screening",
+      "serviceKeys": [
+        "premarital-couples-screening"
+      ],
+      "general": false,
+      "status": "draft_for_clinical_review",
+      "version": 1,
+      "sections": [
+        {
+          "title": "Your screening",
+          "questions": [
+            {
+              "id": "pm_attending",
+              "label": "Who is attending?",
+              "type": "single",
+              "required": true,
+              "options": [
+                {
+                  "value": "alone",
+                  "label": "Just me"
+                },
+                {
+                  "value": "partner_same",
+                  "label": "My partner and me (my partner has a separate booking)"
+                },
+                {
+                  "value": "partner_later",
+                  "label": "My partner will book later"
+                }
+              ],
+              "help": "Each person has their own booking, questionnaire and confidential results."
+            },
+            {
+              "id": "pm_purpose",
+              "label": "Why do you need the screening?",
+              "type": "multi",
+              "required": true,
+              "options": [
+                {
+                  "value": "personal",
+                  "label": "Personal or family planning"
+                },
+                {
+                  "value": "religious",
+                  "label": "Requested by a religious or community body"
+                },
+                {
+                  "value": "embassy",
+                  "label": "Required for an embassy, visa or official document"
+                },
+                {
+                  "value": "other",
+                  "label": "Other"
+                }
+              ]
+            },
+            {
+              "id": "pm_form_upload",
+              "label": "Upload any form or list of required tests",
+              "type": "file",
+              "required": false,
+              "showIf": {
+                "questionId": "pm_purpose",
+                "in": [
+                  "religious",
+                  "embassy",
+                  "other"
+                ]
+              },
+              "accept": [
+                "application/pdf",
+                "image/jpeg",
+                "image/png"
+              ]
+            },
+            {
+              "id": "pm_deadline",
+              "label": "By what date do you need results or the form?",
+              "type": "date",
+              "required": false
+            },
+            {
+              "id": "pm_tests",
+              "label": "Which tests would you like or were you asked for?",
+              "type": "multi",
+              "required": false,
+              "options": [
+                {
+                  "value": "blood_group",
+                  "label": "Blood group"
+                },
+                {
+                  "value": "fbc_hb",
+                  "label": "Blood count and haemoglobin variants (thalassaemia, sickle cell)"
+                },
+                {
+                  "value": "hiv",
+                  "label": "HIV"
+                },
+                {
+                  "value": "hepb",
+                  "label": "Hepatitis B"
+                },
+                {
+                  "value": "hepc",
+                  "label": "Hepatitis C"
+                },
+                {
+                  "value": "syphilis",
+                  "label": "Syphilis"
+                },
+                {
+                  "value": "rubella",
+                  "label": "Rubella immunity"
+                },
+                {
+                  "value": "varicella",
+                  "label": "Chickenpox immunity"
+                },
+                {
+                  "value": "unsure",
+                  "label": "Not sure, please advise"
+                }
+              ]
+            },
+            {
+              "id": "pm_family_blood",
+              "label": "Does anyone in your family have an inherited blood or genetic condition?",
+              "type": "multi",
+              "required": false,
+              "options": [
+                {
+                  "value": "thalassaemia",
+                  "label": "Thalassaemia"
+                },
+                {
+                  "value": "sickle",
+                  "label": "Sickle cell"
+                },
+                {
+                  "value": "cf",
+                  "label": "Cystic fibrosis"
+                },
+                {
+                  "value": "haemophilia",
+                  "label": "Haemophilia"
+                },
+                {
+                  "value": "other",
+                  "label": "Other"
+                },
+                {
+                  "value": "none",
+                  "label": "None known"
+                },
+                {
+                  "value": "unsure",
+                  "label": "Don't know"
+                }
+              ]
+            },
+            {
+              "id": "pm_related",
+              "label": "Are you and your partner related by blood (for example cousins)?",
+              "type": "single",
+              "required": false,
+              "options": [
+                {
+                  "value": "no",
+                  "label": "No"
+                },
+                {
+                  "value": "yes",
+                  "label": "Yes"
+                },
+                {
+                  "value": "prefer_not",
+                  "label": "Prefer not to say"
+                }
+              ]
+            },
+            {
+              "id": "pm_pregnancy_plans",
+              "label": "Are you planning a pregnancy in the next year?",
+              "type": "single",
+              "required": false,
+              "options": [
+                {
+                  "value": "yes",
+                  "label": "Yes"
+                },
+                {
+                  "value": "no",
+                  "label": "No"
+                },
+                {
+                  "value": "not_applicable",
+                  "label": "Not applicable"
+                }
+              ]
+            },
+            {
+              "id": "pm_share",
+              "label": "How would you like your results handled?",
+              "type": "single",
+              "required": true,
+              "options": [
+                {
+                  "value": "me_only",
+                  "label": "Share results with me only"
+                },
+                {
+                  "value": "with_partner",
+                  "label": "The doctor may discuss my results with my partner (I will confirm in writing)"
+                }
+              ],
+              "help": "Your results are confidential. They are never shared without your written consent."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "minor-surgery",
+      "title": "Minor surgical procedures",
+      "serviceKeys": [
+        "minor-surgery"
+      ],
+      "general": false,
+      "status": "draft_for_clinical_review",
+      "version": 1,
+      "sections": [
+        {
+          "title": "Your procedure",
+          "questions": [
+            {
+              "id": "ms_procedure",
+              "label": "Which procedure are you booking for?",
+              "type": "single",
+              "required": true,
+              "options": [
+                {
+                  "value": "lump_cyst",
+                  "label": "Lump or cyst removal"
+                },
+                {
+                  "value": "skin_tag",
+                  "label": "Skin tag removal"
+                },
+                {
+                  "value": "lesion",
+                  "label": "Mole or skin lesion removal or biopsy"
+                },
+                {
+                  "value": "toenail",
+                  "label": "Ingrown toenail"
+                },
+                {
+                  "value": "injection",
+                  "label": "Joint or soft-tissue injection"
+                },
+                {
+                  "value": "abscess",
+                  "label": "Abscess drainage"
+                },
+                {
+                  "value": "other",
+                  "label": "Other or not sure"
+                }
+              ]
+            },
+            {
+              "id": "ms_location",
+              "label": "Where on the body is it?",
+              "type": "text",
+              "required": true
+            },
+            {
+              "id": "ms_duration",
+              "label": "How long has it been there?",
+              "type": "single",
+              "required": false,
+              "options": [
+                {
+                  "value": "lt_1w",
+                  "label": "Less than 1 week"
+                },
+                {
+                  "value": "1_4w",
+                  "label": "1 to 4 weeks"
+                },
+                {
+                  "value": "1_6m",
+                  "label": "1 to 6 months"
+                },
+                {
+                  "value": "gt_6m",
+                  "label": "More than 6 months"
+                },
+                {
+                  "value": "not_applicable",
+                  "label": "Not applicable"
+                }
+              ]
+            },
+            {
+              "id": "ms_changes",
+              "label": "Has it changed recently?",
+              "type": "multi",
+              "required": false,
+              "showIf": {
+                "questionId": "ms_procedure",
+                "in": [
+                  "lump_cyst",
+                  "skin_tag",
+                  "lesion",
+                  "other"
+                ]
+              },
+              "options": [
+                {
+                  "value": "growing",
+                  "label": "Growing"
+                },
+                {
+                  "value": "colour",
+                  "label": "Changing colour or shape"
+                },
+                {
+                  "value": "bleeding",
+                  "label": "Bleeding"
+                },
+                {
+                  "value": "itch",
+                  "label": "Itchy"
+                },
+                {
+                  "value": "painful",
+                  "label": "Painful"
+                },
+                {
+                  "value": "infected",
+                  "label": "Red, hot or discharging"
+                },
+                {
+                  "value": "none",
+                  "label": "None of these"
+                }
+              ]
+            },
+            {
+              "id": "ms_photo",
+              "label": "Upload a photo of the area (optional)",
+              "type": "file",
+              "required": false,
+              "accept": [
+                "image/jpeg",
+                "image/png",
+                "image/heic"
+              ],
+              "help": "Not for intimate areas."
+            },
+            {
+              "id": "ms_anaesthetic",
+              "label": "Have you ever had a reaction to a local anaesthetic (e.g. at the dentist)?",
+              "type": "yesno",
+              "required": true
+            },
+            {
+              "id": "ms_devices",
+              "label": "Do you have a pacemaker, defibrillator or other implanted device?",
+              "type": "yesno",
+              "required": true
+            },
+            {
+              "id": "ms_healing",
+              "label": "Do you tend to form raised or thick scars (keloids), or heal slowly?",
+              "type": "yesno",
+              "required": false
+            },
+            {
+              "id": "ms_circulation",
+              "label": "Do you have diabetes or poor circulation in your feet?",
+              "type": "yesno",
+              "required": true,
+              "showIf": {
+                "questionId": "ms_procedure",
+                "in": [
+                  "toenail"
+                ]
+              }
+            },
+            {
+              "id": "ms_previous_same",
+              "label": "Have you had a procedure on the same area before?",
+              "type": "yesno",
+              "required": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "dermatology",
+      "title": "Dermatology (GP skin assessment)",
+      "serviceKeys": [
+        "dermatology",
+        "mole-check"
+      ],
+      "general": false,
+      "status": "draft_for_clinical_review",
+      "version": 1,
+      "sections": [
+        {
+          "title": "Safety check",
+          "questions": [
+            {
+              "id": "derm_emergency",
+              "label": "Do you have any of these now?",
+              "type": "multi",
+              "required": true,
+              "options": [
+                {
+                  "value": "anaphylaxis",
+                  "label": "Rash with swelling of the lips, tongue or throat, or difficulty breathing"
+                },
+                {
+                  "value": "nonblanching",
+                  "label": "A rash that does not fade under a glass, with fever or feeling very unwell"
+                },
+                {
+                  "value": "blistering",
+                  "label": "Widespread blistering or peeling skin, especially with fever or sore mouth or eyes"
+                },
+                {
+                  "value": "none",
+                  "label": "None of these"
+                }
+              ],
+              "redFlag": {
+                "when": {
+                  "in": [
+                    "anaphylaxis",
+                    "nonblanching",
+                    "blistering"
+                  ]
+                },
+                "severity": "emergency",
+                "message": "If this is happening now, do not wait for your appointment. Call 112 or 999, or go to your nearest Emergency Department. Royal Medics is not an emergency service. You can still save your answers so the doctor can see them."
+              }
+            }
+          ]
+        },
+        {
+          "title": "Your skin",
+          "questions": [
+            {
+              "id": "derm_problem",
+              "label": "What is the main skin concern?",
+              "type": "single",
+              "required": true,
+              "options": [
+                {
+                  "value": "rash",
+                  "label": "Rash or eczema"
+                },
+                {
+                  "value": "acne",
+                  "label": "Acne"
+                },
+                {
+                  "value": "psoriasis",
+                  "label": "Psoriasis"
+                },
+                {
+                  "value": "mole",
+                  "label": "Mole or skin lesion check"
+                },
+                {
+                  "value": "hair",
+                  "label": "Hair or scalp"
+                },
+                {
+                  "value": "nails",
+                  "label": "Nails"
+                },
+                {
+                  "value": "itch",
+                  "label": "Itch without rash"
+                },
+                {
+                  "value": "infection",
+                  "label": "Wart, fungal or skin infection"
+                },
+                {
+                  "value": "hives",
+                  "label": "Hives or allergic reaction"
+                },
+                {
+                  "value": "other",
+                  "label": "Other"
+                }
+              ]
+            },
+            {
+              "id": "derm_where",
+              "label": "Where on the body?",
+              "type": "multi",
+              "required": true,
+              "options": [
+                {
+                  "value": "face",
+                  "label": "Face"
+                },
+                {
+                  "value": "scalp",
+                  "label": "Scalp"
+                },
+                {
+                  "value": "trunk",
+                  "label": "Chest, tummy or back"
+                },
+                {
+                  "value": "arms",
+                  "label": "Arms or hands"
+                },
+                {
+                  "value": "legs",
+                  "label": "Legs or feet"
+                },
+                {
+                  "value": "genital",
+                  "label": "Genital area"
+                },
+                {
+                  "value": "widespread",
+                  "label": "Widespread"
+                }
+              ]
+            },
+            {
+              "id": "derm_duration",
+              "label": "How long have you had it?",
+              "type": "single",
+              "required": true,
+              "options": [
+                {
+                  "value": "lt_1w",
+                  "label": "Less than 1 week"
+                },
+                {
+                  "value": "1_4w",
+                  "label": "1 to 4 weeks"
+                },
+                {
+                  "value": "1_6m",
+                  "label": "1 to 6 months"
+                },
+                {
+                  "value": "gt_6m",
+                  "label": "More than 6 months"
+                },
+                {
+                  "value": "not_applicable",
+                  "label": "Not applicable"
+                }
+              ]
+            },
+            {
+              "id": "derm_itch",
+              "label": "How itchy is it? (0 = not at all, 10 = worst imaginable)",
+              "type": "scale",
+              "required": false,
+              "min": 0,
+              "max": 10,
+              "showIf": {
+                "questionId": "derm_problem",
+                "in": [
+                  "rash",
+                  "psoriasis",
+                  "itch",
+                  "hives",
+                  "other"
+                ]
+              }
+            },
+            {
+              "id": "derm_mole_changes",
+              "label": "Has the mole or lesion…",
+              "type": "multi",
+              "required": false,
+              "showIf": {
+                "questionId": "derm_problem",
+                "in": [
+                  "mole"
+                ]
+              },
+              "options": [
+                {
+                  "value": "new",
+                  "label": "Appeared recently (adult)"
+                },
+                {
+                  "value": "changing",
+                  "label": "Changed in size, shape or colour"
+                },
+                {
+                  "value": "irregular",
+                  "label": "Got an irregular edge or several colours"
+                },
+                {
+                  "value": "large",
+                  "label": "Grown bigger than about 6 mm"
+                },
+                {
+                  "value": "bleeding",
+                  "label": "Bled, crusted or not healed"
+                },
+                {
+                  "value": "itch",
+                  "label": "Become itchy"
+                },
+                {
+                  "value": "none",
+                  "label": "None of these"
+                }
+              ]
+            },
+            {
+              "id": "derm_sun",
+              "label": "Have you had severe sunburn or used sunbeds regularly?",
+              "type": "yesno",
+              "required": false,
+              "showIf": {
+                "questionId": "derm_problem",
+                "in": [
+                  "mole"
+                ]
+              }
+            },
+            {
+              "id": "derm_tried",
+              "label": "Which treatments have you tried, and did they help?",
+              "type": "textarea",
+              "required": false
+            },
+            {
+              "id": "derm_photo",
+              "label": "Upload photos (optional)",
+              "type": "file",
+              "required": false,
+              "multiple": true,
+              "accept": [
+                "image/jpeg",
+                "image/png",
+                "image/heic"
+              ],
+              "help": "Clear, well-lit photos help, especially of flare-ups. Please do not upload intimate images."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "blood-tests",
+      "title": "Blood tests and diagnostic investigations",
+      "serviceKeys": [
+        "blood-tests",
+        "blood-collection"
+      ],
+      "general": false,
+      "status": "draft_for_clinical_review",
+      "version": 1,
+      "sections": [
+        {
+          "title": "Your blood test",
+          "questions": [
+            {
+              "id": "bt_requested_by",
+              "label": "Who asked for this blood test?",
+              "type": "single",
+              "required": true,
+              "options": [
+                {
+                  "value": "self",
+                  "label": "My own request"
+                },
+                {
+                  "value": "rm_doctor",
+                  "label": "A Royal Medics doctor"
+                },
+                {
+                  "value": "other_doctor",
+                  "label": "Another doctor or hospital"
+                },
+                {
+                  "value": "employer",
+                  "label": "Employer, insurer or other organisation"
+                },
+                {
+                  "value": "other",
+                  "label": "Other"
+                }
+              ]
+            },
+            {
+              "id": "bt_form",
+              "label": "Upload the request form or letter, if you have one",
+              "type": "file",
+              "required": false,
+              "showIf": {
+                "questionId": "bt_requested_by",
+                "in": [
+                  "other_doctor",
+                  "employer",
+                  "other"
+                ]
+              },
+              "accept": [
+                "application/pdf",
+                "image/jpeg",
+                "image/png"
+              ]
+            },
+            {
+              "id": "bt_tests",
+              "label": "Which tests do you need, if you know?",
+              "type": "multi",
+              "required": false,
+              "options": [
+                {
+                  "value": "fbc",
+                  "label": "Full blood count"
+                },
+                {
+                  "value": "renal",
+                  "label": "Kidney function"
+                },
+                {
+                  "value": "liver",
+                  "label": "Liver function"
+                },
+                {
+                  "value": "thyroid",
+                  "label": "Thyroid"
+                },
+                {
+                  "value": "lipids",
+                  "label": "Cholesterol"
+                },
+                {
+                  "value": "glucose",
+                  "label": "HbA1c or glucose"
+                },
+                {
+                  "value": "iron",
+                  "label": "Iron or ferritin"
+                },
+                {
+                  "value": "b12",
+                  "label": "B12 or folate"
+                },
+                {
+                  "value": "vitd",
+                  "label": "Vitamin D"
+                },
+                {
+                  "value": "hormones",
+                  "label": "Hormones"
+                },
+                {
+                  "value": "psa",
+                  "label": "PSA"
+                },
+                {
+                  "value": "infection",
+                  "label": "Infection screen (e.g. hepatitis, HIV)"
+                },
+                {
+                  "value": "other",
+                  "label": "Other"
+                },
+                {
+                  "value": "unsure",
+                  "label": "Not sure"
+                }
+              ]
+            },
+            {
+              "id": "bt_fasting",
+              "label": "Have you been told to fast for this test?",
+              "type": "single",
+              "required": true,
+              "options": [
+                {
+                  "value": "yes",
+                  "label": "Yes"
+                },
+                {
+                  "value": "no",
+                  "label": "No"
+                },
+                {
+                  "value": "unsure",
+                  "label": "Not sure"
+                }
+              ],
+              "help": "If fasting, have nothing to eat or drink except water for 8 to 12 hours. Take your usual medicines unless told otherwise."
+            },
+            {
+              "id": "bt_biotin",
+              "label": "Do you take biotin (vitamin B7) or a hair, skin and nail supplement?",
+              "type": "yesno",
+              "required": false,
+              "help": "High-dose biotin can affect some results, e.g. thyroid tests."
+            },
+            {
+              "id": "bt_faint",
+              "label": "Do you feel faint or anxious with needles or blood tests?",
+              "type": "yesno",
+              "required": false,
+              "help": "Let us know and you can lie down for the test."
+            },
+            {
+              "id": "bt_arm",
+              "label": "Should we avoid either arm (e.g. after lymph node removal or a dialysis fistula)?",
+              "type": "single",
+              "required": false,
+              "options": [
+                {
+                  "value": "no",
+                  "label": "No"
+                },
+                {
+                  "value": "left",
+                  "label": "Avoid left arm"
+                },
+                {
+                  "value": "right",
+                  "label": "Avoid right arm"
+                },
+                {
+                  "value": "both",
+                  "label": "Avoid both"
+                }
+              ]
+            },
+            {
+              "id": "bt_results_contact",
+              "label": "How would you like to hear about your results?",
+              "type": "single",
+              "required": true,
+              "options": [
+                {
+                  "value": "phone",
+                  "label": "Phone call"
+                },
+                {
+                  "value": "appointment",
+                  "label": "Results appointment"
+                },
+                {
+                  "value": "either",
+                  "label": "Either"
+                }
+              ],
+              "help": "We do not send results by ordinary email."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
