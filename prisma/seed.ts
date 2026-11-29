@@ -33,6 +33,18 @@ const serviceContent = JSON.parse(readFileSync("prisma/seed/data/service-content
   { body: string; faqs: { q: string; a: string }[] }
 >;
 
+/** Key-order-independent JSON (jsonb reorders keys). */
+function stable(v: unknown): string {
+  if (Array.isArray(v)) return `[${v.map(stable).join(",")}]`;
+  if (v && typeof v === "object")
+    return `{${Object.entries(v as Record<string, unknown>)
+      .filter(([, x]) => x !== undefined)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([k, x]) => `${JSON.stringify(k)}:${stable(x)}`)
+      .join(",")}}`;
+  return JSON.stringify(v ?? null);
+}
+
 async function main() {
   // ── Location ──
   const location = await db.location.upsert({
@@ -177,7 +189,7 @@ async function main() {
       where: { questionnaireId: questionnaire.id, locale: "en" },
       orderBy: { version: "desc" },
     });
-    if (!latest || JSON.stringify(latest.snapshot) !== JSON.stringify(content)) {
+    if (!latest || stable(latest.snapshot) !== stable(content)) {
       const version = (latest?.version ?? 0) + 1;
       if (PUBLISH && latest?.status === "PUBLISHED")
         await db.questionnaireVersion.update({ where: { id: latest.id }, data: { status: "RETIRED" } });
