@@ -1,0 +1,1029 @@
+// Royal Medics: Phase 1 schema (Phase-2 ready). Prisma 7, PostgreSQL.
+// Conventions: money in integer cents (EUR). All instants are timestamptz (UTC).
+// Wall-clock clinic times (hours, closures) are stored as local Europe/Dublin
+// minutes-from-midnight + @db.Date so DST never shifts them.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ───────────────────────────── Enums ─────────────────────────────
+
+enum Role {
+  OWNER
+  ADMIN
+  RECEPTION
+  DOCTOR
+}
+
+enum AppointmentStatus {
+  HELD // slot held while patient fills the form (holdExpiresAt)
+  PENDING_PAYMENT // sent to Stripe Checkout; hold extended to checkout expiry
+  CONFIRMED
+  CHECKED_IN
+  COMPLETED
+  NO_SHOW
+  CANCELLED
+  EXPIRED // hold or checkout lapsed; never shown to staff as a booking
+}
+
+enum AppointmentSource {
+  ONLINE
+  WALKIN
+  PHONE
+}
+
+enum Channel {
+  IN_PERSON
+  PHONE
+  VIDEO // Phase 2: not offered in Phase 1 UI
+}
+
+enum ServicePaymentMode {
+  ONLINE_ONLY
+  CLINIC_ONLY
+  BOTH
+}
+
+enum PaymentChoice {
+  ONLINE
+  CLINIC
+}
+
+enum AppointmentPaymentStatus {
+  NOT_REQUIRED // price 0 / medical card / waived
+  UNPAID // pay at clinic, not yet taken
+  PENDING // online checkout open
+  PAID
+  PARTIALLY_REFUNDED
+  REFUNDED
+}
+
+enum PaymentProvider {
+  STRIPE
+  MOCK
+  CLINIC // taken at reception (cash / card terminal)
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  CANCELLED
+  PARTIALLY_REFUNDED
+  REFUNDED
+}
+
+enum RefundStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+}
+
+enum CancelledBy {
+  PATIENT
+  STAFF
+  SYSTEM
+}
+
+enum SexAtBirth {
+  FEMALE
+  MALE
+  INTERSEX
+}
+
+enum QuestionType {
+  TEXT
+  TEXTAREA
+  YESNO
+  SINGLE
+  MULTI
+  SCALE
+  DATE
+  FILE
+}
+
+enum QuestionnaireVersionStatus {
+  DRAFT
+  PUBLISHED
+  RETIRED
+}
+
+enum ConsentType {
+  PRIVACY_NOTICE
+  BOOKING_TERMS // booking + cancellation terms
+  APPOINTMENT_COMMS // service emails/reminders
+  MARKETING // optional, separate, never pre-ticked
+  HEALTH_DATA_PROCESSING // belt-and-braces ack (lawful basis is Art 9(2)(h))
+}
+
+enum MessageKind {
+  BOOKING_CONFIRMATION
+  REMINDER_24H
+  REMINDER_2H
+  RESCHEDULED
+  CANCELLED
+  ENQUIRY_AUTOREPLY
+  CLINIC_NOTIFICATION
+  PATIENT_OTP
+  STAFF_INVITE
+  PASSWORD_RESET
+  TEST
+}
+
+enum MessageChannel {
+  EMAIL
+  SMS // reserved
+  WHATSAPP // reserved
+}
+
+enum MessageDirection {
+  OUT
+  IN // reserved: two-way SMS replies
+}
+
+enum MessageStatus {
+  QUEUED
+  SENT
+  FAILED
+  SKIPPED
+}
+
+enum EnquiryStatus {
+  NEW
+  REPLIED
+  CLOSED
+}
+
+enum PrivacyRequestType {
+  ACCESS
+  ERASURE
+  RECTIFICATION
+  RESTRICTION
+  OBJECTION
+}
+
+enum PrivacyRequestStatus {
+  RECEIVED
+  IN_PROGRESS
+  COMPLETED
+  REJECTED
+}
+
+enum AuthTokenType {
+  INVITE
+  PASSWORD_RESET
+}
+
+enum JobStatus {
+  PENDING
+  RUNNING
+  SUCCEEDED
+  FAILED // will retry (attempts < maxAttempts)
+  DEAD // gave up; visible in admin
+  CANCELLED
+}
+
+enum PaymentKind {
+  APPOINTMENT
+  NO_SHOW_FEE // reserved: card-on-file fee (Stripe SetupIntent), not built in Phase 1
+}
+
+enum CheckInMethod {
+  RECEPTION
+  SELF_SERVICE // reserved: digital check-in link/QR
+}
+
+enum UploadStatus {
+  PENDING // in quarantine, not yet checked
+  CLEAN // magic bytes ok, re-encoded, encrypted, stored
+  REJECTED
+}
+
+enum Relationship {
+  SELF
+  PARENT
+  GUARDIAN
+  CARER
+  SPOUSE_PARTNER
+  OTHER
+}
+
+enum WaitlistStatus {
+  ACTIVE
+  NOTIFIED
+  BOOKED
+  EXPIRED
+  CANCELLED
+}
+
+enum ActorType {
+  USER
+  PATIENT
+  SYSTEM
+}
+
+// ───────────────────────── Staff & auth ─────────────────────────
+
+model User {
+  id                 String    @id @default(cuid())
+  email              String    @unique // stored lower-case
+  name               String
+  passwordHash       String? // null until invite accepted
+  role               Role
+  active             Boolean   @default(true)
+  doctorId           String?   @unique
+  doctor             Doctor?   @relation(fields: [doctorId], references: [id])
+  totpSecretEnc      Bytes? // AES-256-GCM envelope (lib/crypto)
+  totpEnabledAt      DateTime?
+  recoveryCodeHashes String[]  @default([])
+  failedLoginCount   Int       @default(0)
+  lockedUntil        DateTime?
+  lastLoginAt        DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  sessions   Session[]
+  authTokens AuthToken[]
+  auditLogs  AuditLog[]
+}
+
+model Session {
+  id          String    @id // sha256(cookie token), hex
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mfaVerified Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+  lastSeenAt  DateTime  @default(now())
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  ipHash      String?
+  userAgent   String?
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model AuthToken {
+  id        String        @id @default(cuid())
+  type      AuthTokenType
+  tokenHash String        @unique
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime      @default(now())
+}
+
+model RateLimit {
+  key         String // e.g. "login:ip:<hash>", "otp:email:<hash>"
+  windowStart DateTime
+  count       Int      @default(1)
+
+  @@id([key, windowStart])
+  @@index([windowStart])
+}
+
+// ───────────────────── Locations, doctors, services, hours ─────────────────────
+
+/// One row today (Waterford). Every time-bound row carries locationId so a
+/// second site is data, not a rebuild. Address/phones live here, not in Setting.
+model Location {
+  id            String   @id @default(cuid())
+  slug          String   @unique
+  name          String
+  addressLine1  String
+  addressLine2  String?
+  town          String
+  county        String?
+  eircode       String
+  phones        String[] @default([])
+  email         String
+  timezone      String   @default("Europe/Dublin")
+  lat           Float?
+  lng           Float?
+  googlePlaceId String?
+  accessibility String   @default("") // directions + access info (first floor, lift/stairs)
+  active        Boolean  @default(true)
+  sort          Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  weeklyHours   WeeklyHours[]
+  extraSessions ExtraSession[]
+  timeOff       TimeOff[]
+  appointments  Appointment[]
+}
+
+// ───────────────────── Doctors, services, hours ─────────────────────
+
+model Doctor {
+  id              String   @id @default(cuid())
+  slug            String   @unique
+  name            String
+  title           String   @default("General Practitioner")
+  qualifications  String   @default("")
+  imcNumber       String? // Medical Council reg no. (shown on site + emails)
+  bio             String   @default("")
+  expertise       String[] @default([])
+  yearsExperience Int?
+  photoUrl        String?
+  showOnSite      Boolean  @default(true)
+  bookableOnline  Boolean  @default(true)
+  sort            Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user          User?
+  services      DoctorService[]
+  weeklyHours   WeeklyHours[]
+  extraSessions ExtraSession[]
+  timeOff       TimeOff[]
+  appointments  Appointment[]
+}
+
+model ServiceCategory {
+  id       String    @id @default(cuid())
+  slug     String    @unique
+  name     String
+  blurb    String    @default("")
+  sort     Int       @default(0)
+  services Service[]
+}
+
+model Service {
+  id                           String             @id @default(cuid())
+  slug                         String             @unique
+  name                         String
+  categoryId                   String?
+  category                     ServiceCategory?   @relation(fields: [categoryId], references: [id])
+  shortDescription             String             @default("")
+  body                         String             @default("") // Markdown (sanitised on render)
+  highlights                   String[]           @default([])
+  durationMin                  Int                @default(15) // multiple of slot interval
+  bufferAfterMin               Int                @default(0)
+  priceCents                   Int? // null = not priced online ("See pricing")
+  priceText                    String? // display override e.g. "From €60"
+  paymentMode                  ServicePaymentMode @default(BOTH)
+  channels                     Channel[]          @default([IN_PERSON])
+  bookableOnline               Boolean            @default(false) // false = info/enquire-only
+  active                       Boolean            @default(true) // false = hidden everywhere
+  showOnPrices                 Boolean            @default(true)
+  requiresGeneralQuestionnaire Boolean            @default(true)
+  eligibilityNote              String? // e.g. sick-cert follow-up only
+  preVisitInstructions         String? // shown on confirmation + reminder (e.g. fasting for bloods)
+  imageUrl                     String?
+  seoTitle                     String?
+  h1                           String?
+  faqs                         Json? // [{q,a}] -> FAQPage JSON-LD on the service page
+  vatRateBps                   Int                @default(0) // 0 = exempt; 2300 = 23% (some medicals/reports)
+  seoDescription               String?
+  sort                         Int                @default(0)
+  createdAt                    DateTime           @default(now())
+  updatedAt                    DateTime           @updatedAt
+
+  doctors        DoctorService[]
+  questionnaires ServiceQuestionnaire[]
+  appointments   Appointment[]
+  waitlist       WaitlistEntry[]
+}
+
+model DoctorService {
+  doctorId  String
+  serviceId String
+  doctor    Doctor  @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  service   Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@id([doctorId, serviceId])
+}
+
+/// Recurring weekly availability. doctorId null = public clinic opening hours
+/// (display only). Several rows per weekday = several ranges.
+model WeeklyHours {
+  id         String   @id @default(cuid())
+  locationId String
+  location   Location @relation(fields: [locationId], references: [id])
+  doctorId   String?
+  doctor     Doctor?  @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  weekday    Int // 0=Sun … 6=Sat (Europe/Dublin local)
+  startMin   Int // minutes from local midnight, e.g. 18*60
+  endMin     Int // exclusive; max 1440
+
+  @@index([locationId, doctorId, weekday])
+}
+
+/// One-off extra session on a date ("other days by availability").
+model ExtraSession {
+  id         String   @id @default(cuid())
+  locationId String
+  location   Location @relation(fields: [locationId], references: [id])
+  doctorId   String
+  doctor     Doctor   @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  date       DateTime @db.Date
+  startMin   Int
+  endMin     Int
+  note       String?
+
+  @@index([doctorId, date])
+}
+
+/// Closures: doctorId null = whole clinic. Whole days when startMin/endMin null.
+model TimeOff {
+  id         String    @id @default(cuid())
+  locationId String? // null = every location
+  location   Location? @relation(fields: [locationId], references: [id])
+  doctorId   String?
+  doctor     Doctor?   @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  startDate  DateTime  @db.Date
+  endDate    DateTime  @db.Date // inclusive
+  startMin   Int?
+  endMin     Int?
+  reason     String    @default("")
+  showOnSite Boolean   @default(true)
+  createdAt  DateTime  @default(now())
+
+  @@index([startDate, endDate])
+}
+
+// ───────────────────────────── Patients ─────────────────────────────
+
+/// The person being seen. Phase 2 clinical records hang off this.
+model Patient {
+  id                    String     @id @default(cuid())
+  firstName             String
+  lastName              String
+  preferredName         String?
+  dateOfBirth           DateTime   @db.Date
+  sexAtBirth            SexAtBirth
+  email                 String
+  emailNormalized       String // lower-case, trimmed (lookup key)
+  mobile                String // E.164
+  addressLine1          String
+  addressLine2          String?
+  town                  String
+  county                String?
+  eircode               String // validated, upper-case, "X91 W68E"
+  emergencyContactName  String?
+  emergencyContactPhone String?
+  gpName                String?
+  gpPractice            String?
+  coverType             String? // NONE | MEDICAL_CARD | GP_VISIT_CARD | PRIVATE_INSURANCE
+  coverDetailsEnc       Bytes? // card no. / insurer + policy no. (encrypted)
+  guardianName          String?
+  guardianRelationship  String?
+  guardianPhone         String?
+  guardianEmail         String?
+  preferredLanguage     String?
+  interpreterRequired   Boolean    @default(false)
+  marketingOptIn        Boolean    @default(false) // mirror of latest ConsentRecord
+  lastClinicalContactAt DateTime? // drives retention review (8y adults / 25th birthday children)
+  locale                String     @default("en")
+  anonymisedAt          DateTime?
+  createdAt             DateTime   @default(now())
+  updatedAt             DateTime   @updatedAt
+
+  appointments    Appointment[]
+  responses       QuestionnaireResponse[]
+  uploads         PatientUpload[]
+  consents        ConsentRecord[]
+  privacyRequests PrivacyRequest[]
+  relationships   PatientRelationship[]
+  waitlist        WaitlistEntry[]
+  receipts        Receipt[]
+
+  @@index([emailNormalized, dateOfBirth])
+  @@index([lastName, firstName])
+  @@index([mobile])
+}
+
+/// The person who books and receives messages (may differ from the patient:
+/// parent booking for a child, carer, partner). Identified by email + OTP.
+model Contact {
+  id               String   @id @default(cuid())
+  name             String
+  email            String
+  emailNormalized  String   @unique
+  mobile           String?
+  locale           String   @default("en")
+  smsConsent       Boolean  @default(false) // reserved
+  marketingOptIn   Boolean  @default(false) // mirror of latest MARKETING ConsentRecord
+  stripeCustomerId String?  @unique // reserved: card-on-file / no-show fees
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  patients     PatientRelationship[]
+  appointments Appointment[]
+  waitlist     WaitlistEntry[]
+  consents     ConsentRecord[]
+}
+
+/// Which patients a contact may book for ("Me", "My child Aisha").
+model PatientRelationship {
+  id           String       @id @default(cuid())
+  contactId    String
+  contact      Contact      @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  patientId    String
+  patient      Patient      @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  relationship Relationship
+  isGuardian   Boolean      @default(false)
+  createdAt    DateTime     @default(now())
+
+  @@unique([contactId, patientId])
+  @@index([patientId])
+}
+
+/// Email one-time code (returning-contact recognition + email verification).
+/// Same response whether or not the email is known (no enumeration).
+model ContactOtp {
+  id              String    @id @default(cuid())
+  emailNormalized String
+  codeHash        String // HMAC-SHA256(code)
+  attempts        Int       @default(0)
+  expiresAt       DateTime
+  consumedAt      DateTime?
+  createdAt       DateTime  @default(now())
+
+  @@index([emailNormalized, createdAt])
+}
+
+// ──────────────────────────── Appointments ────────────────────────────
+
+model Appointment {
+  id                  String                   @id @default(cuid())
+  reference           String                   @unique // "RM-7K3Q9P"
+  locationId          String
+  location            Location                 @relation(fields: [locationId], references: [id])
+  serviceId           String
+  service             Service                  @relation(fields: [serviceId], references: [id])
+  doctorId            String
+  doctor              Doctor                   @relation(fields: [doctorId], references: [id])
+  patientId           String? // null only while HELD
+  bookedByContactId   String?
+  bookedByContact     Contact?                 @relation(fields: [bookedByContactId], references: [id])
+  patient             Patient?                 @relation(fields: [patientId], references: [id])
+  startsAt            DateTime                 @db.Timestamptz(3)
+  endsAt              DateTime                 @db.Timestamptz(3) // start + duration
+  blockedUntil        DateTime                 @db.Timestamptz(3) // endsAt + buffer
+  status              AppointmentStatus        @default(HELD)
+  source              AppointmentSource        @default(ONLINE)
+  channel             Channel                  @default(IN_PERSON)
+  paymentChoice       PaymentChoice?
+  paymentStatus       AppointmentPaymentStatus @default(UNPAID)
+  serviceName         String // snapshot at booking
+  durationMin         Int // snapshot at booking
+  priceCents          Int                      @default(0) // snapshot at booking
+  discountCents       Int                      @default(0) // reserved: promo codes / vouchers
+  locale              String                   @default("en") // language for emails
+  currency            String                   @default("eur")
+  /// "<doctorId>|<startsAt ISO>" while status is HELD/PENDING_PAYMENT/CONFIRMED/CHECKED_IN,
+  /// NULL otherwise. Unique = DB-level guarantee against identical double booking.
+  activeSlotKey       String?                  @unique
+  holdTokenHash       String? // binds a HELD row to the browser that made it
+  holdExpiresAt       DateTime?
+  manageTokenVersion  Int                      @default(1) // bump to revoke emailed links (token = HMAC, see lib/tokens)
+  staffNote           String? // non-clinical admin note
+  medicalCardDeclared Boolean                  @default(false)
+  confirmedAt         DateTime?
+  checkedInAt         DateTime?
+  checkInMethod       CheckInMethod?
+  feedbackRequestedAt DateTime? // reserved: post-visit feedback prompt
+  completedAt         DateTime?
+  cancelledAt         DateTime?
+  cancelledBy         CancelledBy?
+  cancelReason        String?
+  rescheduleCount     Int                      @default(0)
+  confirmationSentAt  DateTime?
+  reminder24hSentAt   DateTime?
+  reminder2hSentAt    DateTime?
+  filedInSocratesAt   DateTime? // clinician ticks after importing the export
+  createdByUserId     String?
+  createdAt           DateTime                 @default(now())
+  updatedAt           DateTime                 @updatedAt
+
+  payments  Payment[]
+  responses QuestionnaireResponse[]
+  uploads   PatientUpload[]
+  consents  ConsentRecord[]
+  messages  MessageLog[]
+  exports   ExternalExport[]
+  receipts  Receipt[]
+
+  @@index([doctorId, startsAt])
+  @@index([startsAt])
+  @@index([status, holdExpiresAt])
+  @@index([patientId])
+}
+
+// ─────────────────────────── Questionnaires ───────────────────────────
+
+model Questionnaire {
+  id          String   @id @default(cuid())
+  key         String   @unique // "general", "chest-pain", …
+  title       String
+  description String   @default("")
+  isGeneral   Boolean  @default(false) // applies to every service with requiresGeneralQuestionnaire
+  active      Boolean  @default(true)
+  sort        Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  versions QuestionnaireVersion[]
+  services ServiceQuestionnaire[]
+}
+
+model QuestionnaireVersion {
+  id                   String                     @id @default(cuid())
+  questionnaireId      String
+  questionnaire        Questionnaire              @relation(fields: [questionnaireId], references: [id], onDelete: Cascade)
+  version              Int
+  locale               String                     @default("en")
+  status               QuestionnaireVersionStatus @default(DRAFT)
+  snapshot             Json? // frozen copy of sections+questions on publish
+  publishedAt          DateTime?
+  publishedById        String?
+  clinicalApprovedById String? // doctor who approved the wording (required to publish)
+  clinicalApprovedAt   DateTime?
+  createdAt            DateTime                   @default(now())
+
+  sections  QuestionnaireSection[]
+  responses QuestionnaireResponse[]
+
+  @@unique([questionnaireId, locale, version])
+}
+
+model QuestionnaireSection {
+  id          String               @id @default(cuid())
+  versionId   String
+  version     QuestionnaireVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  title       String
+  description String               @default("")
+  sort        Int                  @default(0)
+  questions   Question[]
+}
+
+/// Mirrors docs/questionnaires-draft.json: id -> key, options [{value,label}],
+/// showIf {questionId, equals|in}, redFlag {when:{equals|in|gte}, severity, message}.
+model Question {
+  id        String               @id @default(cuid())
+  sectionId String
+  section   QuestionnaireSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  key       String // draft "id" (e.g. g_onset); stable across versions, unique within a version
+  type      QuestionType
+  label     String
+  helpText  String?
+  required  Boolean              @default(false) // hidden questions are never required
+  options   Json? // [{ value, label }] for SINGLE/MULTI
+  showIf    Json? // { questionId, equals } | { questionId, in: [...] }; "patient.<field>" allowed
+  redFlag   Json? // { when: { equals | in | gte }, severity: "emergency"|"urgent", message }
+  minValue  Int? // SCALE (default 0)
+  maxValue  Int? // SCALE (default 10)
+  accept    String[]             @default([]) // FILE: MIME types
+  multiple  Boolean              @default(false) // FILE
+  maxSizeMb Int? // FILE (default 10)
+  sort      Int                  @default(0)
+}
+
+model ServiceQuestionnaire {
+  serviceId       String
+  questionnaireId String
+  sort            Int           @default(0)
+  service         Service       @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  questionnaire   Questionnaire @relation(fields: [questionnaireId], references: [id], onDelete: Cascade)
+
+  @@id([serviceId, questionnaireId])
+}
+
+model QuestionnaireResponse {
+  id            String               @id @default(cuid())
+  appointmentId String
+  appointment   Appointment          @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  patientId     String
+  patient       Patient              @relation(fields: [patientId], references: [id])
+  versionId     String
+  version       QuestionnaireVersion @relation(fields: [versionId], references: [id])
+  answersEnc    Bytes // AES-256-GCM envelope of [{key,label,type,value}]
+  keyId         String // which data key encrypted it (rotation)
+  flagSeverity  String? // highest matched redFlag: "emergency" | "urgent" | null (detail inside answersEnc)
+  submittedAt   DateTime             @default(now())
+
+  @@unique([appointmentId, versionId])
+  @@index([patientId])
+}
+
+model PatientUpload {
+  id            String       @id @default(cuid())
+  patientId     String?
+  patient       Patient?     @relation(fields: [patientId], references: [id])
+  appointmentId String?
+  appointment   Appointment? @relation(fields: [appointmentId], references: [id])
+  questionKey   String?
+  status        UploadStatus @default(PENDING)
+  storageKey    String       @unique // "uploads/<uuid>.bin" in private bucket; encrypted; never the file name
+  fileNameEnc   Bytes
+  mimeType      String
+  sizeBytes     Int
+  sha256        String
+  keyId         String
+  createdAt     DateTime     @default(now())
+  deletedAt     DateTime?
+
+  @@index([patientId])
+}
+
+// ───────────────────────────── Payments ─────────────────────────────
+
+model Payment {
+  id                      String          @id @default(cuid())
+  appointmentId           String
+  appointment             Appointment     @relation(fields: [appointmentId], references: [id])
+  kind                    PaymentKind     @default(APPOINTMENT)
+  provider                PaymentProvider
+  status                  PaymentStatus   @default(PENDING)
+  amountCents             Int
+  refundedCents           Int             @default(0)
+  currency                String          @default("eur")
+  method                  String? // card, apple_pay, google_pay, cash, terminal, mock
+  stripeCheckoutSessionId String?         @unique
+  stripePaymentIntentId   String?         @unique
+  stripeChargeId          String?
+  checkoutExpiresAt       DateTime?
+  receiptUrl              String?
+  recordedByUserId        String? // CLINIC payments
+  paidAt                  DateTime?
+  createdAt               DateTime        @default(now())
+  updatedAt               DateTime        @updatedAt
+
+  refunds  Refund[]
+  receipts Receipt[]
+
+  @@index([appointmentId])
+}
+
+model Refund {
+  id              String       @id @default(cuid())
+  paymentId       String
+  payment         Payment      @relation(fields: [paymentId], references: [id])
+  amountCents     Int
+  status          RefundStatus @default(PENDING)
+  stripeRefundId  String?      @unique
+  reason          String
+  createdByUserId String? // null = automatic (patient cancel in policy)
+  createdAt       DateTime     @default(now())
+}
+
+/// Insurer-ready receipt (VHI/Laya/Irish Life): sequential number, line items, VAT per line.
+model Receipt {
+  id            String      @id @default(cuid())
+  number        String      @unique // "RM-2027-000123" from ReceiptCounter in the same tx
+  appointmentId String
+  appointment   Appointment @relation(fields: [appointmentId], references: [id])
+  paymentId     String?
+  payment       Payment?    @relation(fields: [paymentId], references: [id])
+  patientId     String?
+  patient       Patient?    @relation(fields: [patientId], references: [id])
+  patientName   String // snapshot
+  doctorName    String // snapshot
+  doctorImc     String? // snapshot (Medical Council Guide 60.4)
+  lineItems     Json // [{ description, amountCents, vatRateBps, vatCents }]
+  totalCents    Int
+  method        String
+  issuedAt      DateTime    @default(now())
+  voidedAt      DateTime?
+  voidReason    String?
+}
+
+model ReceiptCounter {
+  year Int @id
+  last Int @default(0)
+}
+
+model StripeEvent {
+  id          String   @id // evt_…
+  type        String
+  processedAt DateTime @default(now())
+}
+
+// ─────────────────────── Comms, content, settings ───────────────────────
+
+model Enquiry {
+  id          String          @id @default(cuid())
+  name        String
+  email       String
+  phone       String?
+  message     String
+  status      EnquiryStatus   @default(NEW)
+  handledById String?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  consents    ConsentRecord[]
+}
+
+model MessageTemplate {
+  kind        MessageKind
+  channel     MessageChannel @default(EMAIL)
+  locale      String         @default("en")
+  subject     String         @default("")
+  body        String // plain text with {placeholders}; email wraps it in branded HTML
+  updatedById String?
+  updatedAt   DateTime       @updatedAt
+
+  @@id([kind, channel, locale])
+}
+
+model MessageLog {
+  id                String           @id @default(cuid())
+  kind              MessageKind
+  channel           MessageChannel   @default(EMAIL)
+  direction         MessageDirection @default(OUT)
+  to                String
+  subject           String           @default("")
+  appointmentId     String?
+  appointment       Appointment?     @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  provider          String // "resend" | "console" | later "twilio"
+  providerMessageId String?
+  status            MessageStatus    @default(QUEUED)
+  error             String?
+  bodyPreview       String? // console provider (dev) only
+  batchId           String? // bulk sends (closure notices)
+  idempotencyKey    String?          @unique // e.g. "REMINDER_24H:<apptId>:<startsAt>"
+  createdAt         DateTime         @default(now())
+  sentAt            DateTime?
+
+  @@index([createdAt])
+  @@index([appointmentId])
+}
+
+/// Typed key/value settings validated by zod in lib/settings
+/// (keys: "clinic", "booking", "policies", "reviews", "seo", "analytics").
+model Setting {
+  key         String   @id
+  value       Json
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+}
+
+/// Editable page copy: "home.hero", "about.story", "banner", "doctors.soon" …
+model ContentBlock {
+  key         String
+  locale      String   @default("en")
+  value       Json
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+
+  @@id([key, locale])
+}
+
+model Faq {
+  id       String  @id @default(cuid())
+  locale   String  @default("en")
+  question String
+  answer   String
+  sort     Int     @default(0)
+  active   Boolean @default(true)
+}
+
+model GalleryImage {
+  id      String @id @default(cuid())
+  url     String
+  caption String @default("")
+  sort    Int    @default(0)
+}
+
+// ───────────────────────── GDPR & audit ─────────────────────────
+
+model ConsentRecord {
+  id            String       @id @default(cuid())
+  type          ConsentType
+  granted       Boolean
+  policyVersion String // e.g. "privacy-2027-01-29"
+  patientId     String?
+  patient       Patient?     @relation(fields: [patientId], references: [id])
+  appointmentId String?
+  appointment   Appointment? @relation(fields: [appointmentId], references: [id])
+  enquiryId     String?
+  enquiry       Enquiry?     @relation(fields: [enquiryId], references: [id])
+  contactId     String?
+  contact       Contact?     @relation(fields: [contactId], references: [id])
+  source        String // "booking" | "contact" | "admin" | "manage-link"
+  createdAt     DateTime     @default(now())
+
+  @@index([patientId, type])
+}
+
+model CookieConsent {
+  id        String   @id @default(cuid()) // random id also stored in the rm_consent cookie
+  analytics Boolean
+  maps      Boolean
+  reviews   Boolean
+  version   String
+  createdAt DateTime @default(now())
+}
+
+model PrivacyRequest {
+  id             String               @id @default(cuid())
+  type           PrivacyRequestType
+  status         PrivacyRequestStatus @default(RECEIVED)
+  requesterName  String
+  requesterEmail String
+  patientId      String?
+  patient        Patient?             @relation(fields: [patientId], references: [id])
+  receivedAt     DateTime             @default(now())
+  dueAt          DateTime // receivedAt + 1 month (GDPR Art 12(3))
+  completedAt    DateTime?
+  notes          String               @default("")
+  handledById    String?
+}
+
+model AuditLog {
+  id         BigInt    @id @default(autoincrement())
+  at         DateTime  @default(now())
+  actorType  ActorType
+  userId     String?
+  user       User?     @relation(fields: [userId], references: [id])
+  action     String // "appointment.cancel", "questionnaire.view", "auth.login.failed" …
+  entityType String?
+  entityId   String?
+  summary    String // human text shown in admin; never health data
+  meta       Json?
+  ipHash     String?
+
+  @@index([at])
+  @@index([entityType, entityId])
+  @@index([userId, at])
+}
+
+/// Socrates seam: record of every structured export handed to an external system.
+model ExternalExport {
+  id            String      @id @default(cuid())
+  appointmentId String
+  appointment   Appointment @relation(fields: [appointmentId], references: [id])
+  target        String // "socrates-manual" | adapter id
+  format        String // "pdf" | "json"
+  sha256        String
+  createdById   String
+  createdAt     DateTime    @default(now())
+  status        String      @default("GENERATED") // GENERATED | SENT | FAILED
+}
+
+// ───────────────────── Waitlist & i18n ─────────────────────
+
+/// Notify-me when a full day frees up (modelled now; UI after launch).
+model WaitlistEntry {
+  id         String         @id @default(cuid())
+  contactId  String
+  contact    Contact        @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  patientId  String?
+  patient    Patient?       @relation(fields: [patientId], references: [id])
+  serviceId  String
+  service    Service        @relation(fields: [serviceId], references: [id])
+  doctorId   String?
+  locationId String
+  dateFrom   DateTime       @db.Date
+  dateTo     DateTime       @db.Date
+  timeWindow String? // "evening" | "HH:mm-HH:mm"
+  status     WaitlistStatus @default(ACTIVE)
+  notifiedAt DateTime?
+  expiresAt  DateTime?
+  createdAt  DateTime       @default(now())
+
+  @@index([serviceId, status, dateFrom])
+}
+
+/// Locale-ready content for entities with fixed English columns (Service,
+/// ServiceCategory, Doctor, Location). English stays in the base columns.
+model Translation {
+  entity   String // "Service" | "ServiceCategory" | "Doctor" | "Location"
+  entityId String
+  field    String // "name" | "shortDescription" | "body" ...
+  locale   String // "pl", "ar" ...
+  value    String
+
+  @@id([entity, entityId, field, locale])
+}
+
+// ───────────────────── Background jobs (durable outbox) ─────────────────────
+
+/// Written in the SAME transaction as the business change (outbox pattern).
+/// Drained by lib/jobs/runner (after() kick + Vercel Cron every minute).
+model Job {
+  id             String    @id @default(cuid())
+  type           String // "email.send" | "reminder.send" | "payment.reconcile" | "hold.expire" | "reviews.refresh" …
+  payload        Json // ids only, never health data
+  runAt          DateTime  @default(now())
+  status         JobStatus @default(PENDING)
+  attempts       Int       @default(0)
+  maxAttempts    Int       @default(8)
+  lastError      String?
+  lockedAt       DateTime?
+  lockedBy       String?
+  idempotencyKey String?   @unique // e.g. "reminder:24h:<apptId>:<startsAtISO>"
+  createdAt      DateTime  @default(now())
+  completedAt    DateTime?
+
+  @@index([status, runAt])
+}
