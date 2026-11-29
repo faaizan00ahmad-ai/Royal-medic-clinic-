@@ -19,6 +19,8 @@ export default defineConfig({
         test: {
           name: "integration",
           include: ["tests/integration/**/*.test.ts"],
+          globalSetup: ["tests/integration/global-setup.ts"],
+          env: { DATABASE_URL: process.env.INTEGRATION_DATABASE_URL ?? "postgresql://postgres:postgres@127.0.0.1:5444/postgres?sslmode=disable", DEV_INLINE_JOBS: "false", NODE_ENV: "test" },
           environment: "node",
           setupFiles: ["tests/setup-env.ts"],
           testTimeout: 60_000,
