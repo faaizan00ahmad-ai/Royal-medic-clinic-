@@ -22,7 +22,6 @@ export async function saveTemplate(actor: Actor, kind: TemplateKind, subject: st
   if (!subject.trim() || !body.trim()) throw new DomainError("VALIDATION", "Subject and message cannot be empty.");
   const bad = unknownPlaceholders(`${subject} ${body}`);
   if (bad.length) throw new DomainError("VALIDATION", `Unknown placeholder(s): ${bad.map((b) => `{${b}}`).join(", ")}. Health information can never be added to emails.`);
-  if (kind === "PATIENT_OTP" && !body.includes("{code}")) throw new DomainError("VALIDATION", "The one-time code email must contain {code}.");
   await db.$transaction(async (tx) => {
     await tx.messageTemplate.upsert({
       where: { kind_channel_locale: { kind, channel: "EMAIL", locale: "en" } },

@@ -8,7 +8,8 @@ import type { BookingSubmit } from "@/lib/schemas/booking";
 import { ageOn, todayLocal } from "@/lib/time";
 import { DomainError } from "../errors";
 import { audit, type Actor } from "../audit";
-import { changedFields, findMatchingPatient, issueDeviceToken, linkContact, normEmail, upsertPatient } from "../patients";
+import { changedFields, findMatchingPatient, issueDeviceToken, linkContact, mergeIntoMatched, normEmail, storedPatientPrefill, upsertPatient } from "../patients";
+import { PatientInputSchema, type PatientInput } from "@/lib/schemas/patient";
 import { audit as auditLog } from "../audit";
 import { resolveForService } from "../questionnaires/resolve";
 import { enqueueConfirmation, manageUrl } from "../notifications";
@@ -18,6 +19,8 @@ import { paymentProvider } from "../payments/provider";
 export interface SubmitContext {
   holdToken: string;
   actor: Actor;
+  /** Patient recognised by a remembered-device cookie or a Book-again link (resolved server-side). */
+  knownPatientId?: string;
 }
 
 /** deviceToken is set only when the patient opted in to "remember my details on this device". */
@@ -31,11 +34,20 @@ export async function submitBooking(input: BookingSubmit, ctx: SubmitContext): P
   });
   if (!hold || !hold.holdExpiresAt || hold.holdExpiresAt <= now) throw new DomainError("HOLD_EXPIRED");
 
+  // Patient details: typed in the form, or the stored record of a recognised patient.
+  let patient: PatientInput;
+  if (input.patient) patient = input.patient;
+  else if (ctx.knownPatientId) {
+    const stored = PatientInputSchema.safeParse(await storedPatientPrefill(ctx.knownPatientId));
+    if (!stored.success) throw new DomainError("VALIDATION", "Some of your saved details are incomplete. Please choose “Update my details” and check them.");
+    patient = stored.data;
+  } else throw new DomainError("VALIDATION", "Please enter the patient's details.");
+
   // The booking contact receives the emails: the patient, or for someone else the guardian email if given.
-  const email = normEmail(input.relationship !== "SELF" && input.patient.guardianEmail ? input.patient.guardianEmail : input.patient.email);
+  const email = normEmail(input.relationship !== "SELF" && patient.guardianEmail ? patient.guardianEmail : patient.email);
 
   // Server-authoritative questionnaire validation against the resolved published versions.
-  const ctxValues = { sexAtBirth: input.patient.sexAtBirth, ageYears: ageOn(input.patient.dateOfBirth, todayLocal(now)) };
+  const ctxValues = { sexAtBirth: patient.sexAtBirth, ageYears: ageOn(patient.dateOfBirth, todayLocal(now)) };
   const questionnaires = await resolveForService(hold.serviceId);
   const validated = questionnaires.map((q) => ({ q, res: validateAnswers(q.sections, input.answers[q.versionId] ?? {}, ctxValues) }));
   const errors = Object.fromEntries(validated.flatMap(({ q, res }) => Object.entries(res.errors).map(([k, v]) => [`${q.versionId}.${k}`, v])));
@@ -50,7 +62,7 @@ export async function submitBooking(input: BookingSubmit, ctx: SubmitContext): P
   }
 
   const [booking, policies] = await Promise.all([getSetting("booking"), getSetting("policies")]);
-  const medicalCard = input.patient.coverType === "MEDICAL_CARD" || input.patient.coverType === "GP_VISIT_CARD";
+  const medicalCard = patient.coverType === "MEDICAL_CARD" || patient.coverType === "GP_VISIT_CARD";
   let price = hold.service.priceCents ?? 0;
   if (medicalCard && booking.medicalCardMode === "FREE") price = 0;
   let choice = input.paymentChoice;
@@ -64,18 +76,36 @@ export async function submitBooking(input: BookingSubmit, ctx: SubmitContext): P
     const fresh = await tx.appointment.findUnique({ where: { id: hold.id } });
     if (!fresh || fresh.status !== "HELD" || !fresh.holdExpiresAt || fresh.holdExpiresAt <= new Date()) throw new DomainError("HOLD_EXPIRED");
 
-    // Silent match (email + DOB + surname): update the existing record, otherwise create one.
-    // A resubmit after a payment-provider failure reuses the patient and replaces earlier answers.
-    const matchedId = fresh.patientId ?? (await findMatchingPatient(tx, input.patient));
-    const changed = matchedId ? await changedFields(tx, matchedId, input.patient) : [];
-    const patientId = await upsertPatient(tx, input.patient, matchedId ?? undefined);
-    if (matchedId && changed.length)
-      await auditLog(tx, ctx.actor, "patient.updated_by_booking", { entityType: "Patient", entityId: patientId, summary: "Returning patient updated their details while booking", meta: { changed } });
+    // Who is the patient?
+    //  - recognised (device cookie / book-again link): use that record; apply edits only if they opened "Update my details";
+    //  - resubmit after a payment-provider failure: the same browser typed these details a moment ago;
+    //  - otherwise silent match (email + DOB + surname, nothing echoed back): never overwrite stored mandatory
+    //    contact details, fill empty optional fields, and leave a note for reception about differences.
+    let patientId: string;
+    let receptionNote: string | null = null;
+    if (ctx.knownPatientId) {
+      patientId = ctx.knownPatientId;
+      if (input.patient) {
+        const changed = await changedFields(tx, patientId, patient);
+        await upsertPatient(tx, patient, patientId);
+        if (changed.length) await auditLog(tx, ctx.actor, "patient.updated_by_booking", { entityType: "Patient", entityId: patientId, summary: "Returning patient updated their details while booking", meta: { changed } });
+      }
+    } else if (fresh.patientId) {
+      patientId = await upsertPatient(tx, patient, fresh.patientId);
+    } else {
+      const matchedId = await findMatchingPatient(tx, patient);
+      if (matchedId) {
+        patientId = matchedId;
+        const differs = await mergeIntoMatched(tx, matchedId, patient);
+        if (differs.length) receptionNote = `Patient entered different ${differs.join(", ")} when booking online: please confirm at reception.`;
+      } else patientId = await upsertPatient(tx, patient);
+    }
+    if (receptionNote) await tx.appointment.update({ where: { id: hold.id }, data: { staffNote: receptionNote } });
     deviceToken = input.remember ? await issueDeviceToken(tx, patientId) : undefined;
     await tx.questionnaireResponse.deleteMany({ where: { appointmentId: hold.id } });
     await tx.consentRecord.deleteMany({ where: { appointmentId: hold.id } });
     const relationship = input.relationship;
-    const contactName = relationship === "SELF" ? `${input.patient.firstName} ${input.patient.lastName}` : (input.patient.guardianName ?? email);
+    const contactName = relationship === "SELF" ? `${patient.firstName} ${patient.lastName}` : (patient.guardianName ?? email);
     const contactId = await linkContact(tx, email, contactName, patientId, relationship);
 
     const active = await tx.appointment.count({

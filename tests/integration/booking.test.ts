@@ -4,9 +4,8 @@ import { createHold } from "@/server/domain/booking/holds";
 import { submitBooking } from "@/server/domain/booking/submit";
 import { confirmPaid } from "@/server/domain/payments";
 import { cancelByPatient } from "@/server/domain/booking/manage";
-import { requestCode, verifyCode, patientsForEmail } from "@/server/domain/patients";
+import { issueDeviceToken, knownPatientSummary, prefillFromDevice, resolveKnownPatient, revokeDeviceToken, signBookAgain, verifyBookAgain } from "@/server/domain/patients";
 import { runDueJobs } from "@/server/domain/jobs";
-import { resetEnvCache } from "@/server/infra/env";
 import { signManageToken } from "@/server/infra/tokens";
 import { sha256Hex } from "@/server/infra/crypto";
 import { localToUtc, addDays, todayLocal, weekdayOf } from "@/lib/time";
@@ -84,11 +83,11 @@ describe("holds and double booking", () => {
 });
 
 describe("booking submit, payment and cancellation", () => {
-  const input = (choice: "CLINIC" | "ONLINE"): BookingSubmit => ({ patientMode: "new", relationship: "SELF", patient, answers: {}, uploadIds: [], consents, paymentChoice: choice });
+  const input = (choice: "CLINIC" | "ONLINE"): BookingSubmit => ({ relationship: "SELF", useKnown: false, patient, answers: {}, uploadIds: [], consents, paymentChoice: choice, remember: false });
 
   it("pay at clinic: confirmed, consents recorded, emails queued", async () => {
     const h = await createHold({ serviceId, doctorId, start: at(9 * 60) });
-    const r = await submitBooking(input("CLINIC"), { holdToken: h.token, verifiedEmail: patient.email, actor: { type: "PATIENT" } });
+    const r = await submitBooking(input("CLINIC"), { holdToken: h.token, actor: { type: "PATIENT" } });
     expect(r.kind).toBe("confirmed");
     const a = await db.appointment.findUniqueOrThrow({ where: { id: h.appointmentId }, include: { consents: true } });
     expect(a.status).toBe("CONFIRMED");
@@ -104,12 +103,12 @@ describe("booking submit, payment and cancellation", () => {
   it("an expired hold cannot be submitted", async () => {
     const h = await createHold({ serviceId, doctorId, start: at(9 * 60 + 30) });
     await db.appointment.update({ where: { id: h.appointmentId }, data: { holdExpiresAt: new Date(Date.now() - 1) } });
-    await expect(submitBooking(input("CLINIC"), { holdToken: h.token, verifiedEmail: patient.email, actor: { type: "PATIENT" } })).rejects.toMatchObject({ code: "HOLD_EXPIRED" });
+    await expect(submitBooking(input("CLINIC"), { holdToken: h.token, actor: { type: "PATIENT" } })).rejects.toMatchObject({ code: "HOLD_EXPIRED" });
   });
 
   it("medical card holders are never charged online", async () => {
     const h = await createHold({ serviceId, doctorId, start: at(10 * 60) });
-    await submitBooking({ ...input("ONLINE"), patient: PatientInputSchema.parse({ ...rawPatient, email: "mc@example.test", coverType: "MEDICAL_CARD" }) }, { holdToken: h.token, verifiedEmail: "mc@example.test", actor: { type: "PATIENT" } });
+    await submitBooking({ ...input("ONLINE"), patient: PatientInputSchema.parse({ ...rawPatient, email: "mc@example.test", coverType: "MEDICAL_CARD" }) }, { holdToken: h.token, actor: { type: "PATIENT" } });
     const a = await db.appointment.findUniqueOrThrow({ where: { id: h.appointmentId }, include: { payments: true } });
     expect(a.status).toBe("CONFIRMED");
     expect(a.payments).toHaveLength(0);
@@ -117,7 +116,7 @@ describe("booking submit, payment and cancellation", () => {
 
   it("online (mock) payment confirmation is idempotent; cancel refunds in full", async () => {
     const h = await createHold({ serviceId, doctorId, start: at(11 * 60) });
-    const r = await submitBooking({ ...input("ONLINE"), patient: PatientInputSchema.parse({ ...rawPatient, email: "pay@example.test" }) }, { holdToken: h.token, verifiedEmail: "pay@example.test", actor: { type: "PATIENT" } });
+    const r = await submitBooking({ ...input("ONLINE"), patient: PatientInputSchema.parse({ ...rawPatient, email: "pay@example.test" }) }, { holdToken: h.token, actor: { type: "PATIENT" } });
     expect(r.kind).toBe("checkout");
     const p = await db.payment.findFirstOrThrow({ where: { appointmentId: h.appointmentId } });
     const [x, y] = await Promise.all([confirmPaid(p.id, { method: "mock" }), confirmPaid(p.id, { method: "mock" })]);
@@ -140,34 +139,61 @@ describe("booking submit, payment and cancellation", () => {
   });
 });
 
-describe("returning patients by one-time code", () => {
-  it("same behaviour for known and unknown emails; verified email lists linked patients", async () => {
-    await expect(requestCode("nobody@example.test", "ip1")).resolves.toBeUndefined();
-    await expect(requestCode(patient.email, "ip1")).resolves.toBeUndefined();
-    const log = await db.messageLog.findFirstOrThrow({ where: { to: patient.email, kind: "PATIENT_OTP" }, orderBy: { createdAt: "desc" } });
-    const code = /(\d{6})/.exec(log.bodyPreview ?? "")?.[1] ?? "";
-    expect(await verifyCode(patient.email, "000000")).toBe(code === "000000");
-    expect(await verifyCode(patient.email, code)).toBe(true);
-    expect(await verifyCode(patient.email, code)).toBe(false); // single use
-    const list = await patientsForEmail(patient.email);
-    expect(list.map((p) => p.firstName)).toContain("Aoife");
-  });
-});
+describe("returning patients without codes", () => {
+  const input = (p: ReturnType<typeof PatientInputSchema.parse>, remember = false): BookingSubmit => ({ relationship: "SELF", useKnown: false, patient: p, answers: {}, uploadIds: [], consents, paymentChoice: "CLINIC", remember });
 
-describe("dev OTP shortcut", () => {
-  it("returns the code in development with the console provider, never in production", async () => {
-    const prev = process.env.NODE_ENV;
-    try {
-      (process.env as Record<string, string>).NODE_ENV = "development";
-      resetEnvCache();
-      expect((await requestCode("dev1@example.test", "ip-dev")).devCode).toMatch(/^d{6}$/);
-      (process.env as Record<string, string>).NODE_ENV = "production";
-      resetEnvCache();
-      expect((await requestCode("dev2@example.test", "ip-dev")).devCode).toBeUndefined();
-    } finally {
-      (process.env as Record<string, string | undefined>).NODE_ENV = prev;
-      resetEnvCache();
-    }
+  it("silently matches email + DOB + surname, never overwrites stored mandatory details and returns no patient data", async () => {
+    const base = PatientInputSchema.parse({ ...rawPatient, email: "match@example.test", lastName: "Byrne" });
+    const h1 = await createHold({ serviceId, doctorId, start: at(12 * 60) });
+    const r1 = await submitBooking(input(base), { holdToken: h1.token, actor: { type: "PATIENT" } });
+    const changed = PatientInputSchema.parse({ ...rawPatient, email: "MATCH@example.test", lastName: "byrne", mobile: "087 765 4321", gpName: "Dr GP" });
+    const h2 = await createHold({ serviceId, doctorId, start: at(12 * 60 + 30) });
+    const r2 = await submitBooking(input(changed), { holdToken: h2.token, actor: { type: "PATIENT" } });
+    expect(Object.keys(r1).sort()).toEqual(Object.keys(r2).sort()); // identical response shape, matched or not
+    expect(JSON.stringify(r2)).not.toMatch(/Byrne|match@|[+]353/);
+    const [a1, a2] = await Promise.all([db.appointment.findUniqueOrThrow({ where: { id: h1.appointmentId } }), db.appointment.findUniqueOrThrow({ where: { id: h2.appointmentId } })]);
+    expect(a2.patientId).toBe(a1.patientId);
+    const p = await db.patient.findUniqueOrThrow({ where: { id: a1.patientId! } });
+    expect(p.mobile).toBe("+353861234567"); // stored mandatory detail kept
+    expect(p.gpName).toBe("Dr GP"); // empty optional field filled
+    expect(a2.staffNote).toMatch(/mobile/);
+    // Different surname => a new patient record.
+    const h3 = await createHold({ serviceId, doctorId, start: at(13 * 60) });
+    await submitBooking(input(PatientInputSchema.parse({ ...rawPatient, email: "match@example.test", lastName: "Walsh" })), { holdToken: h3.token, actor: { type: "PATIENT" } });
+    expect((await db.appointment.findUniqueOrThrow({ where: { id: h3.appointmentId } })).patientId).not.toBe(a1.patientId);
+  });
+
+  it("remember-device token: issued only on opt-in, prefills, masks in the summary, revokes and expires", async () => {
+    const h = await createHold({ serviceId, doctorId, start: at(13 * 60 + 30) });
+    const r = await submitBooking(input(PatientInputSchema.parse({ ...rawPatient, email: "device@example.test" }), true), { holdToken: h.token, actor: { type: "PATIENT" } });
+    expect(r.deviceToken).toBeTruthy();
+    const summary = await knownPatientSummary(r.deviceToken, undefined);
+    expect(summary?.maskedEmail).toBe("d***@example.test");
+    expect(JSON.stringify(summary)).not.toMatch(/device@|861234567/);
+    expect((await prefillFromDevice(r.deviceToken))?.email).toBe("device@example.test");
+    await revokeDeviceToken(r.deviceToken);
+    expect(await resolveKnownPatient(r.deviceToken, undefined)).toBeNull();
+    const a = await db.appointment.findUniqueOrThrow({ where: { id: h.appointmentId } });
+    const old = await issueDeviceToken(db, a.patientId!, new Date(Date.now() - 91 * 86_400_000));
+    expect(await prefillFromDevice(old)).toBeNull();
+    const h2 = await createHold({ serviceId, doctorId, start: at(14 * 60) });
+    expect((await submitBooking(input(PatientInputSchema.parse({ ...rawPatient, email: "nodevice@example.test" })), { holdToken: h2.token, actor: { type: "PATIENT" } })).deviceToken).toBeUndefined();
+  });
+
+  it("book-again links are signed, single-patient and expire after 30 days", async () => {
+    const p = await db.patient.findFirstOrThrow();
+    const t = signBookAgain(p.id);
+    expect(verifyBookAgain(t)).toBe(p.id);
+    expect(verifyBookAgain(`${t.slice(0, -2)}xx`)).toBeNull();
+    expect(verifyBookAgain(signBookAgain(p.id, new Date(Date.now() - 31 * 86_400_000)))).toBeNull();
+    expect((await knownPatientSummary(undefined, t))?.source).toBe("bookAgain");
+  });
+
+  it("a recognised patient can book without re-typing details", async () => {
+    const p = await db.patient.findFirstOrThrow({ where: { emailNormalized: "device@example.test" } });
+    const h = await createHold({ serviceId, doctorId, start: at(14 * 60 + 30) });
+    await submitBooking({ relationship: "SELF", useKnown: true, answers: {}, uploadIds: [], consents, paymentChoice: "CLINIC", remember: false }, { holdToken: h.token, knownPatientId: p.id, actor: { type: "PATIENT" } });
+    expect((await db.appointment.findUniqueOrThrow({ where: { id: h.appointmentId } })).patientId).toBe(p.id);
   });
 });
 

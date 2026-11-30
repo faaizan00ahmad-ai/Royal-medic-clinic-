@@ -16,6 +16,7 @@ export const PLACEHOLDERS = [
   "code",
   "payment",
   "instructions",
+  "bookAgain",
 ] as const;
 export type Placeholder = (typeof PLACEHOLDERS)[number];
 
@@ -27,7 +28,6 @@ export type TemplateKind =
   | "CANCELLED"
   | "ENQUIRY_AUTOREPLY"
   | "CLINIC_NOTIFICATION"
-  | "PATIENT_OTP"
   | "STAFF_INVITE"
   | "PASSWORD_RESET"
   | "TEST";
@@ -40,7 +40,6 @@ export const TEMPLATE_LABELS: Record<TemplateKind, string> = {
   CANCELLED: "Appointment cancelled",
   ENQUIRY_AUTOREPLY: "Contact form acknowledgement",
   CLINIC_NOTIFICATION: "Clinic notification (to reception)",
-  PATIENT_OTP: "One-time code",
   STAFF_INVITE: "Staff invitation",
   PASSWORD_RESET: "Password reset",
   TEST: "Test email",
@@ -49,11 +48,11 @@ export const TEMPLATE_LABELS: Record<TemplateKind, string> = {
 export const DEFAULT_TEMPLATES: Record<TemplateKind, { subject: string; body: string }> = {
   BOOKING_CONFIRMATION: {
     subject: "Your appointment is confirmed: {when}",
-    body: "Hello {name},\n\nYour {service} with {doctor} is confirmed for {when} at Royal Medics, {address}.\n\nReference: {ref}\nPayment: {payment}\n{instructions}\nChange or cancel (free until 24 hours before): {link}\nDirections: {directions}\n\nPlease bring photo ID. Running late? Call {clinicPhone}.",
+    body: "Hello {name},\n\nYour {service} with {doctor} is confirmed for {when} at Royal Medics, {address}.\n\nReference: {ref}\nPayment: {payment}\n{instructions}\nChange or cancel (free until 24 hours before): {link}\nDirections: {directions}\n\nPlease bring photo ID. Running late? Call {clinicPhone}.\n\nNext time, book again with your details filled in: {bookAgain}",
   },
   REMINDER_24H: {
     subject: "Reminder: appointment tomorrow, {when}",
-    body: "Hello {name},\n\nA reminder of your {service} tomorrow, {when}, at {address}.\n{instructions}\nChange or cancel (free until 24 hours before): {link}",
+    body: "Hello {name},\n\nA reminder of your {service} tomorrow, {when}, at {address}.\n{instructions}\nChange or cancel (free until 24 hours before): {link}\n\nBook again with your details filled in: {bookAgain}",
   },
   REMINDER_2H: {
     subject: "Your appointment is today at {when}",
@@ -74,10 +73,6 @@ export const DEFAULT_TEMPLATES: Record<TemplateKind, { subject: string; body: st
   CLINIC_NOTIFICATION: {
     subject: "Booking update {ref}: {when}",
     body: "Booking update for reference {ref} at {when} ({payment}).\n\nOpen the admin to see the details. No patient details are included in this email.",
-  },
-  PATIENT_OTP: {
-    subject: "Your Royal Medics code: {code}",
-    body: "Your one-time code is {code}.\n\nIt expires in 10 minutes. If you did not ask for this code, you can ignore this email.",
   },
   STAFF_INVITE: {
     subject: "You have been invited to the Royal Medics admin",
@@ -116,4 +111,5 @@ export const SAMPLE_VALUES: Record<Placeholder, string> = {
   code: "123456",
   payment: "€60 to pay at the clinic",
   instructions: "",
+  bookAgain: "https://www.royalclinicmedics.ie/book?again=…",
 };

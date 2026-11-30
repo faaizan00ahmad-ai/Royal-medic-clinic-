@@ -21,7 +21,10 @@ export const ConsentsSchema = z.object({
 
 export const BookingSubmitSchema = z.object({
   relationship: z.enum(RELATIONSHIPS).default("SELF"),
-  patient: PatientInputSchema,
+  /** Omitted when booking with the details of a recognised patient (device cookie / book-again link). */
+  patient: PatientInputSchema.optional(),
+  useKnown: z.boolean().default(false),
+  againToken: z.string().max(200).optional(),
   answers: z.record(z.string().regex(/^[a-z0-9]{10,40}$/), AnswersSchema).default({}),
   uploadIds: z.array(z.string().regex(/^[a-z0-9]{10,40}$/)).max(10).default([]),
   consents: ConsentsSchema,

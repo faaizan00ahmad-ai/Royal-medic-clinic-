@@ -13,6 +13,7 @@ import { DEFAULT_TEMPLATES, fillTemplate, type Placeholder, type TemplateKind } 
 import { formatEuro } from "@/lib/format";
 import { fmtWhen } from "@/lib/time";
 import { buildIcs } from "./ics";
+import { signBookAgain } from "../patients";
 
 export { buildIcs } from "./ics";
 
@@ -111,6 +112,7 @@ export function appointmentValues(a: ApptForEmail): Partial<Record<Placeholder, 
     link: manageUrl(a.id, a.manageTokenVersion),
     directions,
     payment: paymentText(a),
+    bookAgain: a.patient ? appUrl(`/book?again=${signBookAgain(a.patient.id)}`) : appUrl("/book"),
     instructions: a.service.preVisitInstructions ? `\nBefore your appointment: ${a.service.preVisitInstructions}\n` : "",
   };
 }

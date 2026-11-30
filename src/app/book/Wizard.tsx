@@ -1,13 +1,13 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { checkCode, extendMyHold, holdSlot, loadQuestionnaires, releaseHold, sendCode, submit, type HoldView } from "./actions";
+import { extendMyHold, forgetDevice, holdSlot, loadMyDetails, loadQuestionnaires, submit, type HoldView } from "./actions";
 import { QuestionnaireForm, type UploadedFile } from "@/components/booking/QuestionnaireForm";
 import { PatientForm, type PatientValues } from "@/components/booking/PatientForm";
 import { PatientInputSchema, fieldErrors } from "@/lib/schemas/patient";
 import { validateAnswers } from "@/lib/questionnaire/evaluate";
 import type { AnswerValue, Answers } from "@/lib/schemas/questionnaire";
-import type { KnownPatient } from "@/server/domain/patients";
+import type { KnownPatientSummary } from "@/server/domain/patients";
 import type { ResolvedQuestionnaire } from "@/server/domain/questionnaires/resolve";
 import { ageOn } from "@/lib/time";
 
@@ -26,7 +26,9 @@ export interface WizardService {
 interface Props {
   services: WizardService[];
   initial: { service?: string; date?: string; time?: string };
-  restored: (HoldView & { reference?: string }) | null;
+  restored: HoldView | null;
+  known: KnownPatientSummary | null;
+  againToken?: string;
   emergencyHtml: string;
   introHtml: string;
   medicalCardNote: string;
@@ -41,16 +43,14 @@ interface Avail {
   slots: Record<string, { t: string; start: string; doctors: string[] }[]>;
 }
 
-const STEPS = ["Service", "Time", "You", "Health questions", "Confirm & pay"];
+type Relationship = "SELF" | "PARENT" | "GUARDIAN" | "CARER" | "SPOUSE_PARTNER" | "OTHER";
+const STEPS = ["Service", "Time", "Your details", "Health questions", "Confirm & pay"];
 const todayDublin = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Dublin" }).format(new Date());
 const fmtDay = (d: string) => new Intl.DateTimeFormat("en-IE", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${d}T12:00:00Z`));
 const fmtWhen = (iso: string) =>
   new Intl.DateTimeFormat("en-IE", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Europe/Dublin" }).format(new Date(iso));
 const addDays = (d: string, n: number) => new Date(Date.parse(`${d}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
-
-function blankPatient(email = ""): PatientValues {
-  return { email, coverType: "NONE", interpreterRequired: false };
-}
+const blankPatient = (): PatientValues => ({ coverType: "NONE", interpreterRequired: false });
 
 async function compressImage(file: File): Promise<Blob> {
   if (!/^image\/(jpeg|png)$/.test(file.type) || file.size < 1_500_000) return file;
@@ -70,6 +70,7 @@ async function compressImage(file: File): Promise<Blob> {
 export function Wizard(p: Props) {
   const initialService = p.services.find((s) => s.slug === p.initial.service) ?? (p.restored ? p.services.find((s) => s.slug === p.restored?.serviceSlug) : undefined);
   const [step, setStep] = useState(p.restored ? 3 : initialService ? 2 : 1);
+  const [maxStep, setMaxStep] = useState(p.restored ? 3 : initialService ? 2 : 1);
   const [service, setService] = useState<WizardService | undefined>(initialService);
   const [doctor, setDoctor] = useState<string>("any");
   const [from, setFrom] = useState(todayDublin());
@@ -81,20 +82,14 @@ export function Wizard(p: Props) {
   const [hold, setHold] = useState<HoldView | null>(p.restored);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(p.notice ?? "");
-  // identify
-  const [email, setEmail] = useState("");
-  const [codeSent, setCodeSent] = useState(false);
-  const [code, setCode] = useState("");
-  const [devCode, setDevCode] = useState<string | null>(null);
-  const [codeErr, setCodeErr] = useState("");
-  const [cooldown, setCooldown] = useState(0);
-  const codeRef = useRef<HTMLInputElement>(null);
-  const [verified, setVerified] = useState(false);
-  const [known, setKnown] = useState<KnownPatient[]>([]);
-  const [who, setWho] = useState<string>("new");
-  const [relationship, setRelationship] = useState<"SELF" | "PARENT" | "GUARDIAN" | "CARER" | "SPOUSE_PARTNER" | "OTHER">("SELF");
+  // details
+  const [known, setKnown] = useState<KnownPatientSummary | null>(p.known);
+  const [useKnown, setUseKnown] = useState<boolean>(!!p.known);
+  const [editingKnown, setEditingKnown] = useState(false);
+  const [relationship, setRelationship] = useState<Relationship>("SELF");
   const [patient, setPatient] = useState<PatientValues>(blankPatient());
   const [pErrors, setPErrors] = useState<Record<string, string>>({});
+  const [remember, setRemember] = useState(false);
   // questionnaires
   const [qs, setQs] = useState<ResolvedQuestionnaire[] | null>(null);
   const [answers, setAnswers] = useState<Record<string, Answers>>({});
@@ -105,22 +100,18 @@ export function Wizard(p: Props) {
   const [cErrors, setCErrors] = useState<Record<string, string>>({});
   const [payChoice, setPayChoice] = useState<"ONLINE" | "CLINIC">("ONLINE");
   const headRef = useRef<HTMLHeadingElement>(null);
+  const firstRender = useRef(true);
 
-  useEffect(() => {
-    if (cooldown <= 0) return;
-    const t = setTimeout(() => setCooldown((c) => c - 1), 1000);
-    return () => clearTimeout(t);
-  }, [cooldown]);
-
+  const go = (n: number) => {
+    setStep(n);
+    setMaxStep((m) => Math.max(m, n));
+  };
+  const usingKnownDetails = useKnown && !!known && !editingKnown;
   const multiDoctor = (service?.doctors.length ?? 0) >= 2;
-  const ctx = useMemo(
-    () => ({
-      sexAtBirth: typeof patient.sexAtBirth === "string" ? patient.sexAtBirth : undefined,
-      ageYears: typeof patient.dateOfBirth === "string" && /^\d{4}-\d{2}-\d{2}$/.test(patient.dateOfBirth) ? ageOn(patient.dateOfBirth, todayDublin()) : undefined,
-    }),
-    [patient.sexAtBirth, patient.dateOfBirth],
-  );
-  const medicalCard = patient.coverType === "MEDICAL_CARD" || patient.coverType === "GP_VISIT_CARD";
+  const sex = usingKnownDetails ? known.sexAtBirth : typeof patient.sexAtBirth === "string" ? patient.sexAtBirth : undefined;
+  const dob = usingKnownDetails ? known.dateOfBirth : typeof patient.dateOfBirth === "string" ? patient.dateOfBirth : "";
+  const ctx = useMemo(() => ({ sexAtBirth: sex, ageYears: /^\d{4}-\d{2}-\d{2}$/.test(dob) ? ageOn(dob, todayDublin()) : undefined }), [sex, dob]);
+  const medicalCard = !usingKnownDetails && (patient.coverType === "MEDICAL_CARD" || patient.coverType === "GP_VISIT_CARD");
   const canOnline = !!service && service.priceCents > 0 && service.paymentMode !== "CLINIC_ONLY" && !medicalCard;
   const canClinic = !!service && (service.paymentMode !== "ONLINE_ONLY" || medicalCard || service.priceCents === 0);
 
@@ -130,10 +121,14 @@ export function Wizard(p: Props) {
   }, [canOnline, canClinic]);
 
   useEffect(() => {
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
     headRef.current?.focus();
   }, [step]);
 
-  // Availability for the time step (always live).
+  // Availability for the time step (always live, never cached).
   useEffect(() => {
     if (step !== 2 || !service) return;
     let alive = true;
@@ -154,15 +149,17 @@ export function Wizard(p: Props) {
 
   const onHoldExpired = useCallback(() => {
     setHold(null);
-    setStep(2);
     setSlot(null);
-    setMsg("Your held time has expired. Please choose a time again.");
+    setStep(2);
+    setReload((n) => n + 1);
+    setMsg("Your held time was released because the time limit ran out. Please pick another time.");
   }, []);
 
   async function chooseSlot() {
     if (!service || !slot) return;
     setBusy(true);
     setMsg("");
+    // Holding a new time automatically releases this browser's previous hold.
     const r = await holdSlot({ serviceSlug: service.slug, doctorId: doctor, start: slot });
     setBusy(false);
     if (!r.ok) {
@@ -174,62 +171,39 @@ export function Wizard(p: Props) {
       return;
     }
     setHold(r.data);
-    setStep(3);
+    go(3);
   }
 
-  async function doSendCode() {
+  async function updateKnown() {
     setBusy(true);
-    setMsg("");
-    const r = await sendCode(email);
+    const r = await loadMyDetails(p.againToken);
     setBusy(false);
     if (!r.ok) {
       setMsg(r.message);
-      if (r.error === "HOLD_EXPIRED") onHoldExpired();
+      setKnown(null);
+      setUseKnown(false);
       return;
     }
-    setCodeSent(true);
-    setCode("");
-    setCodeErr("");
-    setDevCode(r.data.devCode ?? null);
-    setCooldown(30);
-    setTimeout(() => codeRef.current?.focus(), 0);
+    setPatient({ ...blankPatient(), ...r.data });
+    setEditingKnown(true);
   }
 
-  async function doVerify() {
-    setBusy(true);
-    setMsg("");
-    const r = await checkCode(email, code.trim());
-    setBusy(false);
-    if (!r.ok) {
-      setCodeErr(r.message);
-      codeRef.current?.focus();
-      return;
-    }
-    setVerified(true);
-    setKnown(r.data.patients);
-    const self = r.data.patients.find((k) => k.relationship === "SELF") ?? r.data.patients[0];
-    if (self) {
-      setWho(self.id);
-      setPatient({ ...self.details });
-    } else setPatient(blankPatient(email.trim().toLowerCase()));
-  }
-
-  function pickWho(id: string) {
-    setWho(id);
-    setPErrors({});
-    const k = known.find((x) => x.id === id);
-    if (k) {
-      setPatient({ ...k.details });
-      setRelationship(k.relationship === "SELF" ? "SELF" : (k.relationship as typeof relationship));
-    } else setPatient(blankPatient(relationship === "SELF" ? email.trim().toLowerCase() : ""));
+  async function notMe() {
+    if (known?.source === "device") await forgetDevice();
+    setKnown(null);
+    setUseKnown(false);
+    setEditingKnown(false);
+    setPatient(blankPatient());
   }
 
   async function detailsNext() {
-    const parsed = PatientInputSchema.safeParse(patient);
-    if (!parsed.success) {
-      setPErrors(fieldErrors(parsed.error));
-      setMsg("Please check the highlighted fields.");
-      return;
+    if (!usingKnownDetails) {
+      const parsed = PatientInputSchema.safeParse(patient);
+      if (!parsed.success) {
+        setPErrors(fieldErrors(parsed.error));
+        setMsg("Please check the highlighted fields.");
+        return;
+      }
     }
     setPErrors({});
     setMsg("");
@@ -241,7 +215,7 @@ export function Wizard(p: Props) {
       return setMsg(r.message);
     }
     setQs(r.data.questionnaires);
-    setStep(4);
+    go(4);
   }
 
   function questionsNext() {
@@ -251,29 +225,21 @@ export function Wizard(p: Props) {
       if (!res.ok) errs[q.versionId] = res.errors;
     }
     setQErrors(errs);
-    if (Object.keys(errs).length) {
-      setMsg("Please answer the questions marked with an error.");
-      return;
-    }
+    if (Object.keys(errs).length) return setMsg("Please answer the questions marked with an error.");
     setMsg("");
-    setStep(5);
+    go(5);
   }
 
   async function upload(questionKey: string, file: File): Promise<UploadedFile | string> {
     const body = new FormData();
     body.set("questionKey", questionKey);
-    const blob = await compressImage(file);
-    body.set("file", blob, file.name);
+    body.set("file", await compressImage(file), file.name);
     const r = await fetch("/api/uploads", { method: "POST", body });
     const j = (await r.json().catch(() => ({}))) as { id?: string; name?: string; size?: number; message?: string };
     if (!r.ok || !j.id) return j.message ?? "The file could not be uploaded.";
     const f = { id: j.id, name: j.name ?? file.name, size: j.size ?? 0 };
     setUploads((u) => ({ ...u, [f.id]: f }));
     return f;
-  }
-
-  function removeUpload(_q: string, id: string) {
-    void fetch(`/api/uploads?id=${encodeURIComponent(id)}`, { method: "DELETE" });
   }
 
   async function confirm() {
@@ -287,14 +253,15 @@ export function Wizard(p: Props) {
     setBusy(true);
     setMsg("");
     const r = await submit({
-      patientMode: who === "new" ? "new" : "existing",
-      existingPatientId: who === "new" ? undefined : who,
       relationship,
-      patient,
+      useKnown: useKnown && !!known,
+      againToken: p.againToken,
+      patient: usingKnownDetails ? undefined : patient,
       answers,
       uploadIds: Object.keys(uploads),
       consents,
       paymentChoice: payChoice,
+      remember,
     });
     if (!r.ok) {
       setBusy(false);
@@ -313,13 +280,17 @@ export function Wizard(p: Props) {
 
   const groups = useMemo(() => {
     const list = date && avail ? (avail.slots[date] ?? []) : [];
-    const g: [string, typeof list][] = [
-      ["Morning", list.filter((s) => Number(s.t.slice(0, 2)) < 12)],
-      ["Afternoon", list.filter((s) => Number(s.t.slice(0, 2)) >= 12 && Number(s.t.slice(0, 2)) < 17)],
-      ["Evening (until 22:00)", list.filter((s) => Number(s.t.slice(0, 2)) >= 17)],
-    ];
-    return g.filter(([, l]) => l.length);
+    const h = (t: string) => Number(t.slice(0, 2));
+    return (
+      [
+        ["Morning", list.filter((s) => h(s.t) < 12)],
+        ["Afternoon", list.filter((s) => h(s.t) >= 12 && h(s.t) < 17)],
+        ["Evening (until 22:00)", list.filter((s) => h(s.t) >= 17)],
+      ] as const
+    ).filter(([, l]) => l.length);
   }, [avail, date]);
+
+  const stepEnabled = (n: number) => n < step || (n <= maxStep && (n <= 2 || !!hold));
 
   return (
     <div className="wrap" style={{ maxWidth: 720 }}>
@@ -327,18 +298,31 @@ export function Wizard(p: Props) {
         Book an appointment
       </h1>
       <p className="small" style={{ margin: "6px 0 14px" }}>
-        Not an emergency service. Severe chest pain, difficulty breathing, stroke symptoms or heavy bleeding: call <a href="tel:112">112</a> or{" "}
-        <a href="tel:999">999</a>. Questions? <a href={`tel:${p.clinicPhone.replace(/\s/g, "")}`}>Call {p.clinicPhone}</a>
+        Not an emergency service: for severe chest pain, difficulty breathing, stroke symptoms or heavy bleeding call <a href="tel:112">112</a> or{" "}
+        <a href="tel:999">999</a>. Questions about booking? Call <a href={`tel:${p.clinicPhone.replace(/\s/g, "")}`}>{p.clinicPhone}</a>.
       </p>
-      <ol className="steps" aria-label="Booking progress">
-        {STEPS.map((l, i) => (
-          <li key={l} className={i + 1 < step ? "done" : i + 1 === step ? "on" : undefined} aria-current={i + 1 === step ? "step" : undefined}>
-            <span className="sr-only">Step </span>
-            {i + 1}. {l}
-          </li>
-        ))}
-      </ol>
-      {hold && step >= 3 ? <HoldTimer hold={hold} onExpire={onHoldExpired} onExtended={(e) => setHold({ ...hold, expiresAt: e })} /> : null}
+      <nav aria-label="Booking progress">
+        <ol className="steps">
+          {STEPS.map((l, i) => {
+            const n = i + 1;
+            const cls = n < step ? "done" : n === step ? "on" : undefined;
+            return (
+              <li key={l} className={cls} aria-current={n === step ? "step" : undefined} style={{ padding: 0 }}>
+                <button
+                  type="button"
+                  disabled={!stepEnabled(n) || n === step}
+                  onClick={() => setStep(n)}
+                  style={{ all: "unset", display: "block", width: "100%", padding: "9px 2px", cursor: stepEnabled(n) && n !== step ? "pointer" : "default", borderRadius: 999 }}
+                  aria-label={`Step ${n}: ${l}${n < step ? " (completed, go back)" : ""}`}
+                >
+                  {n}. {l}
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      </nav>
+      {hold && step >= 3 ? <HoldTimer hold={hold} onExpire={onHoldExpired} onExtended={(e) => setHold({ ...hold, expiresAt: e })} onChangeTime={() => setStep(2)} /> : null}
       {msg ? (
         <p className="alert" role="alert">
           {msg}
@@ -348,36 +332,45 @@ export function Wizard(p: Props) {
       {step === 1 ? (
         <section aria-labelledby="st1">
           <h2 id="st1">Choose a service</h2>
-          {p.services.map((s) => (
-            <button
-              key={s.slug}
-              type="button"
-              className={`opt${service?.slug === s.slug ? " sel" : ""}`}
-              onClick={() => {
-                setService(s);
-                setDoctor("any");
-                setSlot(null);
-                setDate(null);
-                setStep(2);
-              }}
-            >
-              <span>
-                <b>{s.name}</b>
-                <br />
-                <span className="mut small">
-                  {s.durationMin} min{s.phoneOnly ? " · by phone" : ""}
-                  {s.paymentMode === "CLINIC_ONLY" ? " · pay at clinic" : s.paymentMode === "ONLINE_ONLY" ? " · pay online" : " · pay online or at clinic"}
-                </span>
-                {s.eligibilityNote ? (
-                  <>
+          <div role="radiogroup" aria-labelledby="st1">
+            {p.services.map((s) => {
+              const pay = s.paymentMode === "CLINIC_ONLY" ? "pay at clinic" : s.paymentMode === "ONLINE_ONLY" ? "pay online" : "pay online or at clinic";
+              return (
+                <button
+                  key={s.slug}
+                  type="button"
+                  role="radio"
+                  aria-checked={service?.slug === s.slug}
+                  aria-label={`${s.name}, ${s.durationMin} minutes, ${s.priceLabel}${s.phoneOnly ? ", by phone" : ""}, ${pay}`}
+                  className={`opt${service?.slug === s.slug ? " sel" : ""}`}
+                  onClick={() => {
+                    if (service?.slug !== s.slug) {
+                      setDoctor("any");
+                      setSlot(null);
+                      setDate(null);
+                    }
+                    setService(s);
+                    go(2);
+                  }}
+                >
+                  <span aria-hidden="true">
+                    <b>{s.name}</b>
                     <br />
-                    <span className="small" style={{ color: "#7a4a00" }}>{s.eligibilityNote}</span>
-                  </>
-                ) : null}
-              </span>
-              <span className="price">{s.priceLabel}</span>
-            </button>
-          ))}
+                    <span className="mut small">
+                      {s.durationMin} min{s.phoneOnly ? " · by phone" : ""} · {pay}
+                    </span>
+                    {s.eligibilityNote ? (
+                      <>
+                        <br />
+                        <span className="small" style={{ color: "#7a4a00" }}>{s.eligibilityNote}</span>
+                      </>
+                    ) : null}
+                  </span>
+                  <span className="price" aria-hidden="true">{s.priceLabel}</span>
+                </button>
+              );
+            })}
+          </div>
           <p className="note">
             <b>Medical card or GP visit card?</b> {p.medicalCardNote}
           </p>
@@ -404,7 +397,7 @@ export function Wizard(p: Props) {
             <p className="small mut">With {service.doctors[0].name}</p>
           ) : null}
           <h2 id="st2">Pick a time</h2>
-          <p className="small mut">All times are Irish time.</p>
+          <p className="small mut">All times are Irish time.{hold ? ` You are holding ${fmtWhen(hold.startsAt)}; choosing a new time releases it.` : ""}</p>
           {availErr ? <p className="alert">{availErr}</p> : null}
           {!avail && !availErr ? <p className="mut" role="status">Loading free times…</p> : null}
           {avail ? (
@@ -426,9 +419,7 @@ export function Wizard(p: Props) {
                   </button>
                 ))}
               </div>
-              {avail.days.every((d) => !d.count) ? (
-                <p className="mut">No free times in these days. Try “Later”, or phone the clinic on {p.clinicPhone}.</p>
-              ) : null}
+              {avail.days.every((d) => !d.count) ? <p className="mut">No free times in these days. Try “Later”, or phone the clinic on {p.clinicPhone}.</p> : null}
               {groups.map(([label, list]) => (
                 <div className="slotgroup" key={label}>
                   <h3>{label}</h3>
@@ -443,100 +434,58 @@ export function Wizard(p: Props) {
               ))}
             </>
           ) : null}
-          <p style={{ marginTop: 18 }}>
+          <p className="row" style={{ marginTop: 18 }}>
             <button type="button" className="btn" disabled={!slot || busy} onClick={chooseSlot}>
               {busy ? "Holding your time…" : "Continue"}
             </button>
+            {hold ? (
+              <button type="button" className="btn ghost" onClick={() => setStep(3)}>
+                Keep {fmtWhen(hold.startsAt)}
+              </button>
+            ) : null}
           </p>
         </section>
       ) : null}
 
       {step === 3 ? (
         <section aria-labelledby="st3">
-          <div className="alert red" dangerouslySetInnerHTML={{ __html: p.emergencyHtml }} />
           <h2 id="st3">Your details</h2>
-          {!verified ? (
+          {known && useKnown && !editingKnown ? (
             <div className="card">
-              <p className="small mut" style={{ marginTop: 0 }}>
-                New and returning patients: enter your email and we will send you a 6-digit code. Returning patients will not need to fill in their details again.
+              <p style={{ marginTop: 0 }}>
+                <b>
+                  Welcome back, {known.firstName} {known.lastName}
+                </b>
+                <br />
+                <span className="small mut">
+                  {known.maskedEmail} · {known.maskedMobile}
+                </span>
               </p>
-              <label className="field" htmlFor="b-email">
-                Email address
-                <input id="b-email" type="email" autoComplete="email" value={email} disabled={codeSent} onChange={(e) => setEmail(e.target.value)} />
-              </label>
-              {!codeSent ? (
-                <button type="button" className="btn" disabled={busy || !email.includes("@")} onClick={doSendCode}>
-                  {busy ? "Sending…" : "Send my code"}
-                </button>
-              ) : (
-                <>
-                  <p className="note" role="status">We have sent a 6-digit code to that email if it can receive mail. It expires in 10 minutes.</p>
-                  {devCode ? (
-                    <p className="testbar" role="status" style={{ borderRadius: 12 }}>
-                      Development mode: no email was sent. Your code is <b data-testid="dev-otp">{devCode}</b>
-                    </p>
-                  ) : null}
-                  <label className="field" htmlFor="b-code">
-                    6-digit code
-                    <input
-                      id="b-code"
-                      ref={codeRef}
-                      inputMode="numeric"
-                      autoComplete="one-time-code"
-                      pattern="[0-9]*"
-                      value={code}
-                      aria-invalid={!!codeErr}
-                      aria-describedby={codeErr ? "b-code-e" : undefined}
-                      onChange={(e) => {
-                        setCodeErr("");
-                        // Accepts a pasted "123 456" or "123-456": digits only, first 6.
-                        setCode(e.target.value.replace(/\D/g, "").slice(0, 6));
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" && code.length === 6) void doVerify();
-                      }}
-                    />
-                    {codeErr ? (
-                      <span className="ferr" id="b-code-e" role="alert">
-                        {codeErr}
-                      </span>
-                    ) : null}
+              <fieldset>
+                <legend>Who is this appointment for?</legend>
+                <div className="radios">
+                  <label>
+                    <input type="radio" name="who" checked={useKnown} onChange={() => setUseKnown(true)} /> {known.firstName}
                   </label>
-                  <div className="row">
-                    <button type="button" className="btn" disabled={busy || code.length !== 6} onClick={doVerify}>
-                      {busy ? "Checking…" : "Confirm code"}
-                    </button>
-                    <button type="button" className="btn ghost sm" disabled={busy || cooldown > 0} onClick={doSendCode}>
-                      {cooldown > 0 ? `Resend code (${cooldown}s)` : "Resend code"}
-                    </button>
-                    <button type="button" className="btn ghost sm" onClick={() => { setCodeSent(false); setCode(""); setDevCode(null); }}>
-                      Use a different email
-                    </button>
-                  </div>
-                </>
-              )}
+                  <label>
+                    <input type="radio" name="who" checked={!useKnown} onChange={() => setUseKnown(false)} /> Someone else
+                  </label>
+                </div>
+              </fieldset>
+              <div className="row">
+                <button type="button" className="btn ghost sm" disabled={busy} onClick={updateKnown}>
+                  Update my details
+                </button>
+                <button type="button" className="btn ghost sm" onClick={notMe}>
+                  {known.source === "device" ? "Not you? Forget this device" : "Not you? Enter different details"}
+                </button>
+              </div>
             </div>
           ) : (
             <>
-              {known.length ? (
-                <fieldset className="card">
-                  <legend style={{ fontSize: "1.05rem" }}>Welcome back. Who is this appointment for?</legend>
-                  <div className="radios">
-                    {known.map((k) => (
-                      <label key={k.id}>
-                        <input type="radio" name="who" checked={who === k.id} onChange={() => pickWho(k.id)} />
-                        {k.preferredName || k.firstName} {k.lastName}
-                      </label>
-                    ))}
-                    <label>
-                      <input type="radio" name="who" checked={who === "new"} onChange={() => pickWho("new")} />
-                      Someone else
-                    </label>
-                  </div>
-                  <p className="small mut" style={{ marginBottom: 0 }}>Check and update the details below if anything has changed.</p>
-                </fieldset>
-              ) : null}
-              {who === "new" ? (
+              {known && useKnown && editingKnown ? (
+                <p className="note">Check and update your details below.</p>
+              ) : (
                 <fieldset>
                   <legend>Who is the patient?</legend>
                   <div className="radios">
@@ -549,34 +498,35 @@ export function Wizard(p: Props) {
                       ] as const
                     ).map(([v, l]) => (
                       <label key={v}>
-                        <input
-                          type="radio"
-                          name="rel"
-                          checked={relationship === v}
-                          onChange={() => {
-                            setRelationship(v);
-                            if (v === "SELF") setPatient((pp) => ({ ...pp, email: email.trim().toLowerCase() }));
-                          }}
-                        />
+                        <input type="radio" name="rel" checked={relationship === v} onChange={() => setRelationship(v)} />
                         {l}
                       </label>
                     ))}
                   </div>
+                  {relationship !== "SELF" ? <p className="small mut">Enter the patient&apos;s details. Emails go to the guardian email if you give one, otherwise to the patient email.</p> : null}
                 </fieldset>
-              ) : null}
+              )}
               <div className="card">
                 <PatientForm values={patient} set={(k, v) => setPatient((pp) => ({ ...pp, [k]: v }))} errors={pErrors} medicalCardNote={p.medicalCardNote} />
                 <p className="small mut">
                   We use these details to provide your care. See our <Link href="/privacy">privacy notice</Link>.
                 </p>
               </div>
-              <p style={{ marginTop: 16 }}>
-                <button type="button" className="btn" disabled={busy} onClick={detailsNext}>
-                  {busy ? "Please wait…" : "Continue to health questions"}
-                </button>
-              </p>
             </>
           )}
+          {!(known?.source === "device" && useKnown) ? (
+            <label className="chk" style={{ marginTop: 12 }}>
+              <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+              <span>
+                Remember my details on this device (optional, for 90 days; you can clear it at any time). Don&apos;t tick this on a shared computer.
+              </span>
+            </label>
+          ) : null}
+          <p style={{ marginTop: 16 }}>
+            <button type="button" className="btn" disabled={busy} onClick={detailsNext}>
+              {busy ? "Please wait…" : "Continue to health questions"}
+            </button>
+          </p>
         </section>
       ) : null}
 
@@ -604,7 +554,7 @@ export function Wizard(p: Props) {
                   })
                 }
                 onUpload={upload}
-                onRemoveUpload={removeUpload}
+                onRemoveUpload={(_k, id) => void fetch(`/api/uploads?id=${encodeURIComponent(id)}`, { method: "DELETE" })}
                 uploadedNames={uploads}
               />
             </div>
@@ -632,34 +582,34 @@ export function Wizard(p: Props) {
               <dt>Doctor</dt>
               <dd>{hold.doctorName}</dd>
               <dt>Patient</dt>
-              <dd>
-                {String(patient.firstName ?? "")} {String(patient.lastName ?? "")}
-              </dd>
+              <dd>{usingKnownDetails ? `${known.firstName} ${known.lastName}` : `${String(patient.firstName ?? "")} ${String(patient.lastName ?? "")}`}</dd>
               <dt>Price</dt>
               <dd>{medicalCard ? "Confirmed by the clinic (not charged online)" : service.priceLabel}</dd>
             </dl>
           </div>
           <div className="alert red" style={{ marginTop: 14 }} dangerouslySetInnerHTML={{ __html: p.emergencyHtml }} />
           <h3 style={{ margin: "16px 0 8px" }}>Payment</h3>
-          {canOnline ? (
-            <button type="button" className={`opt${payChoice === "ONLINE" ? " sel" : ""}`} aria-pressed={payChoice === "ONLINE"} onClick={() => setPayChoice("ONLINE")}>
-              <span>
-                <b>Pay online now</b>
-                <br />
-                <span className="mut small">Card · Apple Pay · Google Pay (secured by Stripe)</span>
-              </span>
-              <span className="price">{service.priceLabel}</span>
-            </button>
-          ) : null}
-          {canClinic ? (
-            <button type="button" className={`opt${payChoice === "CLINIC" ? " sel" : ""}`} aria-pressed={payChoice === "CLINIC"} onClick={() => setPayChoice("CLINIC")}>
-              <span>
-                <b>{medicalCard ? "Medical card / GP visit card" : "Pay at the clinic"}</b>
-                <br />
-                <span className="mut small">{medicalCard ? "Nothing is charged online. The clinic confirms the fee." : "Pay at reception when you arrive"}</span>
-              </span>
-            </button>
-          ) : null}
+          <div role="radiogroup" aria-label="Payment">
+            {canOnline ? (
+              <button type="button" role="radio" aria-checked={payChoice === "ONLINE"} className={`opt${payChoice === "ONLINE" ? " sel" : ""}`} onClick={() => setPayChoice("ONLINE")}>
+                <span>
+                  <b>Pay online now</b>
+                  <br />
+                  <span className="mut small">Card · Apple Pay · Google Pay (secured by Stripe)</span>
+                </span>
+                <span className="price">{service.priceLabel}</span>
+              </button>
+            ) : null}
+            {canClinic ? (
+              <button type="button" role="radio" aria-checked={payChoice === "CLINIC"} className={`opt${payChoice === "CLINIC" ? " sel" : ""}`} onClick={() => setPayChoice("CLINIC")}>
+                <span>
+                  <b>{medicalCard ? "Medical card / GP visit card" : "Pay at the clinic"}</b>
+                  <br />
+                  <span className="mut small">{medicalCard ? "Nothing is charged online. The clinic confirms the fee." : "Pay at reception when you arrive"}</span>
+                </span>
+              </button>
+            ) : null}
+          </div>
           {p.mocked && payChoice === "ONLINE" ? <p className="testbar">TEST MODE: no real payment will be taken.</p> : null}
           <fieldset style={{ marginTop: 14 }}>
             <legend>Please confirm</legend>
@@ -673,13 +623,7 @@ export function Wizard(p: Props) {
             ).map(([k, label]) => (
               <div key={k}>
                 <label className="chk">
-                  <input
-                    type="checkbox"
-                    checked={consents[k]}
-                    aria-invalid={!!cErrors[k]}
-                    aria-describedby={cErrors[k] ? `c-${k}-e` : undefined}
-                    onChange={(e) => setConsents((c) => ({ ...c, [k]: e.target.checked }))}
-                  />
+                  <input type="checkbox" checked={consents[k]} aria-invalid={!!cErrors[k]} aria-describedby={cErrors[k] ? `c-${k}-e` : undefined} onChange={(e) => setConsents((c) => ({ ...c, [k]: e.target.checked }))} />
                   <span>
                     {label} <span aria-hidden="true">*</span>
                   </span>
@@ -704,33 +648,19 @@ export function Wizard(p: Props) {
           </div>
         </section>
       ) : null}
-
-      {step >= 3 && hold ? (
-        <p style={{ marginTop: 22 }}>
-          <button
-            type="button"
-            className="btn ghost sm"
-            onClick={async () => {
-              await releaseHold();
-              setHold(null);
-              setStep(2);
-              setSlot(null);
-            }}
-          >
-            Choose a different time
-          </button>
-        </p>
-      ) : null}
     </div>
   );
 }
 
-function HoldTimer({ hold, onExpire, onExtended }: { hold: HoldView; onExpire: () => void; onExtended: (iso: string) => void }) {
-  const [left, setLeft] = useState(() => Math.max(0, Math.floor((Date.parse(hold.expiresAt) - Date.now()) / 1000)));
+/** Countdown from the server's expiresAt. Rendered only after mount (no hydration mismatch). */
+function HoldTimer({ hold, onExpire, onExtended, onChangeTime }: { hold: HoldView; onExpire: () => void; onExtended: (iso: string) => void; onChangeTime: () => void }) {
+  const [left, setLeft] = useState<number | null>(null);
   const [extended, setExtended] = useState(false);
   useEffect(() => {
+    const tick = () => Math.max(0, Math.floor((Date.parse(hold.expiresAt) - Date.now()) / 1000));
+    setLeft(tick());
     const t = setInterval(() => {
-      const s = Math.max(0, Math.floor((Date.parse(hold.expiresAt) - Date.now()) / 1000));
+      const s = tick();
       setLeft(s);
       if (s === 0) {
         clearInterval(t);
@@ -739,15 +669,22 @@ function HoldTimer({ hold, onExpire, onExtended }: { hold: HoldView; onExpire: (
     }, 1000);
     return () => clearInterval(t);
   }, [hold.expiresAt, onExpire]);
-  const mm = Math.floor(left / 60);
-  const ss = String(left % 60).padStart(2, "0");
+  const mm = left === null ? "" : Math.floor(left / 60);
+  const ss = left === null ? "" : String(left % 60).padStart(2, "0");
   return (
-    <div className="hold">
-      We are holding <b>{fmtWhen(hold.startsAt)}</b> for you for <b aria-hidden="true">{mm}:{ss}</b>
-      <span className="sr-only" aria-live="polite">{left % 60 === 0 ? `${mm} minutes left` : ""}</span>.
-      {left < 300 && !extended ? (
-        <>
-          {" "}
+    <div className="hold row" style={{ justifyContent: "space-between" }}>
+      <span>
+        We are holding <b>{fmtWhen(hold.startsAt)}</b> for you
+        {left !== null ? (
+          <>
+            {" "}for <b aria-hidden="true">{mm}:{ss}</b>
+            <span className="sr-only" aria-live="polite">{left % 60 === 0 ? `${mm} minutes left` : ""}</span>
+          </>
+        ) : null}
+        .
+      </span>
+      <span className="row" style={{ gap: 6 }}>
+        {left !== null && left < 300 && !extended ? (
           <button
             type="button"
             className="btn ghost sm"
@@ -761,8 +698,11 @@ function HoldTimer({ hold, onExpire, onExtended }: { hold: HoldView; onExpire: (
           >
             I need more time
           </button>
-        </>
-      ) : null}
+        ) : null}
+        <button type="button" className="btn ghost sm" onClick={onChangeTime}>
+          Change time
+        </button>
+      </span>
     </div>
   );
 }

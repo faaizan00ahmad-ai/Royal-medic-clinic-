@@ -25,8 +25,6 @@ export function rlKey(kind: string, id: string): string {
 export const LIMITS = {
   loginIp: [20, 900],
   loginAccount: [5, 900],
-  otpEmail: [3, 900],
-  otpIp: [10, 3600],
   holdIp: [20, 600],
   submitIp: [10, 3600],
   contactIp: [5, 3600],

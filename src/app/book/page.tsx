@@ -3,6 +3,7 @@ import { Wizard, type WizardService } from "./Wizard";
 import { getContent, getLocation, getServices } from "@/server/domain/content";
 import { bookableDoctorsByService } from "@/server/domain/content/booking";
 import { findHold } from "@/server/domain/booking";
+import { DEVICE_COOKIE, knownPatientSummary } from "@/server/domain/patients";
 import { paymentsAreMocked } from "@/server/domain/payments";
 import { getBookingSettings } from "@/server/domain/content/booking";
 import { renderMarkdown } from "@/components/site/Markdown";
@@ -13,14 +14,17 @@ export const dynamic = "force-dynamic";
 export default async function BookPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
   const one = (k: string) => (typeof sp[k] === "string" ? (sp[k]) : undefined);
-  const [services, doctorsBy, emergency, intro, location, settings, hold] = await Promise.all([
+  const jar = await cookies();
+  const again = one("again")?.slice(0, 200);
+  const [services, doctorsBy, emergency, intro, location, settings, hold, known] = await Promise.all([
     getServices(),
     bookableDoctorsByService(),
     getContent("booking.emergencyNotice"),
     getContent("booking.questionnaireIntro"),
     getLocation(),
     getBookingSettings(),
-    findHold((await cookies()).get("rm_hold")?.value),
+    findHold(jar.get("rm_hold")?.value),
+    knownPatientSummary(jar.get(DEVICE_COOKIE)?.value, again),
   ]);
   const list: WizardService[] = services
     .filter((s) => s.bookableOnline && s.priceCents !== null && (doctorsBy[s.id]?.length ?? 0) > 0)
@@ -43,9 +47,11 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
         initial={{ service: one("service"), date: one("date"), time: time && !Number.isNaN(Date.parse(time)) ? new Date(time).toISOString() : undefined }}
         restored={
           hold
-            ? { expiresAt: hold.holdExpiresAt!.toISOString(), startsAt: hold.startsAt.toISOString(), doctorName: hold.doctor.name, serviceSlug: hold.service.slug }
+            ? { expiresAt: hold.holdExpiresAt?.toISOString() ?? new Date().toISOString(), startsAt: hold.startsAt.toISOString(), doctorName: hold.doctor.name, serviceSlug: hold.service.slug }
             : null
         }
+        known={known}
+        againToken={again && known?.source === "bookAgain" ? again : undefined}
         notice={one("payment") === "cancelled" ? "Payment was not completed. Your time is still held: you can try again or choose to pay at the clinic." : undefined}
         emergencyHtml={renderMarkdown(emergency.markdown)}
         introHtml={renderMarkdown(intro.markdown)}

@@ -32,7 +32,7 @@ export function verifyManageToken(token: string, appointmentId: string, version:
 }
 
 /**
- * Signed, expiring cookie values (e.g. rm_pv verified-email cookie). Payload is JSON,
+ * Signed, expiring cookie values (short-lived patient state). Payload is JSON,
  * not secret, but tamper-proof: base64url(json) + "." + HMAC(SESSION_SECRET).
  */
 export function signValue(payload: Record<string, unknown>, ttlSec: number): string {
