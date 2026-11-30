@@ -3,7 +3,7 @@ import { requireStaff } from "../../_lib/auth";
 import { AdminHead } from "../../_lib/ui";
 import { ActionForm, Submit } from "../../_lib/ActionForm";
 import { runAdmin, str } from "../../_lib/action";
-import { changeRole, InviteSchema, inviteStaff, listStaff, reset2fa, sendPasswordReset, setActive } from "@/server/domain/staff/users";
+import { changeRole, InviteSchema, inviteStaff, listStaff, reset2fa, sendPasswordReset, setActive, setUsername } from "@/server/domain/staff/users";
 import { ROLE_LABELS, ROLE_SUMMARY } from "@/server/domain/staff/permissions";
 import { listDoctorsForAdmin } from "@/server/domain/admin-catalogue";
 import { fmtWhen } from "@/lib/time";
@@ -24,6 +24,9 @@ async function staffAction(_p: unknown, f: FormData) {
     } else if (op === "active") {
       await setActive(actor, id, str(f, "active") === "1");
       msg = str(f, "active") === "1" ? "Reactivated." : "Deactivated. Their sessions were signed out.";
+    } else if (op === "username") {
+      await setUsername(actor, id, str(f, "username"));
+      msg = "Username saved.";
     } else if (op === "2fa") {
       await reset2fa(actor, id);
       msg = "2-step reset. They set it up again at next sign in.";
@@ -82,6 +85,15 @@ export default async function Staff() {
                   </select>
                   <Submit className="btn ghost sm">Change role</Submit>
                 </ActionForm>
+                {user.role === "OWNER" ? (
+                  <ActionForm action={staffAction} className="row">
+                    <input type="hidden" name="id" value={s.id} />
+                    <input type="hidden" name="op" value="username" />
+                    <label className="sr-only" htmlFor={`u-${s.id}`}>Username</label>
+                    <input id={`u-${s.id}`} name="username" className="ti" style={{ width: 140 }} defaultValue={s.username ?? ""} placeholder="username" />
+                    <Submit className="btn ghost sm">Save username</Submit>
+                  </ActionForm>
+                ) : null}
                 <ActionForm action={staffAction} className="inline">
                   <input type="hidden" name="id" value={s.id} />
                   <input type="hidden" name="op" value="reset" />

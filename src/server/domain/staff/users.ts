@@ -23,7 +23,7 @@ export async function listStaff(actor: Actor) {
   assertCan(actor, "staff.manage");
   return db.user.findMany({
     orderBy: [{ active: "desc" }, { name: "asc" }],
-    select: { id: true, name: true, email: true, role: true, active: true, totpEnabledAt: true, lastLoginAt: true, doctorId: true, passwordHash: true },
+    select: { id: true, name: true, email: true, username: true, role: true, active: true, totpEnabledAt: true, lastLoginAt: true, doctorId: true, passwordHash: true },
   });
 }
 
@@ -103,4 +103,17 @@ export async function sendPasswordReset(actor: Actor, userId: string): Promise<{
   const link = appUrl(`/admin/${u.passwordHash ? "reset" : "invite"}/${raw}`);
   await sendDirect(u.passwordHash ? "PASSWORD_RESET" : "STAFF_INVITE", u.email, { name: u.name, link });
   return { devLink: devLink(link) };
+}
+
+export async function setUsername(actor: Actor, userId: string, username: string) {
+  const owner = assertCan(actor, "staff.manage");
+  if (owner.role !== "OWNER") throw new DomainError("FORBIDDEN", "Only an owner can set usernames.");
+  const u = username.trim().toLowerCase();
+  if (u && !/^[a-z0-9._-]{3,40}$/.test(u)) throw new DomainError("VALIDATION", "Usernames use 3–40 letters, digits, dots, dashes or underscores.");
+  await db.$transaction(async (tx) => {
+    const clash = u ? await tx.user.findFirst({ where: { username: u, id: { not: userId } } }) : null;
+    if (clash) throw new DomainError("CONFLICT", "That username is taken.");
+    await tx.user.update({ where: { id: userId }, data: { username: u || null } });
+    await audit(tx, actor, "staff.username", { entityType: "User", entityId: userId, summary: u ? "Username set" : "Username removed" });
+  });
 }

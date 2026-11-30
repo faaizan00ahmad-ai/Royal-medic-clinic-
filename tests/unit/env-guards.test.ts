@@ -1,0 +1,61 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { env, resetEnvCache } from "@/server/infra/env";
+
+const saved = { ...process.env };
+const strong = "x".repeat(40);
+function prod(extra: Record<string, string>) {
+  Object.assign(process.env, {
+    VERCEL_ENV: "production",
+    APP_URL: "https://www.royalclinicmedics.ie",
+    STRIPE_SECRET_KEY: "sk_live_x",
+    STRIPE_WEBHOOK_SECRET: "whsec_x",
+    SMTP_HOST: "smtp.gmail.com",
+    SMTP_USER: "clinic@example.com",
+    SMTP_PASS: "app-password",
+    SUPABASE_URL: "https://example.supabase.co",
+    SUPABASE_SECRET_KEY: "sb_secret_x",
+    DATA_ENCRYPTION_KEYS: `k1:${Buffer.alloc(32, 7).toString("base64")}`,
+    TOKEN_HMAC_SECRET: strong,
+    MANAGE_TOKEN_SECRET: strong,
+    SESSION_SECRET: strong,
+    CRON_SECRET: strong,
+    IP_HASH_SALT: strong,
+    ...extra,
+  });
+  resetEnvCache();
+}
+
+afterEach(() => {
+  for (const k of Object.keys(process.env)) if (!(k in saved)) delete process.env[k];
+  Object.assign(process.env, saved);
+  resetEnvCache();
+});
+
+describe("production environment guards", () => {
+  it("accepts a complete production configuration", () => {
+    prod({});
+    expect(() => env()).not.toThrow();
+  });
+  it("refuses DEV_SKIP_2FA and DEV_ALLOW_WEAK_PASSWORDS", () => {
+    prod({ DEV_SKIP_2FA: "true" });
+    expect(() => env()).toThrow(/DEV_SKIP_2FA/);
+    delete process.env.DEV_SKIP_2FA;
+    prod({ DEV_ALLOW_WEAK_PASSWORDS: "true" });
+    expect(() => env()).toThrow(/DEV_ALLOW_WEAK_PASSWORDS/);
+  });
+  it("refuses a short seed password, dev encryption keys and weak secrets", () => {
+    prod({ SEED_OWNER_PASSWORD: "edu" });
+    expect(() => env()).toThrow(/SEED_OWNER_PASSWORD/);
+    delete process.env.SEED_OWNER_PASSWORD;
+    prod({ DATA_ENCRYPTION_KEYS: `dev1:${Buffer.alloc(32, 1).toString("base64")}` });
+    expect(() => env()).toThrow(/development or placeholder key/);
+    prod({ DATA_ENCRYPTION_KEYS: `k1:${Buffer.alloc(32, 7).toString("base64")}`, SESSION_SECRET: "short" });
+    expect(() => env()).toThrow(/SESSION_SECRET/);
+  });
+  it("requires an email provider and all-or-nothing SMTP settings", () => {
+    prod({ SMTP_HOST: "", SMTP_USER: "", SMTP_PASS: "" });
+    expect(() => env()).toThrow(/email provider/);
+    prod({ SMTP_PASS: "" });
+    expect(() => env()).toThrow(/all-or-nothing/);
+  });
+});

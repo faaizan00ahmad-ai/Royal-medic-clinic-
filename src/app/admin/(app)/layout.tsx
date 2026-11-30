@@ -10,6 +10,7 @@ import { paymentsAreMocked } from "@/server/domain/payments";
 import { initials } from "@/lib/format";
 import { logoutAction } from "../login/actions";
 import { DiaryPoller } from "../_lib/DiaryPoller";
+import { devRelaxedSecurity } from "@/server/infra/devflags";
 
 export const metadata: Metadata = { title: { default: "Clinic admin", template: "%s · Admin · Royal Medics" }, robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -41,6 +42,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const items = NAV.filter((n) => can(user, n.perm)).map(({ perm: _p, ...n }) => (n.href === "/admin/enquiries" ? { ...n, badge: newEnq } : n));
   return (
     <>
+      {devRelaxedSecurity() ? (
+        <div className="testbar" style={{ background: "#9b1c2b", color: "#fff" }} role="status">
+          DEV MODE: 2FA and password policy relaxed (local development only)
+        </div>
+      ) : null}
       {paymentsAreMocked() ? <div className="testbar">TEST MODE: payments are simulated (no Stripe keys configured).</div> : null}
       <a className="skip" href="#main">
         Skip to content
