@@ -138,10 +138,9 @@ describe("roles and scoping (M3)", () => {
 
 describe("persona fixes", () => {
   it("BUG-4.1: a doctor profile already linked gives a clear conflict message", async () => {
-    await expect(inviteStaff(as("owner"), { name: "Dup", email: "dup@aw.test", role: "DOCTOR", doctorId: d1 })).rejects.toMatchObject({
-      code: "CONFLICT",
-      message: expect.stringMatching(/already linked/),
-    });
+    const p = inviteStaff(as("owner"), { name: "Dup", email: "dup@aw.test", role: "DOCTOR", doctorId: d1 });
+    await expect(p).rejects.toMatchObject({ code: "CONFLICT" });
+    await expect(p).rejects.toThrow(/already linked/);
   });
 
   it("BUG-4.2: no-show only after the start; undo refused when the slot was re-booked", async () => {

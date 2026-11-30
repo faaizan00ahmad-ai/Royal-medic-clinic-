@@ -1,5 +1,5 @@
 import "server-only";
-import { randomUUID } from "node:crypto";
+// Uses the Web Crypto global (no node: imports) so instrumentation also bundles for the edge runtime.
 
 /**
  * Minimal, dependency-free Sentry reporting behind SENTRY_DSN (use an EU-region DSN,
@@ -41,7 +41,7 @@ export async function initSentry() {
 export function reportToSentry(event: string, level: "error" | "warning", detail: Record<string, unknown>) {
   dsn ??= parseDsn(process.env.SENTRY_DSN);
   if (!dsn) return;
-  const id = randomUUID().replace(/-/g, "");
+  const id = globalThis.crypto.randomUUID().replace(/-/g, "");
   const err = detail.err as { error?: string; message?: string } | undefined;
   const body = {
     event_id: id,
