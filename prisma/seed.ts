@@ -132,7 +132,8 @@ async function main() {
         sort,
       },
     });
-    if (s.bookable)
+    // Every clinical service is linked to the doctor so the admin can switch on online booking later.
+    if (s.category !== "care")
       await db.doctorService.upsert({
         where: { doctorId_serviceId: { doctorId: doctor.id, serviceId: row.id } },
         update: {},

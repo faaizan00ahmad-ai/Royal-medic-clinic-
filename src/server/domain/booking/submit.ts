@@ -54,7 +54,11 @@ export async function submitBooking(input: BookingSubmit, ctx: SubmitContext): P
   if (Object.keys(errors).length) throw new DomainError("VALIDATION", "Please answer the required health questions", errors);
 
   // Uploads referenced by FILE answers must belong to this hold and be clean.
-  const fileIds = validated.flatMap(({ res }) => Object.values(res.clean).filter(Array.isArray).flat() as string[]);
+  // Only FILE answers hold upload ids (MULTI answers are arrays too).
+  const fileIds = validated.flatMap(({ q, res }) => {
+    const fileKeys = new Set(q.sections.flatMap((s) => s.questions).filter((x) => x.type === "FILE").map((x) => x.key));
+    return Object.entries(res.clean).flatMap(([k, v]) => (fileKeys.has(k) && Array.isArray(v) ? v : []));
+  });
   const wantedUploads = [...new Set([...input.uploadIds, ...fileIds])];
   if (wantedUploads.length) {
     const ok = await db.patientUpload.count({ where: { id: { in: wantedUploads }, appointmentId: hold.id, status: "CLEAN", deletedAt: null } });

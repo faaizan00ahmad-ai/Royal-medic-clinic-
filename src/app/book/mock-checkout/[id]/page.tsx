@@ -20,7 +20,8 @@ export default async function MockCheckout({ params }: { params: Promise<{ id: s
     const r = await confirmMockPayment(id);
     after(kickJobs);
     (await cookies()).delete("rm_hold");
-    redirect(`${await manageLinkFor(r.appointmentId)}?booked=1`);
+    // Relative redirect: /book pages send no Referer, and absolute redirects from actions need one.
+    redirect(`${new URL(await manageLinkFor(r.appointmentId)).pathname}?booked=1`);
   }
   async function cancel() {
     "use server";

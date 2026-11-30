@@ -75,7 +75,8 @@ export function middleware(req: NextRequest) {
   headers.set("Content-Security-Policy", csp);
   const res = NextResponse.next({ request: { headers } });
   res.headers.set("Content-Security-Policy", csp);
-  res.headers.set("Referrer-Policy", "no-referrer");
+  // same-origin: never sent to other sites (tokens stay private), but form POSTs keep a real Origin for Server Actions.
+  res.headers.set("Referrer-Policy", "same-origin");
   return res;
 }
 
