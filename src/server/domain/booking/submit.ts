@@ -86,9 +86,13 @@ export async function submitBooking(input: BookingSubmit, ctx: SubmitContext): P
     //  - otherwise silent match (email + DOB + surname, nothing echoed back): never overwrite stored mandatory
     //    contact details, fill empty optional fields, and leave a note for reception about differences.
     let patientId: string;
+    // B1: a remember-device token may only be issued for a record created in this booking or a
+    // patient already recognised by a device token / Book-again link, never after a silent match.
+    let mayRemember = false;
     let receptionNote: string | null = null;
     if (ctx.knownPatientId) {
       patientId = ctx.knownPatientId;
+      mayRemember = true;
       if (input.patient) {
         const changed = await changedFields(tx, patientId, patient);
         await upsertPatient(tx, patient, patientId);
@@ -102,10 +106,13 @@ export async function submitBooking(input: BookingSubmit, ctx: SubmitContext): P
         patientId = matchedId;
         const differs = await mergeIntoMatched(tx, matchedId, patient);
         if (differs.length) receptionNote = `Patient entered different ${differs.join(", ")} when booking online: please confirm at reception.`;
-      } else patientId = await upsertPatient(tx, patient);
+      } else {
+        patientId = await upsertPatient(tx, patient);
+        mayRemember = true;
+      }
     }
     if (receptionNote) await tx.appointment.update({ where: { id: hold.id }, data: { staffNote: receptionNote } });
-    deviceToken = input.remember ? await issueDeviceToken(tx, patientId) : undefined;
+    deviceToken = input.remember && mayRemember ? await issueDeviceToken(tx, patientId) : undefined;
     await tx.questionnaireResponse.deleteMany({ where: { appointmentId: hold.id } });
     await tx.consentRecord.deleteMany({ where: { appointmentId: hold.id } });
     const relationship = input.relationship;

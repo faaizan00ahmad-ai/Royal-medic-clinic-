@@ -10,6 +10,7 @@ import { DomainError } from "../errors";
 import { audit, type Actor } from "../audit";
 import { assertCan } from "../staff/permissions";
 import { uploadName } from "../uploads";
+import { getSetting } from "@/server/infra/settings";
 
 export type ExportKind = "appointments" | "patients" | "enquiries" | "payments" | "audit";
 
@@ -46,8 +47,11 @@ interface StoredAnswers {
 }
 
 /** Everything we hold about one patient: JSON + decrypted answers + their uploaded files, as a zip. */
-export async function subjectAccessZip(actor: Actor, patientId: string): Promise<{ zip: Uint8Array; filename: string }> {
-  assertCan(actor, "privacy.manage");
+export async function subjectAccessZip(actor: Actor, patientId: string): Promise<{ zip: Uint8Array; filename: string; clinicalIncluded: boolean }> {
+  const user = assertCan(actor, "privacy.manage");
+  // B2: health answers and documents need clinical permission (OWNER, or ADMIN only when the
+  // owner has enabled "Admin role may view health answers").
+  const clinicalIncluded = user.role === "OWNER" || (user.role === "ADMIN" && (await getSetting("clinical")).adminCanViewClinical);
   const p = await db.patient.findUnique({
     where: { id: patientId },
     include: {
@@ -60,7 +64,7 @@ export async function subjectAccessZip(actor: Actor, patientId: string): Promise
     },
   });
   if (!p) throw new DomainError("NOT_FOUND");
-  const responses = p.responses.map((r) => {
+  const responses = (clinicalIncluded ? p.responses : []).map((r) => {
     let items: { question: string; answer: string }[] = [];
     try {
       items = decryptJson<StoredAnswers>(r.answersEnc, `QuestionnaireResponse:${r.appointmentId}:${r.versionId}`).items.map((i) => ({ question: i.label, answer: i.valueLabel ?? String(i.value) }));
@@ -81,11 +85,12 @@ export async function subjectAccessZip(actor: Actor, patientId: string): Promise
     exportedAt: new Date().toISOString(),
     controller: "Royal Medics Clinic",
     patient: { ...rest, coverDetails: cover },
+    ...(clinicalIncluded ? {} : { clinicalSectionsOmitted: "Health answers and documents need clinical permission: ask the owner to export them." }),
     questionnaireResponses: responses,
-    uploads: uploads.map((u) => ({ id: u.id, fileName: uploadName(u), mimeType: u.mimeType, sizeBytes: u.sizeBytes, uploadedAt: u.createdAt })),
+    uploads: (clinicalIncluded ? uploads : []).map((u) => ({ id: u.id, fileName: uploadName(u), mimeType: u.mimeType, sizeBytes: u.sizeBytes, uploadedAt: u.createdAt })),
   };
   const files: Record<string, Uint8Array> = { "patient-data.json": strToU8(JSON.stringify(data, null, 2)) };
-  for (const u of uploads) {
+  for (const u of clinicalIncluded ? uploads : []) {
     try {
       const bytes = decrypt(await storage().getPrivate(u.storageKey), `PatientUpload:${u.storageKey}:content`);
       files[`documents/${u.id}-${uploadName(u)}`] = new Uint8Array(bytes);
@@ -93,8 +98,8 @@ export async function subjectAccessZip(actor: Actor, patientId: string): Promise
       /* missing object: listed in JSON only */
     }
   }
-  await audit(db, actor, "privacy.access_export", { entityType: "Patient", entityId: p.id, summary: "Downloaded a subject access export" });
-  return { zip: zipSync(files), filename: `subject-access-${p.lastName.replace(/[^A-Za-z]/g, "")}-${dbDateToStr(new Date())}.zip` };
+  await audit(db, actor, "privacy.access_export", { entityType: "Patient", entityId: p.id, summary: `Downloaded a subject access export (${clinicalIncluded ? "including" : "without"} health information)` });
+  return { clinicalIncluded, zip: zipSync(files), filename: `subject-access-${p.lastName.replace(/[^A-Za-z]/g, "")}-${dbDateToStr(new Date())}.zip` };
 }
 
 /** Erasure by anonymisation. Appointment and payment rows stay for accounts (names removed). */
