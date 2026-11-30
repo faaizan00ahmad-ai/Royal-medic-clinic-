@@ -1,6 +1,7 @@
 import "server-only";
 import { db, type Tx } from "@/server/infra/db";
 import { flag } from "@/server/infra/env";
+import { getSetting } from "@/server/infra/settings";
 import { VersionContentSchema, type SectionDef } from "@/lib/schemas/questionnaire";
 
 export interface ResolvedQuestionnaire {
@@ -42,13 +43,16 @@ export async function resolveForService(serviceId: string, client: Tx | typeof d
     },
   });
   qs.sort((a, b) => Number(b.isGeneral) - Number(a.isGeneral) || ids.indexOf(a.id) - ids.indexOf(b.id) || a.sort - b.sort);
+  // D-02: per-questionnaire switch for answer-driven safety messages (default on).
+  const off = new Set((await getSetting("clinical", client)).redFlagMessagesOff);
   const out: ResolvedQuestionnaire[] = [];
   for (const q of qs) {
     const v = q.versions[0];
     if (!v) continue;
     const parsed = VersionContentSchema.safeParse(v.snapshot);
     if (!parsed.success) continue;
-    out.push({ versionId: v.id, key: q.key, title: q.title, version: v.version, approved: v.clinicalApprovedAt !== null, sections: parsed.data.sections });
+    const sections = off.has(q.key) ? parsed.data.sections.map((s) => ({ ...s, questions: s.questions.map((x) => ({ ...x, redFlag: null })) })) : parsed.data.sections;
+    out.push({ versionId: v.id, key: q.key, title: q.title, version: v.version, approved: v.clinicalApprovedAt !== null, sections });
   }
   return out;
 }

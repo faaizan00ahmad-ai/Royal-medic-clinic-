@@ -116,11 +116,25 @@ export const StaffPatientSchema = z.object({
 export type StaffPatientInput = z.output<typeof StaffPatientSchema>;
 
 /** Map zod issues to {field: message} for forms. */
+/**
+ * Map zod issues to {field: message} for forms (D-31). Our own messages are kept; zod's
+ * technical defaults ("Invalid input: expected string…") are replaced with plain English.
+ */
+export function friendlyMessage(issue: z.core.$ZodIssue): string {
+  const m = issue.message;
+  if (!/^(Invalid|Expected|Too (small|big)|String must|Required$)/i.test(m) && !/expected .* received/i.test(m)) return m;
+  if (issue.code === "invalid_value") return "Please choose an option.";
+  if (issue.code === "too_small") return "Please fill in this field.";
+  if (issue.code === "too_big") return "This is too long. Please shorten it.";
+  if (issue.code === "invalid_format") return "Please check the format of this field.";
+  return "Please fill in this field.";
+}
+
 export function fieldErrors(error: z.ZodError): Record<string, string> {
   const out: Record<string, string> = {};
   for (const i of error.issues) {
     const k = i.path.join(".");
-    if (k && !out[k]) out[k] = i.message;
+    if (k && !out[k]) out[k] = friendlyMessage(i);
   }
   return out;
 }

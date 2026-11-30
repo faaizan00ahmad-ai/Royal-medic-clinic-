@@ -31,7 +31,7 @@ const rawPatient = {
   interpreterRequired: false,
 };
 const patient = PatientInputSchema.parse(rawPatient);
-const consents = { privacy: true as const, terms: true as const, comms: true as const, health: true as const, marketing: false };
+const consents = { emergency: true as const, privacy: true as const, terms: true as const, comms: true as const, health: true as const, marketing: false };
 
 beforeAll(async () => {
   const loc = await db.location.create({ data: { slug: "t", name: "Test clinic", addressLine1: "x", town: "Waterford", eircode: "X91 W68E", email: "t@example.test", phones: ["051 000000"] } });
@@ -92,7 +92,8 @@ describe("booking submit, payment and cancellation", () => {
     const a = await db.appointment.findUniqueOrThrow({ where: { id: h.appointmentId }, include: { consents: true } });
     expect(a.status).toBe("CONFIRMED");
     expect(a.paymentStatus).toBe("UNPAID");
-    expect(a.consents.map((c) => c.type).sort()).toEqual(["APPOINTMENT_COMMS", "BOOKING_TERMS", "HEALTH_DATA_PROCESSING", "MARKETING", "PRIVACY_NOTICE"]);
+    expect(a.consents.map((c) => c.type).sort()).toEqual(["APPOINTMENT_COMMS", "BOOKING_TERMS", "BOOKING_TERMS", "HEALTH_DATA_PROCESSING", "MARKETING", "PRIVACY_NOTICE"]);
+    expect(a.consents.some((c) => c.policyVersion.startsWith("emergency-notice-acknowledged"))).toBe(true); // D-01
     expect(await db.job.count({ where: { idempotencyKey: { startsWith: `confirm:${a.id}` } } })).toBe(1);
     await runDueJobs(20);
     const log = await db.messageLog.findFirst({ where: { appointmentId: a.id, kind: "BOOKING_CONFIRMATION" } });

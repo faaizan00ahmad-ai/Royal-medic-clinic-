@@ -13,7 +13,7 @@ import type { Actor, StaffUser } from "@/server/domain/audit";
 let serviceId = "";
 let doctorId = "";
 let day = "";
-const consents = { privacy: true as const, terms: true as const, comms: true as const, health: true as const, marketing: false };
+const consents = { emergency: true as const, privacy: true as const, terms: true as const, comms: true as const, health: true as const, marketing: false };
 const raw = { firstName: "Siobhan", lastName: "Kelly", dateOfBirth: "1985-02-02", sexAtBirth: "FEMALE", mobile: "086 111 2222", email: "siobhan@example.test", addressLine1: "2 Quay", town: "Waterford", eircode: "X91 W68E" };
 const staff = (role: StaffUser["role"]): Actor => ({ type: "USER", user: { id: `u-${role}`, name: role, email: `${role}@x.test`, role, doctorId: null } });
 

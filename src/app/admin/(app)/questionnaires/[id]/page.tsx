@@ -3,12 +3,12 @@ import { forbidden, notFound } from "next/navigation";
 import { requireStaff } from "../../../_lib/auth";
 import { AdminHead } from "../../../_lib/ui";
 import { ActionForm, Submit } from "../../../_lib/ActionForm";
-import { getOrCreateDraft, listQuestionnaires } from "@/server/domain/questionnaires/builder";
+import { getOrCreateDraft, listQuestionnaires, redFlagMessagesOn } from "@/server/domain/questionnaires/builder";
 import { listServicesForAdmin } from "@/server/domain/admin-catalogue";
 import { can } from "@/server/domain/staff/permissions";
 import { isDomainError } from "@/server/domain/errors";
 import { getLocation } from "@/server/domain/content";
-import { publishAction, servicesAction } from "../actions";
+import { publishAction, safetyAction, servicesAction } from "../actions";
 import { Builder } from "./Builder";
 
 export const metadata = { title: "Edit questionnaire" };
@@ -28,6 +28,7 @@ export default async function EditQuestionnaire({ params }: { params: Promise<{ 
   const services = manage ? await listServicesForAdmin(actor) : [];
   const assigned = new Set(q.services.map((s) => s.service.id));
   const loc = await getLocation();
+  const safetyOn = await redFlagMessagesOn(q.key);
   return (
     <>
       <AdminHead title={q.title} intro={`Editing draft version ${draft.version}. Patients keep seeing the published version until you publish.`}>
@@ -36,6 +37,17 @@ export default async function EditQuestionnaire({ params }: { params: Promise<{ 
         </Link>
       </AdminHead>
       <Builder versionId={draft.versionId} initial={draft.content} canEdit={manage} clinicPhone={loc.phones[0] ?? ""} />
+      {manage ? (
+        <ActionForm action={safetyAction} className="card" style={{ marginTop: 18 }}>
+          <input type="hidden" name="id" value={q.id} />
+          <h2 style={{ fontSize: "1.05rem" }}>Safety messages</h2>
+          <label className="chk">
+            <input type="checkbox" name="on" defaultChecked={safetyOn} /> Show a safety message (call 112/999 or the clinic) when a patient gives a red-flag answer
+          </label>
+          <p className="small mut">The message never blocks the booking, never scores and never suggests a diagnosis. Dr Khalid to confirm when approving the wording.</p>
+          <Submit className="btn sm">Save</Submit>
+        </ActionForm>
+      ) : null}
       <div className="dash2" style={{ marginTop: 18 }}>
         {can(user, "questionnaires.approve") ? (
           <ActionForm action={publishAction} className="card">

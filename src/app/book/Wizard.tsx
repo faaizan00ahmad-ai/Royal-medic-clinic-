@@ -96,11 +96,42 @@ export function Wizard(p: Props) {
   const [qErrors, setQErrors] = useState<Record<string, Record<string, string>>>({});
   const [uploads, setUploads] = useState<Record<string, UploadedFile>>({});
   // confirm
-  const [consents, setConsents] = useState({ privacy: false, terms: false, comms: false, health: false, marketing: false });
+  const [consents, setConsents] = useState({ emergency: false, privacy: false, terms: false, comms: false, health: false, marketing: false });
   const [cErrors, setCErrors] = useState<Record<string, string>>({});
   const [payChoice, setPayChoice] = useState<"ONLINE" | "CLINIC">("ONLINE");
   const headRef = useRef<HTMLHeadingElement>(null);
   const firstRender = useRef(true);
+
+  /** D-12: after validation, move focus to the first invalid field (after React re-renders). */
+  const focusFirstError = () =>
+    setTimeout(() => {
+      const el = document.querySelector<HTMLElement>('[aria-invalid="true"] input, input[aria-invalid="true"], textarea[aria-invalid="true"], select[aria-invalid="true"], fieldset[aria-invalid="true"] input');
+      el?.focus();
+      el?.scrollIntoView({ block: "center" });
+    }, 50);
+
+  // D-09: keep typed registration details across a refresh during this booking (this tab only).
+  // Health answers are never stored in the browser.
+  const DRAFT_KEY = "rm_booking_details";
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem(DRAFT_KEY);
+      if (raw) {
+        const d = JSON.parse(raw) as { patient?: PatientValues; relationship?: Relationship };
+        if (d.patient) setPatient((cur) => (Object.keys(cur).length <= 2 ? { ...cur, ...d.patient } : cur));
+        if (d.relationship) setRelationship(d.relationship);
+      }
+    } catch {
+      /* storage unavailable */
+    }
+  }, []);
+  useEffect(() => {
+    try {
+      if (Object.keys(patient).length > 2) sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ patient, relationship }));
+    } catch {
+      /* storage unavailable */
+    }
+  }, [patient, relationship]);
 
   const go = (n: number) => {
     setStep(n);
@@ -201,6 +232,7 @@ export function Wizard(p: Props) {
       const parsed = PatientInputSchema.safeParse(patient);
       if (!parsed.success) {
         setPErrors(fieldErrors(parsed.error));
+        focusFirstError();
         setMsg("Please check the highlighted fields.");
         return;
       }
@@ -225,7 +257,10 @@ export function Wizard(p: Props) {
       if (!res.ok) errs[q.versionId] = res.errors;
     }
     setQErrors(errs);
-    if (Object.keys(errs).length) return setMsg("Please answer the questions marked with an error.");
+    if (Object.keys(errs).length) {
+      focusFirstError();
+      return setMsg("Please answer the questions marked with an error.");
+    }
     setMsg("");
     go(5);
   }
@@ -244,12 +279,16 @@ export function Wizard(p: Props) {
 
   async function confirm() {
     const errs: Record<string, string> = {};
+    if (!consents.emergency) errs.emergency = "Please confirm you understand this booking service is not for emergencies.";
     if (!consents.privacy) errs.privacy = "Please confirm you have read the privacy notice.";
     if (!consents.terms) errs.terms = "Please accept the booking and cancellation terms.";
     if (!consents.comms) errs.comms = "We need to email you about this appointment.";
     if (!consents.health) errs.health = "Please confirm you understand how your health information is used.";
     setCErrors(errs);
-    if (Object.keys(errs).length) return setMsg("Please tick the required boxes to continue.");
+    if (Object.keys(errs).length) {
+      focusFirstError();
+      return setMsg("Please tick the required boxes to continue.");
+    }
     setBusy(true);
     setMsg("");
     const r = await submit({
@@ -274,6 +313,11 @@ export function Wizard(p: Props) {
         }
       }
       return setMsg(r.message);
+    }
+    try {
+      sessionStorage.removeItem(DRAFT_KEY);
+    } catch {
+      /* ignore */
     }
     window.location.assign(r.data.redirect);
   }
@@ -331,6 +375,7 @@ export function Wizard(p: Props) {
 
       {step === 1 ? (
         <section aria-labelledby="st1">
+          <div className="alert red" dangerouslySetInnerHTML={{ __html: p.emergencyHtml }} />
           <h2 id="st1">Choose a service</h2>
           <div role="radiogroup" aria-labelledby="st1">
             {p.services.map((s) => {
@@ -533,7 +578,13 @@ export function Wizard(p: Props) {
       {step === 4 ? (
         <section aria-labelledby="st4">
           <h2 id="st4">Health questions</h2>
-          <div className="note" dangerouslySetInnerHTML={{ __html: p.introHtml }} />
+          <div className="alert red" dangerouslySetInnerHTML={{ __html: p.emergencyHtml }} />
+          <div className="note">
+            <div dangerouslySetInnerHTML={{ __html: p.introHtml }} />
+            <p style={{ margin: "8px 0 0" }}>
+              <b>Your answers are not reviewed in real time.</b> If you feel very unwell now, do not wait for your appointment: call 112 or 999.
+            </p>
+          </div>
           {qs && qs.length === 0 ? <p className="mut">No questions for this appointment. The doctor will ask anything needed at your visit.</p> : null}
           {(qs ?? []).map((q) => (
             <div key={q.versionId}>
@@ -615,6 +666,7 @@ export function Wizard(p: Props) {
             <legend>Please confirm</legend>
             {(
               [
+                ["emergency", <>I understand this booking service is <b>not for emergencies</b>. If I have severe chest pain, difficulty breathing, stroke symptoms or heavy bleeding I will call 112 or 999</>],
                 ["privacy", <>I have read the <Link href="/privacy" target="_blank">privacy notice</Link></>],
                 ["terms", <>I accept the <Link href="/terms" target="_blank">booking terms</Link> and <Link href="/cancellation-policy" target="_blank">cancellation policy</Link>: {p.cancellationText}</>],
                 ["comms", <>I agree to receive emails about this appointment (confirmation, reminders and changes)</>],

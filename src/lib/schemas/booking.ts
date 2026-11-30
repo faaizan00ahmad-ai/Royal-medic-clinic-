@@ -12,6 +12,8 @@ export const HoldRequestSchema = z.object({
 });
 
 export const ConsentsSchema = z.object({
+  /** D-01: required acknowledgement that the booking service is not for emergencies. */
+  emergency: z.literal(true, { message: "Please confirm you understand this booking service is not for emergencies" }),
   privacy: z.literal(true, { message: "Please confirm you have read the privacy notice" }),
   terms: z.literal(true, { message: "Please accept the booking and cancellation terms" }),
   comms: z.literal(true, { message: "We need to email you about this appointment" }),

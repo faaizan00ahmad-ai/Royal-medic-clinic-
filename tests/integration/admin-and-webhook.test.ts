@@ -20,7 +20,7 @@ let serviceId = "";
 let d1 = "";
 let d2 = "";
 let day = "";
-const consents = { privacy: true as const, terms: true as const, comms: true as const, health: true as const, marketing: false };
+const consents = { emergency: true as const, privacy: true as const, terms: true as const, comms: true as const, health: true as const, marketing: false };
 const users: Record<string, StaffUser> = {};
 const as = (k: string): Actor => ({ type: "USER", user: users[k]! });
 const at = (m: number, d = day) => localToUtc(d, m)!;

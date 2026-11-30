@@ -37,6 +37,8 @@ export const ClinicalSettingsSchema = z.object({
   uploadsEnabled: z.boolean().default(true),
   maxUploadMB: z.number().int().min(1).max(10).default(4),
   maxUploads: z.number().int().min(0).max(10).default(5),
+  /** D-02: questionnaire keys whose answer-driven 112/999 safety messages are switched OFF (default: all on). */
+  redFlagMessagesOff: z.array(z.string()).default([]),
 });
 export type ClinicalSettings = z.infer<typeof ClinicalSettingsSchema>;
 

@@ -2,6 +2,7 @@
 import { useState } from "react";
 import type { AnswerValue, Answers, QuestionDef, SectionDef } from "@/lib/schemas/questionnaire";
 import { redFlagMatches, visibleKeys, type PatientContext } from "@/lib/questionnaire/evaluate";
+import { telHref } from "@/lib/format";
 
 export interface UploadedFile {
   id: string;
@@ -189,8 +190,9 @@ function FlagMessage({ flag, phone }: { flag: NonNullable<QuestionDef["redFlag"]
             <a href="tel:112">Call 112</a> or <a href="tel:999">999</a>.{" "}
           </>
         ) : null}
-        Clinic: <a href={`tel:${phone.replace(/\s/g, "")}`}>{phone}</a>. You can still continue with your booking.
+        Clinic: <a href={telHref(phone)}>{phone}</a>. You can still continue with your booking.
       </p>
+      <p className="small">This message is for your safety. Your answers are not reviewed in real time.</p>
     </div>
   );
 }

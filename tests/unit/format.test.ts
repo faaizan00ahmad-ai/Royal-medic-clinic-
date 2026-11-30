@@ -72,3 +72,15 @@ describe("patient registration schema", () => {
     expect(r.error?.issues.map((i) => i.path[0])).toEqual(expect.arrayContaining(["guardianName", "guardianRelationship", "guardianPhone"]));
   });
 });
+
+import { fieldErrors } from "@/lib/schemas/patient";
+
+describe("friendly validation messages (D-31)", () => {
+  it("never shows zod's technical wording", () => {
+    const r = PatientInputSchema.safeParse({});
+    expect(r.success).toBe(false);
+    const msgs = Object.values(fieldErrors(r.error!));
+    expect(msgs.length).toBeGreaterThan(5);
+    for (const m of msgs) expect(m).not.toMatch(/expected|received|Invalid input|undefined/i);
+  });
+});

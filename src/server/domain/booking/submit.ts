@@ -127,6 +127,9 @@ export async function submitBooking(input: BookingSubmit, ctx: SubmitContext): P
     const consentRows: Prisma.ConsentRecordCreateManyInput[] = ([
       { type: "PRIVACY_NOTICE", granted: true, policyVersion: policies.privacyVersion },
       { type: "BOOKING_TERMS", granted: true, policyVersion: `${policies.termsVersion}|${policies.cancellationVersion}` },
+      // Emergency-notice acknowledgement (D-01). Stored as its own BOOKING_TERMS row with a marked
+      // version until a dedicated ConsentType value is added in a future migration.
+      { type: "BOOKING_TERMS", granted: true, policyVersion: `emergency-notice-acknowledged|${policies.termsVersion}` },
       { type: "APPOINTMENT_COMMS", granted: true, policyVersion: policies.privacyVersion },
       { type: "HEALTH_DATA_PROCESSING", granted: true, policyVersion: policies.privacyVersion },
       { type: "MARKETING", granted: input.consents.marketing, policyVersion: policies.privacyVersion },

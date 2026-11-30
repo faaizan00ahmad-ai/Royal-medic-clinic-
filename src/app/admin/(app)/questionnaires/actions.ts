@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { runAdmin, str, bool } from "../../_lib/action";
-import { approvePublished, createQuestionnaire, publishDraft, saveDraft, setQuestionnaireActive, setQuestionnaireServices } from "@/server/domain/questionnaires/builder";
+import { approvePublished, createQuestionnaire, publishDraft, saveDraft, setQuestionnaireActive, setQuestionnaireServices, setRedFlagMessages } from "@/server/domain/questionnaires/builder";
 
 export async function saveDraftAction(versionId: string, content: unknown) {
   return runAdmin("questionnaires.manage", async ({ actor }) => {
@@ -32,6 +32,14 @@ export async function toggleAction(_p: unknown, f: FormData) {
     await setQuestionnaireActive(actor, str(f, "id"), str(f, "active") === "1");
     revalidatePath("/admin/questionnaires");
     return null;
+  });
+}
+
+export async function safetyAction(_p: unknown, f: FormData) {
+  return runAdmin("questionnaires.manage", async ({ actor }) => {
+    await setRedFlagMessages(actor, str(f, "id"), bool(f, "on"));
+    revalidatePath("/admin/questionnaires");
+    return "Saved. Patients booking from now on see this setting.";
   });
 }
 

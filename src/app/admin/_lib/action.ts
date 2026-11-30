@@ -5,6 +5,7 @@ import type { Permission } from "@/server/domain/staff/permissions";
 import { log } from "@/server/infra/logger";
 import { ZodError } from "zod";
 import { errorCopy, type ActionResult } from "@/lib/errors";
+import { friendlyMessage } from "@/lib/schemas/patient";
 import { staffOrNull, type StaffContext } from "./auth";
 
 /** Run an admin mutation with auth + permission + uniform error mapping. */
@@ -16,7 +17,7 @@ export async function runAdmin<T = null>(perm: Permission, fn: (ctx: StaffContex
   } catch (e) {
     unstable_rethrow(e); // let redirect()/notFound() through
     if (isDomainError(e)) return { ok: false, error: e.code, message: e.message && e.message !== e.code ? e.message : errorCopy(e.code), fields: e.fields };
-    if (e instanceof ZodError) return { ok: false, error: "VALIDATION", message: e.issues[0]?.message ?? errorCopy("VALIDATION"), fields: Object.fromEntries(e.issues.map((i) => [i.path.join("."), i.message])) };
+    if (e instanceof ZodError) return { ok: false, error: "VALIDATION", message: e.issues[0] ? friendlyMessage(e.issues[0]) : errorCopy("VALIDATION"), fields: Object.fromEntries(e.issues.map((i) => [i.path.join("."), friendlyMessage(i)])) };
     log.error("admin.action_failed", { err: e });
     return { ok: false, error: "UNKNOWN", message: errorCopy("UNKNOWN") };
   }

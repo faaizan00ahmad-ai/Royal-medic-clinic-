@@ -54,7 +54,7 @@ async function answerQuestions(page: Page) {
 
 async function consent(page: Page) {
   await expect(page.getByRole("heading", { name: "Confirm and pay" })).toBeVisible();
-  for (const name of [/privacy notice/, /booking terms/, /receive emails about this appointment/, /health answers are used/]) await page.getByRole("checkbox", { name }).check();
+  for (const name of [/not for emergencies/, /privacy notice/, /booking terms/, /receive emails about this appointment/, /health answers are used/]) await page.getByRole("checkbox", { name }).check();
 }
 
 test("new patient books (pay at clinic), changes the time on the way, and can manage the booking", async ({ page }) => {

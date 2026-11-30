@@ -6,6 +6,7 @@ import "server-only";
 import { db, Prisma, type Tx } from "@/server/infra/db";
 import { VersionContentSchema, type VersionContent } from "@/lib/schemas/questionnaire";
 import { slugify } from "@/lib/format";
+import { getSetting, setSetting } from "@/server/infra/settings";
 import { DomainError } from "../errors";
 import { audit, type Actor } from "../audit";
 import { assertCan, can } from "../staff/permissions";
@@ -126,6 +127,24 @@ export async function setQuestionnaireActive(actor: Actor, id: string, active: b
     const q = await tx.questionnaire.update({ where: { id }, data: { active } });
     await audit(tx, actor, active ? "questionnaire.activate" : "questionnaire.deactivate", { entityType: "Questionnaire", entityId: id, summary: `${active ? "Activated" : "Deactivated"} ${q.title}` });
   });
+}
+
+/** D-02: switch answer-driven safety (112/999) messages on or off for one questionnaire. */
+export async function setRedFlagMessages(actor: Actor, id: string, on: boolean) {
+  assertCan(actor, "questionnaires.manage");
+  const q = await db.questionnaire.findUniqueOrThrow({ where: { id } });
+  const clinical = await getSetting("clinical");
+  const off = new Set(clinical.redFlagMessagesOff);
+  if (on) off.delete(q.key);
+  else off.add(q.key);
+  await db.$transaction(async (tx) => {
+    await setSetting(tx, "clinical", { ...clinical, redFlagMessagesOff: [...off] });
+    await audit(tx, actor, "questionnaire.safety_messages", { entityType: "Questionnaire", entityId: id, summary: `Safety messages ${on ? "on" : "off"} for ${q.title}` });
+  });
+}
+
+export async function redFlagMessagesOn(key: string): Promise<boolean> {
+  return !(await getSetting("clinical")).redFlagMessagesOff.includes(key);
 }
 
 export async function setQuestionnaireServices(actor: Actor, id: string, serviceIds: string[]) {
