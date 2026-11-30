@@ -17,6 +17,21 @@ export async function runRetention(now = new Date()) {
     await storage().deletePrivate(u.storageKey).catch(() => undefined);
     await db.patientUpload.update({ where: { id: u.id }, data: { deletedAt: now } });
   }
+  // Abandoned online bookings (hold or checkout lapsed, never confirmed): purge encrypted health
+  // answers and uploaded documents after 30 days.
+  const abandoned = await db.appointment.findMany({
+    where: { status: "EXPIRED", updatedAt: { lt: days(30) }, OR: [{ responses: { some: {} } }, { uploads: { some: { deletedAt: null } } }] },
+    select: { id: true },
+    take: 500,
+  });
+  const ids = abandoned.map((a) => a.id);
+  let abandonedUploads = 0;
+  if (ids.length) {
+    const ups = await db.patientUpload.findMany({ where: { appointmentId: { in: ids }, deletedAt: null } });
+    for (const u of ups) await storage().deletePrivate(u.storageKey).catch(() => undefined);
+    abandonedUploads = (await db.patientUpload.updateMany({ where: { id: { in: ups.map((u) => u.id) } }, data: { deletedAt: now } })).count;
+    await db.questionnaireResponse.deleteMany({ where: { appointmentId: { in: ids } } });
+  }
   // Message logs: 12 months. Enquiries: 2 years. Cookie consent log: 2 years.
   const messages = await db.messageLog.deleteMany({ where: { createdAt: { lt: days(365) } } });
   const enquiries = await db.enquiry.findMany({ where: { createdAt: { lt: days(730) } }, select: { id: true } });
@@ -26,7 +41,7 @@ export async function runRetention(now = new Date()) {
   }
   const cookies = await db.cookieConsent.deleteMany({ where: { createdAt: { lt: days(730) } } });
   const jobs = await db.job.deleteMany({ where: { status: { in: ["SUCCEEDED", "CANCELLED"] }, createdAt: { lt: days(30) } } });
-  return { holds: holds.count, orphanUploads: orphans.length, messages: messages.count, enquiries: enquiries.length, cookieConsents: cookies.count, jobs: jobs.count };
+  return { holds: holds.count, abandonedBookings: ids.length, abandonedUploads, orphanUploads: orphans.length, messages: messages.count, enquiries: enquiries.length, cookieConsents: cookies.count, jobs: jobs.count };
 }
 
 /** Patients whose clinical records are past the default retention period (for review, never auto-deleted). */
