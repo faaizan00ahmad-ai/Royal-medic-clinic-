@@ -3,6 +3,9 @@ import { revalidatePath } from "next/cache";
 import { runAdmin, str } from "../../_lib/action";
 import { addClosure, addExtraSession, ClosureSchema, deleteClosure, deleteExtraSession, DoctorSchema, saveDoctor, saveWeeklyHours } from "@/server/domain/admin-catalogue";
 import { DomainError } from "@/server/domain/errors";
+import { cancelBookingsInClosure } from "@/server/domain/booking/staff";
+import { after } from "next/server";
+import { kickJobs } from "@/server/domain/jobs";
 import { hhmmToMinutes } from "@/lib/time";
 
 /** "18:00-22:00, 09:00-12:30" -> ranges; blank = closed. */
@@ -61,7 +64,7 @@ export async function addClosureAction(_p: unknown, f: FormData) {
     );
     revalidatePath("/admin/closed-days");
     return r.clashes.length
-      ? `Closed. ${r.clashes.length} existing booking(s) fall on these dates: ${r.clashes.map((c) => c.reference).join(", ")}. Open each to cancel and notify, or keep them.`
+      ? `Closed. ${r.clashes.length} existing booking(s) fall inside this closure (${r.clashes.map((c) => c.reference).join(", ")}). Use “Cancel all and notify” below, or keep them.`
       : "Closed. Those days have gone from the booking page.";
   });
 }
@@ -96,5 +99,14 @@ export async function saveDoctorAction(_p: unknown, f: FormData) {
     );
     revalidatePath("/admin/doctors");
     return null;
+  });
+}
+
+export async function bulkCancelAction(_p: unknown, f: FormData) {
+  return runAdmin("appointments.manage", async ({ actor }) => {
+    const r = await cancelBookingsInClosure(actor, str(f, "closureId"), str(f, "reason"));
+    after(kickJobs);
+    revalidatePath("/admin", "layout");
+    return r.failed.length ? `Cancelled ${r.cancelled}. Could not cancel: ${r.failed.join(", ")}.` : `Cancelled ${r.cancelled} booking(s). Patients are being emailed and online payments refunded.`;
   });
 }

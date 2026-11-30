@@ -42,6 +42,12 @@ export async function inviteStaff(actor: Actor, input: z.infer<typeof InviteSche
   guardOwnerRows(actor, input.role);
   const raw = await db.$transaction(async (tx) => {
     if (await tx.user.findUnique({ where: { email: input.email } })) throw new DomainError("CONFLICT", "A staff member with that email already exists.");
+    // BUG-4.1: a doctor profile can belong to one staff account only.
+    if (input.role === "DOCTOR") {
+      if (!input.doctorId) throw new DomainError("VALIDATION", "Choose the doctor profile for this Doctor account.");
+      const linked = await tx.user.findUnique({ where: { doctorId: input.doctorId }, include: { doctor: true } });
+      if (linked) throw new DomainError("CONFLICT", `${linked.doctor?.name ?? "That doctor"} is already linked to the staff account ${linked.name}. Choose another doctor profile, or add a new doctor first.`);
+    }
     const u = await tx.user.create({ data: { name: input.name, email: input.email, role: input.role, doctorId: input.role === "DOCTOR" ? (input.doctorId ?? null) : null } });
     await audit(tx, actor, "staff.invite", { entityType: "User", entityId: u.id, summary: `Invited ${input.name} as ${input.role.toLowerCase()}` });
     return issueToken(tx, u.id, "INVITE", 72);

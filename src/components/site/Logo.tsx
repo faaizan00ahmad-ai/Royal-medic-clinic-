@@ -25,14 +25,16 @@ export function ShieldSvg({ id = "cp" }: { id?: string }) {
 }
 
 export function Logo({ href = "/", tag, clipId }: { href?: string; tag?: string; clipId?: string }) {
+  // The accessible name comes from the visible words ("ROYAL MEDICS"), plus "home" for screen readers,
+  // so voice-control users can say what they see (WCAG 2.5.3 Label in Name).
   return (
-    <Link className="lockup" href={href} aria-label={tag ? `Royal Medics ${tag}, home` : "Royal Medics, home"}>
+    <Link className="lockup" href={href}>
       <ShieldSvg id={clipId} />
-      <span className="lt" aria-hidden="true">
-        <span className="r1">ROYAL</span>
-        <span className="r2">MEDICS</span>
+      <span className="lt">
+        <span className="r1">ROYAL</span> <span className="r2">MEDICS</span>
       </span>
-      {tag ? <em aria-hidden="true">{tag}</em> : null}
+      {tag ? <em>{tag}</em> : null}
+      <span className="sr-only">, home</span>
     </Link>
   );
 }

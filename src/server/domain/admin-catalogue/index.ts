@@ -11,7 +11,7 @@ import { setSetting } from "@/server/infra/settings";
 import { CONTENT_SCHEMAS, type ContentKey } from "@/lib/content";
 import { SETTINGS, type SettingKey, type SettingValue } from "@/lib/schemas/settings";
 import { normaliseEircode, slugify } from "@/lib/format";
-import { dateStrToDb, isDateStr, todayLocal } from "@/lib/time";
+import { addDays, dateStrToDb, dbDateToStr, isDateStr, localToUtc, todayLocal } from "@/lib/time";
 import { DomainError } from "../errors";
 import { audit, type Actor } from "../audit";
 import { assertCan } from "../staff/permissions";
@@ -248,13 +248,50 @@ export async function addClosure(actor: Actor, input: z.infer<typeof ClosureSche
     return row;
   });
   invalidate([TAGS.closures]);
-  const from = new Date(`${input.startDate}T00:00:00Z`);
-  const to = new Date(new Date(`${input.endDate}T00:00:00Z`).getTime() + 2 * 86_400_000);
-  const clashes = await db.appointment.findMany({
-    where: { status: { in: ["CONFIRMED", "PENDING_PAYMENT"] }, startsAt: { gte: from, lt: to }, ...(input.doctorId ? { doctorId: input.doctorId } : {}) },
-    select: { id: true, reference: true, startsAt: true },
+  return { id: t.id, clashes: await closureClashes(t.id) };
+}
+
+/**
+ * Active bookings that fall inside a closure (BUG-4.3): exact local window in the clinic
+ * timezone (whole days or the given times), any overlap, including checked-in and live holds.
+ */
+export async function closureClashes(closureId: string) {
+  const t = await db.timeOff.findUnique({ where: { id: closureId } });
+  if (!t) return [];
+  const startDate = dbDateToStr(t.startDate);
+  const endDate = dbDateToStr(t.endDate);
+  const partial = t.startMin !== null && t.endMin !== null;
+  const rows = await db.appointment.findMany({
+    where: {
+      ...(t.doctorId ? { doctorId: t.doctorId } : {}),
+      startsAt: { lt: localToUtc(addDays(endDate, 1), 0) ?? new Date(`${endDate}T23:59:59Z`) },
+      blockedUntil: { gt: localToUtc(startDate, 0) ?? new Date(`${startDate}T00:00:00Z`) },
+      OR: [{ status: { in: ["CONFIRMED", "PENDING_PAYMENT", "CHECKED_IN"] } }, { status: "HELD", holdExpiresAt: { gt: new Date() } }],
+    },
+    select: { id: true, reference: true, startsAt: true, blockedUntil: true, status: true },
+    orderBy: { startsAt: "asc" },
   });
-  return { id: t.id, clashes };
+  if (!partial) return rows;
+  // Partial-day closure: keep only bookings overlapping the closed times on each closed day.
+  return rows.filter((r) => {
+    for (let d = startDate; d <= endDate; d = addDays(d, 1)) {
+      const s0 = localToUtc(d, t.startMin!);
+      const e0 = localToUtc(d, t.endMin!) ?? localToUtc(addDays(d, 1), 0);
+      if (s0 && e0 && r.startsAt < e0 && r.blockedUntil > s0) return true;
+    }
+    return false;
+  });
+}
+
+/** "Doctor ill" (BUG-4.4): list affected bookings per upcoming closure. */
+export async function upcomingClosureClashes(actor: Actor) {
+  const closures = await listClosures(actor);
+  const out: { closureId: string; label: string; appointments: { id: string; reference: string; startsAt: Date; status: string }[] }[] = [];
+  for (const c of closures) {
+    const list = (await closureClashes(c.id)).filter((x) => x.status !== "HELD");
+    if (list.length) out.push({ closureId: c.id, label: `${c.doctor?.name ?? "Whole clinic"} · ${dbDateToStr(c.startDate)}${dbDateToStr(c.endDate) !== dbDateToStr(c.startDate) ? ` to ${dbDateToStr(c.endDate)}` : ""}`, appointments: list });
+  }
+  return out;
 }
 
 export async function deleteClosure(actor: Actor, id: string) {

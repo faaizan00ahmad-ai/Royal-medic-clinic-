@@ -21,9 +21,11 @@ export default async function Export() {
           <div className="card" key={k}>
             <h2 style={{ fontSize: "1.05rem" }}>{t}</h2>
             <p className="small mut">{d}</p>
-            <a className="btn ghost sm" href={`/api/admin/export/${k}`}>
-              Download CSV
-            </a>
+            <form method="post" action={`/api/admin/export/${k}`}>
+              <button className="btn ghost sm" type="submit">
+                Download CSV
+              </button>
+            </form>
           </div>
         ))}
       </div>

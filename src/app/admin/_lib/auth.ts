@@ -3,8 +3,13 @@ import { cookies } from "next/headers";
 import { forbidden, redirect } from "next/navigation";
 import { loadSession, SESSION_COOKIE, type SessionInfo } from "@/server/domain/staff/auth";
 import { can, type Permission } from "@/server/domain/staff/permissions";
-import type { Actor } from "@/server/domain/audit";
+import { auditDenied, type Actor } from "@/server/domain/audit";
 import { clientIpHash } from "@/server/domain/security";
+
+/** V-2 / ADM-02 AC2: every denied staff attempt is audit-logged. */
+export async function auditForbidden(session: SessionInfo, permission: string) {
+  await auditDenied({ type: "USER", user: session.user, ipHash: await clientIpHash() }, permission);
+}
 
 export interface StaffContext {
   session: SessionInfo;
@@ -19,7 +24,10 @@ export async function requireStaff(permission?: Permission): Promise<StaffContex
   if (!session) redirect("/admin/login");
   if (session.needs2fa) redirect("/admin/login/2fa");
   if (session.needsEnrol) redirect("/admin/setup-2fa");
-  if (permission && !can(session.user, permission)) forbidden();
+  if (permission && !can(session.user, permission)) {
+    await auditForbidden(session, permission);
+    forbidden();
+  }
   return { session, user: session.user, actor: { type: "USER", user: session.user, ipHash: await clientIpHash() } };
 }
 
@@ -27,7 +35,10 @@ export async function requireStaff(permission?: Permission): Promise<StaffContex
 export async function staffOrNull(permission?: Permission): Promise<StaffContext | null> {
   const session = await loadSession((await cookies()).get(SESSION_COOKIE)?.value);
   if (!session || session.needs2fa || session.needsEnrol) return null;
-  if (permission && !can(session.user, permission)) return null;
+  if (permission && !can(session.user, permission)) {
+    await auditForbidden(session, permission);
+    return null;
+  }
   return { session, user: session.user, actor: { type: "USER", user: session.user, ipHash: await clientIpHash() } };
 }
 

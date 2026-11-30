@@ -68,9 +68,11 @@ export default async function Privacy({ searchParams }: { searchParams: Promise<
                   {dbDateToStr(p.dateOfBirth)} · {p.email}
                 </small>
                 <div className="actions" style={{ marginTop: 8 }}>
-                  <a className="btn ghost sm" href={`/api/admin/export/subject-access?patient=${p.id}`}>
-                    Download all data (zip)
-                  </a>
+                  <form method="post" action={`/api/admin/export/subject-access?patient=${p.id}`}>
+                    <button className="btn ghost sm" type="submit">
+                      Download all data (zip)
+                    </button>
+                  </form>
                 </div>
                 <ActionForm action={anonAction} style={{ marginTop: 8 }}>
                   <input type="hidden" name="id" value={p.id} />

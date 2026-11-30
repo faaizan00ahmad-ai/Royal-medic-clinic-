@@ -1,6 +1,7 @@
 import { staffOrNull } from "@/app/admin/_lib/auth";
 import { exportCsv, subjectAccessZip, type ExportKind } from "@/server/domain/privacy/admin";
 import { isDomainError } from "@/server/domain/errors";
+import { sameOrigin } from "@/server/domain/security";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -8,7 +9,9 @@ export const dynamic = "force-dynamic";
 const KINDS: ExportKind[] = ["appointments", "patients", "enquiries", "payments", "audit"];
 
 /** CSV exports (formula-injection guarded) and subject-access zip downloads. Every export is audited. */
-export async function GET(req: Request, ctx: { params: Promise<{ kind: string }> }) {
+/** POST + same-origin only (V-4): exports are audited actions. */
+export async function POST(req: Request, ctx: { params: Promise<{ kind: string }> }) {
+  if (!sameOrigin(req)) return new Response("Forbidden", { status: 403 });
   const { kind } = await ctx.params;
   const url = new URL(req.url);
   if (kind === "subject-access") {

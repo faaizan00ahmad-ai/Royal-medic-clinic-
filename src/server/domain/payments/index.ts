@@ -149,10 +149,12 @@ export async function confirmBySession(sessionId: string) {
 }
 
 /** Mock checkout page: confirm (test mode only). */
-export async function confirmMockPayment(paymentId: string) {
+export async function confirmMockPayment(paymentId: string, holdToken: string | undefined) {
   if (!paymentsAreMocked()) throw new DomainError("FORBIDDEN");
-  const p = await db.payment.findUnique({ where: { id: paymentId } });
+  const p = await db.payment.findUnique({ where: { id: paymentId }, include: { appointment: { select: { holdTokenHash: true } } } });
   if (!p || p.provider !== "MOCK") throw new DomainError("NOT_FOUND");
+  // V-3: like the real flow, only the browser that made the booking can complete its payment.
+  if (!holdToken || p.appointment.holdTokenHash !== sha256Hex(holdToken)) throw new DomainError("FORBIDDEN");
   return confirmPaid(paymentId, { method: "mock" });
 }
 
@@ -365,9 +367,10 @@ export async function manageLinkFor(appointmentId: string): Promise<string> {
 }
 
 /** Mock checkout page data (test mode only). */
-export async function mockCheckoutView(paymentId: string) {
+export async function mockCheckoutView(paymentId: string, holdToken: string | undefined) {
   if (!paymentsAreMocked()) return null;
   const p = await db.payment.findUnique({ where: { id: paymentId }, include: { appointment: true } });
   if (!p || p.provider !== "MOCK") return null;
+  if (p.status === "PENDING" && (!holdToken || p.appointment.holdTokenHash !== sha256Hex(holdToken))) return null;
   return { id: p.id, amountCents: p.amountCents, status: p.status, reference: p.appointment.reference, startsAt: p.appointment.startsAt };
 }

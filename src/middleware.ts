@@ -61,6 +61,15 @@ export function middleware(req: NextRequest) {
     return NextResponse.redirect(url);
   }
 
+  // V-5: API responses get a locked-down CSP and no referrer (HSTS, nosniff, frame and
+  // permissions headers come from next.config.ts for every path, including /api).
+  if (pathname.startsWith("/api/")) {
+    const res = NextResponse.next();
+    res.headers.set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'; base-uri 'none'");
+    res.headers.set("Referrer-Policy", "no-referrer");
+    return res;
+  }
+
   if (!sensitive) {
     const res = NextResponse.next();
     res.headers.set("Content-Security-Policy", PUBLIC_CSP);
@@ -81,5 +90,5 @@ export function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: [{ source: "/((?!_next/static|_next/image|images/|art/|brand/|icon.svg|favicon.ico|api/).*)" }],
+  matcher: [{ source: "/((?!_next/static|_next/image|images/|art/|brand/|icon.svg|favicon.ico).*)" }],
 };

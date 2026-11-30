@@ -12,9 +12,11 @@ export default async function Audit({ searchParams }: { searchParams: Promise<{ 
   return (
     <>
       <AdminHead title="Audit log" intro="Every change, sign-in, export and view of health information. Entries cannot be edited or deleted.">
-        <a className="btn ghost" href={`/api/admin/export/audit${sp.q ? `?q=${encodeURIComponent(sp.q)}` : ""}`}>
-          Download CSV
-        </a>
+        <form method="post" action={`/api/admin/export/audit${sp.q ? `?q=${encodeURIComponent(sp.q)}` : ""}`}>
+          <button className="btn ghost" type="submit">
+            Download CSV
+          </button>
+        </form>
       </AdminHead>
       <form method="get" className="row" style={{ marginBottom: 12 }}>
         <label className="search" style={{ maxWidth: 380 }}>

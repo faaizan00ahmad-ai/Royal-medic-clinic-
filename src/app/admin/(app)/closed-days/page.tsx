@@ -1,19 +1,38 @@
 import { requireStaff } from "../../_lib/auth";
 import { AdminHead } from "../../_lib/ui";
 import { ActionForm, Submit } from "../../_lib/ActionForm";
-import { listClosures, listDoctorsForAdmin } from "@/server/domain/admin-catalogue";
+import { listClosures, listDoctorsForAdmin, upcomingClosureClashes } from "@/server/domain/admin-catalogue";
+import { fmtWhen } from "@/lib/time";
 import { dbDateToStr, fmtDateStr, minutesToHHMM, todayLocal } from "@/lib/time";
-import { addClosureAction, deleteClosureAction } from "../hours/actions";
+import { addClosureAction, bulkCancelAction, deleteClosureAction } from "../hours/actions";
 
 export const metadata = { title: "Closed days" };
 
 export default async function ClosedDays() {
   const { actor, user } = await requireStaff("hours.manage");
-  const [closures, doctors] = await Promise.all([listClosures(actor), listDoctorsForAdmin(actor)]);
+  const [closures, doctors, affected] = await Promise.all([listClosures(actor), listDoctorsForAdmin(actor), upcomingClosureClashes(actor)]);
   const mine = doctors.filter((d) => user.role !== "DOCTOR" || d.id === user.doctorId);
   return (
     <>
       <AdminHead title="Closed days and time off" intro="Add bank holidays, training days or doctor leave. Those times disappear from the booking page straight away." />
+      {affected.map((g) => (
+        <div className="alert" key={g.closureId} role="status">
+          <b>
+            {g.appointments.length} booking(s) fall inside a closure ({g.label}):
+          </b>{" "}
+          {g.appointments.map((a) => `${a.reference} ${fmtWhen(a.startsAt)}`).join("; ")}
+          <ActionForm action={bulkCancelAction} confirm={`Cancel all ${g.appointments.length} booking(s), email the patients and refund online payments?`} style={{ marginTop: 8 }}>
+            <input type="hidden" name="closureId" value={g.closureId} />
+            <div className="row2">
+              <label className="field">
+                Message reason (no health details)
+                <input name="reason" defaultValue="The doctor is unavailable" />
+              </label>
+              <Submit className="btn sm">Cancel all and notify</Submit>
+            </div>
+          </ActionForm>
+        </div>
+      ))}
       <div className="dash2">
         <div className="col">
           <div className="card">

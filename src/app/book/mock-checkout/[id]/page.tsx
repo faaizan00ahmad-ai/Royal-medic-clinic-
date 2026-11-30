@@ -12,12 +12,12 @@ export const metadata = { title: "Test payment", robots: { index: false } };
 /** Dev/E2E stand-in for Stripe Checkout when no Stripe keys are configured. */
 export default async function MockCheckout({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const view = await mockCheckoutView(id);
+  const view = await mockCheckoutView(id, (await cookies()).get("rm_hold")?.value);
   if (!view) notFound();
 
   async function pay() {
     "use server";
-    const r = await confirmMockPayment(id);
+    const r = await confirmMockPayment(id, (await cookies()).get("rm_hold")?.value);
     after(kickJobs);
     (await cookies()).delete("rm_hold");
     // Relative redirect: /book pages send no Referer, and absolute redirects from actions need one.

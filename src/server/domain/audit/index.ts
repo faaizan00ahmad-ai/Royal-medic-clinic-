@@ -67,3 +67,12 @@ export async function listAudit(q: AuditQuery) {
     summary: r.summary,
   }));
 }
+
+/** Record a denied staff attempt (ADM-02 AC2). Never throws. */
+export async function auditDenied(actor: Actor, permission: string): Promise<void> {
+  try {
+    await audit(db, actor, "auth.forbidden", { summary: `Access denied (${permission})${actor.type === "USER" ? ` for ${actor.user.role.toLowerCase()}` : ""}` });
+  } catch {
+    /* the 403 must not depend on the audit write */
+  }
+}

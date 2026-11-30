@@ -1,5 +1,5 @@
 /* Design system ported verbatim from the approved prototype (docs/prototype.html). */
-:root{--brand:#17335b;--brand-d:#0f2447;--brand-l:#e8edf5;--ink:#0f1a2b;--mut:#6b7686;--line:#e6e8ec;--shell:#f4f4f5;--page:#e6e8ec;--ok:#1f7a45;--bad:#b42318;--ring:0 0 0 3px rgba(23,51,91,.28);--sh:0 2px 14px rgba(30,45,80,.06)}
+:root{--brand:#17335b;--brand-d:#0f2447;--brand-l:#e8edf5;--ink:#0f1a2b;--mut:#5a6473;--line:#e6e8ec;--shell:#f4f4f5;--page:#e6e8ec;--ok:#1f7a45;--bad:#b42318;--ring:0 0 0 3px rgba(23,51,91,.28);--sh:0 2px 14px rgba(30,45,80,.06)}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;background:var(--page)}
 body{margin:0;background:var(--page);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI Variable Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;padding-bottom:92px}
@@ -66,7 +66,7 @@ a.small,p.small a{display:inline-flex;align-items:center;min-height:44px}
 .appt b{font-size:.92rem;line-height:1.2}.appt small{color:var(--mut)}
 .appt .foot{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;font-size:.76rem;color:var(--mut);margin-top:6px}
 .st{border-radius:8px;padding:3px 12px;font-size:.72rem;font-weight:700;color:#fff;display:inline-block}
-.st.new{background:#9b1c2b}.st.conf{background:#2b4f86}.st.in{background:var(--ok)}.st.done{background:#8b93a0}.st.x{background:#c0392b}
+.st.new{background:#9b1c2b}.st.conf{background:#2b4f86}.st.in{background:var(--ok)}.st.done{background:#5f6877}.st.x{background:#c0392b}
 .mini{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .stat b{display:block;font-size:2rem;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1.1}.stat{color:var(--mut);font-size:.88rem}.stat .card{padding:16px}
 .chart{width:100%;height:auto;display:block}
@@ -140,7 +140,7 @@ h1{font-weight:600;letter-spacing:-.01em}
 .tile:nth-child(3) .gl{background:#eceef2;color:#5a6372}
 .avatar{background:linear-gradient(145deg,#8ea3c4,#2b4f86)}
 .avatar.big{width:96px;height:96px;font-size:1.9rem;font-family:var(--serif);flex:0 0 auto}
-.avatar.muted{background:#dfe2e8;color:#7a8394}
+.avatar.muted{background:#dfe2e8;color:#4f5866}
 .card.doc{display:flex;gap:22px;align-items:flex-start}
 .card.dim{display:flex;gap:16px;align-items:center;background:#fafafb;box-shadow:none;border:1px dashed #cfd4dc}
 .card.dim .avatar.big{width:64px;height:64px;font-size:1.4rem}

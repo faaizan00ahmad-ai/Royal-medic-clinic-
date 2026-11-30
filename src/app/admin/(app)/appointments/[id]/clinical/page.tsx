@@ -28,12 +28,16 @@ export default async function ClinicalView({ params }: { params: Promise<{ id: s
         <Link className="btn ghost" href={`/admin/appointments/${id}`}>
           ← Appointment
         </Link>
-        <a className="btn" href={`/api/admin/clinical-export/${id}?format=pdf`}>
-          Download for Socrates (PDF)
-        </a>
-        <a className="btn ghost" href={`/api/admin/clinical-export/${id}?format=json`}>
-          JSON
-        </a>
+        <form method="post" action={`/api/admin/clinical-export/${id}?format=pdf`}>
+          <button className="btn" type="submit">
+            Download for Socrates (PDF)
+          </button>
+        </form>
+        <form method="post" action={`/api/admin/clinical-export/${id}?format=json`}>
+          <button className="btn ghost" type="submit">
+            JSON
+          </button>
+        </form>
         <FiledButton id={id} />
       </AdminHead>
       <p className="note">Confidential. Patient-reported information to help you prepare; it is not a triage result. This view is recorded in the audit log.</p>

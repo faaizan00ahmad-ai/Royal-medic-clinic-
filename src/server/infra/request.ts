@@ -2,10 +2,23 @@ import "server-only";
 import { headers } from "next/headers";
 import { sha256Hex } from "./crypto";
 
-/** Client IP from the platform proxy headers (Vercel sets x-forwarded-for). */
+/**
+ * Client IP for rate limits and audit hashes (V-1). Only headers set by a trusted proxy are used:
+ *  - on Vercel: x-vercel-forwarded-for (set by the platform; client values are overwritten);
+ *  - behind another proxy that overwrites X-Real-IP: set TRUST_PROXY_HEADERS=true;
+ *  - local development: X-Forwarded-For/X-Real-IP if present (spoofable, dev only).
+ * Otherwise a single shared bucket is used, so spoofed headers can't reset limits.
+ */
+export function pickClientIp(get: (name: string) => string | null, env: { VERCEL?: string; TRUST_PROXY_HEADERS?: string; NODE_ENV?: string } = process.env): string {
+  const first = (v: string | null) => v?.split(",")[0]?.trim() || null;
+  if (env.VERCEL) return first(get("x-vercel-forwarded-for")) ?? first(get("x-forwarded-for")) ?? "unknown";
+  if (env.TRUST_PROXY_HEADERS === "true" || env.NODE_ENV !== "production") return first(get("x-real-ip")) ?? first(get("x-forwarded-for")) ?? "local";
+  return "untrusted-proxy";
+}
+
 export async function clientIp(): Promise<string> {
   const h = await headers();
-  return h.get("x-real-ip") ?? h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "0.0.0.0";
+  return pickClientIp((n) => h.get(n));
 }
 
 export function ipHash(ip: string): string {

@@ -74,7 +74,18 @@ export async function setAppointmentStatus(actor: Actor, id: string, status: "CH
       CONFIRMED: ["CHECKED_IN", "NO_SHOW"], // undo
     };
     if (!allowed[status]?.includes(a.status)) throw new DomainError("CONFLICT", "That change is not possible now.");
+    // BUG-4.2: a no-show can only be recorded once the appointment time has started.
+    if (status === "NO_SHOW" && a.startsAt > new Date()) throw new DomainError("CONFLICT", "You can only mark a no-show after the appointment time.");
     const active = status === "CHECKED_IN" || status === "CONFIRMED";
+    // Undoing a no-show re-activates the slot: lock the doctor and make sure nobody has taken it since.
+    if (a.status === "NO_SHOW" && active) {
+      await withDoctorLock(tx, a.doctorId);
+      try {
+        await assertNoOverlap(tx, a.doctorId, a.startsAt, a.blockedUntil, a.id);
+      } catch {
+        throw new DomainError("SLOT_TAKEN", "That time has been booked by someone else since, so the no-show can't be undone.");
+      }
+    }
     await tx.appointment.update({
       where: { id },
       data: {
@@ -257,4 +268,27 @@ export async function diaryVersion(actor: Actor) {
     db.appointment.findFirst({ where: { ...where, source: "ONLINE" }, orderBy: { createdAt: "desc" }, select: { createdAt: true, startsAt: true, serviceName: true } }),
   ]);
   return { v: `${agg._max.updatedAt?.toISOString() ?? "0"}:${agg._count}`, latest };
+}
+
+/**
+ * "Doctor ill" bulk action (BUG-4.4): cancel every confirmed / awaiting-payment booking inside a
+ * closure, refund online payments in full and email each patient. One transaction and one audit
+ * row per appointment, so a failure on one booking doesn't block the others.
+ */
+export async function cancelBookingsInClosure(actor: Actor, closureId: string, reason: string): Promise<{ cancelled: number; failed: string[] }> {
+  assertCan(actor, "appointments.manage");
+  assertCan(actor, "hours.manage");
+  const { closureClashes } = await import("../admin-catalogue");
+  const list = (await closureClashes(closureId)).filter((a) => a.status === "CONFIRMED" || a.status === "PENDING_PAYMENT");
+  let cancelled = 0;
+  const failed: string[] = [];
+  for (const a of list) {
+    try {
+      await db.$transaction((tx) => cancelAppointmentTx(tx, actor, a.id, { by: "STAFF", reason: reason || "The clinic had to cancel (doctor unavailable)", refundCents: "full", notify: true }));
+      cancelled++;
+    } catch {
+      failed.push(a.reference);
+    }
+  }
+  return { cancelled, failed };
 }

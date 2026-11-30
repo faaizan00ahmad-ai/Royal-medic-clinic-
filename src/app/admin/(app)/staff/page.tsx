@@ -139,11 +139,15 @@ export default async function Staff() {
               Doctor profile (for the Doctor role)
               <select name="doctorId" defaultValue="">
                 <option value="">None</option>
-                {doctors.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.name}
-                  </option>
-                ))}
+                {doctors.map((d) => {
+                  const owner = staff.find((x) => x.doctorId === d.id);
+                  return (
+                    <option key={d.id} value={d.id} disabled={!!owner}>
+                      {d.name}
+                      {owner ? ` (linked to ${owner.name})` : ""}
+                    </option>
+                  );
+                })}
               </select>
             </label>
             <Submit>Send invitation</Submit>
