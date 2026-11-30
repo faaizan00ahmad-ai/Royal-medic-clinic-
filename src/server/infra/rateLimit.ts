@@ -35,6 +35,7 @@ export const LIMITS = {
 
 export async function limit(kind: keyof typeof LIMITS, id: string): Promise<boolean> {
   const [max, win] = LIMITS[kind];
-  if (process.env.E2E === "true") return true;
+  // E2E test runs only; refused at boot in production (env.ts) and ignored there anyway.
+  if (process.env.E2E === "true" && process.env.NODE_ENV !== "production") return true;
   return (await hit(rlKey(kind, id), max, win)).ok;
 }

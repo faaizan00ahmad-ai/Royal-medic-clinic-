@@ -20,7 +20,11 @@ type Level = "info" | "warn" | "error";
 function write(level: Level, event: string, data?: Record<string, unknown>) {
   if (process.env.NODE_ENV === "test" && level === "info") return;
   const line = JSON.stringify({ t: new Date().toISOString(), level, event, ...(data ? (redact(data) as object) : {}) });
-  if (level === "error") console.error(line);
+  if (level === "error") {
+    console.error(line);
+    // Sentry receives the already-redacted payload only.
+    if (process.env.SENTRY_DSN) void import("./sentry").then((m) => m.reportToSentry(event, "error", (redact(data ?? {}) as Record<string, unknown>) ?? {}));
+  }
   else console.warn(line);
 }
 

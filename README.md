@@ -37,7 +37,7 @@ Reset local data: stop `npm run db`, then `npm run db:wipe`, `npm run db`, `npm 
 
 Open http://localhost:3000/admin/login. The seeded owner signs in with the email **or** username and the password set in `SEED_OWNER_EMAIL` / `SEED_OWNER_USERNAME` / `SEED_OWNER_PASSWORD` in `.env.local`. Re-running `npm run db:seed` re-applies those values to the existing owner.
 
-For quick local testing `.env.local` may set `DEV_SKIP_2FA=true` and `DEV_ALLOW_WEAK_PASSWORDS=true`. They are ignored outside development, a red "DEV MODE" banner shows in the admin while they are active, and the app refuses to start on Vercel production if either is set. Without `DEV_SKIP_2FA`, staff set up an authenticator app (TOTP) at first sign-in and receive 10 one-time recovery codes.
+For quick local testing `.env.local` may set `DEV_SKIP_2FA=true` and `DEV_ALLOW_WEAK_PASSWORDS=true`. They are ignored outside development, a red "DEV MODE" banner shows in the admin while they are active, and the app refuses to start in production if either is set. Without `DEV_SKIP_2FA`, staff set up an authenticator app (TOTP) at first sign-in and receive 10 one-time recovery codes.
 
 ### Running without third-party keys
 
@@ -63,7 +63,9 @@ See `.env.example` (placeholders only). Key groups:
 - **Supabase Storage** (server-side only, nothing in the browser talks to Supabase): `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `SUPABASE_PUBLIC_BUCKET`, `SUPABASE_PRIVATE_BUCKET`.
 - **Google**: `NEXT_PUBLIC_GA4_ID`, `GOOGLE_MAPS_EMBED_KEY` (browser key, referrer-restricted), `GOOGLE_PLACES_API_KEY` (server key), `GOOGLE_PLACE_ID`.
 
-`src/server/infra/env.ts` validates all of this at start-up and refuses an incomplete or unsafe production configuration.
+`src/server/infra/env.ts` validates all of this at boot (`src/instrumentation.ts`) whenever `NODE_ENV=production` on a real host (any host except an `APP_URL` on localhost, which is how local e2e runs use `next start`) or `VERCEL_ENV=production`, and refuses an incomplete or unsafe configuration: missing keys, weak or `dev` secrets, `DEV_*` flags or `E2E`.
+
+Health check for uptime monitoring: `GET /api/health` (database ping, no secrets). Optional error reporting: set `SENTRY_DSN` (EU region); only redacted error names/messages and routes are sent.
 
 ### Sending email with Gmail (SMTP)
 

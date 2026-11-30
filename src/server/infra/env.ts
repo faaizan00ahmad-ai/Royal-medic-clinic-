@@ -46,6 +46,21 @@ const Schema = z.object({
 export type Env = z.infer<typeof Schema>;
 let cached: Env | undefined;
 
+/**
+ * A real production deployment: VERCEL_ENV=production, or NODE_ENV=production on any host
+ * unless APP_URL points at localhost (a local `next start` used for e2e tests).
+ */
+export function isProductionDeployment(): boolean {
+  if (process.env.VERCEL_ENV === "production") return true;
+  if (process.env.NODE_ENV !== "production") return false;
+  try {
+    const host = new URL(process.env.APP_URL ?? "").hostname;
+    return !["localhost", "127.0.0.1", "::1", "[::1]"].includes(host);
+  } catch {
+    return true;
+  }
+}
+
 /** Tests only: forget the parsed environment so changes to process.env apply. */
 export function resetEnvCache() {
   cached = undefined;
@@ -64,7 +79,7 @@ export function env(): Env {
   const e = parsed.data;
   const smtpSet = [e.SMTP_HOST, e.SMTP_USER, e.SMTP_PASS].filter(Boolean).length;
   if (smtpSet > 0 && smtpSet < 3) throw new Error("SMTP settings are all-or-nothing: set SMTP_HOST, SMTP_USER and SMTP_PASS (and SMTP_PORT/SMTP_SECURE), or none of them.");
-  if (e.VERCEL_ENV === "production") {
+  if (isProductionDeployment()) {
     const missing = (
       ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "SUPABASE_URL", "SUPABASE_SECRET_KEY"] as const
     ).filter((k) => !e[k]);
@@ -77,7 +92,7 @@ export function env(): Env {
     if (/REPLACE/.test(e.DATA_ENCRYPTION_KEYS) || keyIds.some((id) => id.startsWith("dev")))
       throw new Error("DATA_ENCRYPTION_KEYS is a development or placeholder key; generate production keys (ids must not start with 'dev')");
     if (!e.APP_URL.startsWith("https://")) throw new Error("APP_URL must be https in production");
-    for (const k of ["DEV_SKIP_2FA", "DEV_ALLOW_WEAK_PASSWORDS"] as const)
+    for (const k of ["DEV_SKIP_2FA", "DEV_ALLOW_WEAK_PASSWORDS", "E2E"] as const)
       if (process.env[k]) throw new Error(`${k} is a development-only flag and must not be set in production`);
     if (process.env.SEED_OWNER_PASSWORD && process.env.SEED_OWNER_PASSWORD.length < 12) throw new Error("SEED_OWNER_PASSWORD must be at least 12 characters in production");
     if (e.DEV_SHOW_UNAPPROVED_QUESTIONNAIRES === "true") throw new Error("DEV_SHOW_UNAPPROVED_QUESTIONNAIRES is not allowed in production");
@@ -86,6 +101,6 @@ export function env(): Env {
   return e;
 }
 
-export const isProd = () => env().VERCEL_ENV === "production";
+export const isProd = () => isProductionDeployment();
 export const flag = (v: string | undefined) => v === "true" || v === "1";
 export const paymentsMocked = () => !env().STRIPE_SECRET_KEY;

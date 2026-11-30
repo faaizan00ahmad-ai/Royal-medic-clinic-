@@ -59,3 +59,28 @@ describe("production environment guards", () => {
     expect(() => env()).toThrow(/all-or-nothing/);
   });
 });
+
+import { isProductionDeployment } from "@/server/infra/env";
+import { scrub } from "@/server/infra/sentry";
+
+describe("production detection and test-only flags (M1, M7)", () => {
+  it("treats NODE_ENV=production on any real host as production, but not a localhost e2e build", () => {
+    Object.assign(process.env, { NODE_ENV: "production", APP_URL: "https://clinic.example.ie" });
+    delete process.env.VERCEL_ENV;
+    expect(isProductionDeployment()).toBe(true);
+    process.env.APP_URL = "http://localhost:3100";
+    expect(isProductionDeployment()).toBe(false);
+    process.env.VERCEL_ENV = "production";
+    expect(isProductionDeployment()).toBe(true);
+  });
+  it("refuses E2E=true in production", () => {
+    prod({ E2E: "true" });
+    expect(() => env()).toThrow(/E2E/);
+  });
+});
+
+describe("Sentry scrubbing (M4)", () => {
+  it("removes emails and phone numbers", () => {
+    expect(scrub("failed for aoife@example.ie on +353 86 123 4567")).toBe("failed for [email] on [number]");
+  });
+});
