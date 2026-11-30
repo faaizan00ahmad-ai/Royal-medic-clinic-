@@ -233,6 +233,7 @@ enum ActorType {
 model User {
   id                 String    @id @default(cuid())
   email              String    @unique // stored lower-case
+  username           String?   @unique // optional sign-in name, stored lower-case
   name               String
   passwordHash       String? // null until invite accepted
   role               Role
@@ -495,6 +496,7 @@ model Patient {
   relationships   PatientRelationship[]
   waitlist        WaitlistEntry[]
   receipts        Receipt[]
+  deviceTokens    DeviceToken[]
 
   @@index([emailNormalized, dateOfBirth])
   @@index([lastName, firstName])
@@ -1026,4 +1028,21 @@ model Job {
   completedAt    DateTime?
 
   @@index([status, runAt])
+}
+
+// ───────────────────── Returning patients without OTP (added 30 Nov 2026, user decision) ─────────────────────
+
+/// "Remember my details on this device": opt-in, 90-day, revocable. Cookie holds a random
+/// token; only its sha256 is stored. Lets the booking form prefill on that device only.
+model DeviceToken {
+  id         String    @id @default(cuid())
+  tokenHash  String    @unique
+  patientId  String
+  patient    Patient   @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  createdAt  DateTime  @default(now())
+  lastUsedAt DateTime?
+  expiresAt  DateTime
+  revokedAt  DateTime?
+
+  @@index([patientId])
 }

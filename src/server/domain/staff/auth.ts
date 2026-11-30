@@ -11,6 +11,7 @@ import { db } from "@/server/infra/db";
 import { decrypt, encrypt, randomToken, sha256Hex } from "@/server/infra/crypto";
 import { getSetting } from "@/server/infra/settings";
 import { limit } from "@/server/infra/rateLimit";
+import { devAllowWeakPasswords, devSkip2fa } from "@/server/infra/devflags";
 import { DomainError } from "../errors";
 import { audit, type Actor, type StaffUser } from "../audit";
 
@@ -35,17 +36,19 @@ export async function hashPassword(pw: string): Promise<string> {
 
 const COMMON = new Set(["password1234", "123456789012", "qwertyuiopas", "royalmedics1", "letmein12345", "welcome12345", "iloveyou1234", "password123!"]);
 export function passwordProblem(pw: string): string | null {
+  if (devAllowWeakPasswords()) return pw.length ? null : "Enter a password.";
   if (pw.length < 12) return "Use at least 12 characters.";
   if (pw.length > 200) return "That password is too long.";
   if (COMMON.has(pw.toLowerCase()) || /^(.)\1+$/.test(pw)) return "That password is too common. Please choose another.";
   return null;
 }
 
-/** Verify email + password. Returns a new session token (not yet 2FA-verified). */
+/** Verify email-or-username + password. Returns a new session token (not yet 2FA-verified). */
 export async function signIn(email: string, password: string, meta: { ipHash: string; userAgent: string }): Promise<{ token: string; needs2fa: boolean }> {
   const e = email.trim().toLowerCase();
   if (!(await limit("loginIp", meta.ipHash)) || !(await limit("loginAccount", e))) throw new DomainError("RATE_LIMITED");
-  const user = await db.user.findUnique({ where: { email: e } });
+  // One field accepts an email address or a username.
+  const user = e.includes("@") ? await db.user.findUnique({ where: { email: e } }) : await db.user.findUnique({ where: { username: e } });
   const ok = await bcrypt.compare(password, user?.passwordHash ?? (await DUMMY_HASH()));
   if (!user || !user.passwordHash || !user.active || !ok || (user.lockedUntil && user.lockedUntil > new Date())) {
     if (user) {
@@ -60,7 +63,7 @@ export async function signIn(email: string, password: string, meta: { ipHash: st
   }
   const security = await getSetting("security");
   const token = randomToken(32);
-  const needs2fa = !!user.totpEnabledAt;
+  const needs2fa = !!user.totpEnabledAt && !devSkip2fa();
   await db.session.create({
     data: {
       id: sha256Hex(token),
@@ -97,8 +100,8 @@ export async function loadSession(token: string | undefined): Promise<SessionInf
     sessionId: s.id,
     user: { ...toStaff(s.user), totpEnabled },
     mfaVerified: s.mfaVerified,
-    needs2fa: totpEnabled && !s.mfaVerified,
-    needsEnrol: !totpEnabled && security.require2fa,
+    needs2fa: totpEnabled && !s.mfaVerified && !devSkip2fa(),
+    needsEnrol: !totpEnabled && security.require2fa && !devSkip2fa(),
   };
 }
 

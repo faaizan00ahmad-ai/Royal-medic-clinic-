@@ -70,19 +70,20 @@ export async function extendMyHold(): Promise<ActionResult<{ expiresAt: string }
   return { ok: true, data: { expiresAt: next.toISOString() } };
 }
 
-export async function sendCode(email: string): Promise<ActionResult> {
+export async function sendCode(email: string): Promise<ActionResult<{ devCode?: string }>> {
   const parsed = OtpRequestSchema.safeParse({ email });
   if (!parsed.success) return { ok: false, error: "VALIDATION", message: "Please enter a valid email address.", fields: { email: "Please enter a valid email address." } };
   const token = (await cookies()).get(HOLD_COOKIE)?.value;
   if (!(await findHold(token))) return { ok: false, error: "HOLD_EXPIRED", message: errorCopy("HOLD_EXPIRED") };
+  let devCode: string | undefined;
   try {
-    await requestCode(parsed.data.email, await clientIpHash());
+    devCode = (await requestCode(parsed.data.email, await clientIpHash())).devCode;
   } catch (e) {
     if (isDomainError(e) && e.code === "RATE_LIMITED") return { ok: false, error: "RATE_LIMITED", message: errorCopy("RATE_LIMITED") };
     log.error("book.action_failed", { err: e });
   }
   // Same answer whether or not the email is known (no account enumeration).
-  return { ok: true, data: null };
+  return { ok: true, data: devCode ? { devCode } : {} };
 }
 
 export async function checkCode(email: string, code: string): Promise<ActionResult<{ patients: KnownPatient[] }>> {

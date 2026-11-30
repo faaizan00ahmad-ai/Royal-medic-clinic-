@@ -8,7 +8,8 @@ import type { BookingSubmit } from "@/lib/schemas/booking";
 import { ageOn, todayLocal } from "@/lib/time";
 import { DomainError } from "../errors";
 import { audit, type Actor } from "../audit";
-import { canBookFor, linkContact, normEmail, upsertPatient } from "../patients";
+import { changedFields, findMatchingPatient, issueDeviceToken, linkContact, normEmail, upsertPatient } from "../patients";
+import { audit as auditLog } from "../audit";
 import { resolveForService } from "../questionnaires/resolve";
 import { enqueueConfirmation, manageUrl } from "../notifications";
 import { startCheckout } from "../payments";
@@ -16,11 +17,11 @@ import { paymentProvider } from "../payments/provider";
 
 export interface SubmitContext {
   holdToken: string;
-  verifiedEmail: string;
   actor: Actor;
 }
 
-export type SubmitResult = { kind: "confirmed"; manageUrl: string } | { kind: "checkout"; url: string };
+/** deviceToken is set only when the patient opted in to "remember my details on this device". */
+export type SubmitResult = ({ kind: "confirmed"; manageUrl: string } | { kind: "checkout"; url: string }) & { deviceToken?: string };
 
 export async function submitBooking(input: BookingSubmit, ctx: SubmitContext): Promise<SubmitResult> {
   const now = new Date();
@@ -30,10 +31,8 @@ export async function submitBooking(input: BookingSubmit, ctx: SubmitContext): P
   });
   if (!hold || !hold.holdExpiresAt || hold.holdExpiresAt <= now) throw new DomainError("HOLD_EXPIRED");
 
-  const email = normEmail(ctx.verifiedEmail);
-  if (input.patientMode === "existing") {
-    if (!input.existingPatientId || !(await canBookFor(email, input.existingPatientId))) throw new DomainError("EMAIL_NOT_VERIFIED");
-  }
+  // The booking contact receives the emails: the patient, or for someone else the guardian email if given.
+  const email = normEmail(input.relationship !== "SELF" && input.patient.guardianEmail ? input.patient.guardianEmail : input.patient.email);
 
   // Server-authoritative questionnaire validation against the resolved published versions.
   const ctxValues = { sexAtBirth: input.patient.sexAtBirth, ageYears: ageOn(input.patient.dateOfBirth, todayLocal(now)) };
@@ -59,13 +58,20 @@ export async function submitBooking(input: BookingSubmit, ctx: SubmitContext): P
   if (hold.service.paymentMode === "CLINIC_ONLY") choice = "CLINIC";
   if (hold.service.paymentMode === "ONLINE_ONLY" && !medicalCard && price > 0) choice = "ONLINE";
 
+  let deviceToken: string | undefined;
   const appointmentId = await db.$transaction(async (tx) => {
     // Re-check the hold inside the transaction (it may have expired or been reused meanwhile).
     const fresh = await tx.appointment.findUnique({ where: { id: hold.id } });
     if (!fresh || fresh.status !== "HELD" || !fresh.holdExpiresAt || fresh.holdExpiresAt <= new Date()) throw new DomainError("HOLD_EXPIRED");
 
+    // Silent match (email + DOB + surname): update the existing record, otherwise create one.
     // A resubmit after a payment-provider failure reuses the patient and replaces earlier answers.
-    const patientId = await upsertPatient(tx, input.patient, input.patientMode === "existing" ? input.existingPatientId : (fresh.patientId ?? undefined));
+    const matchedId = fresh.patientId ?? (await findMatchingPatient(tx, input.patient));
+    const changed = matchedId ? await changedFields(tx, matchedId, input.patient) : [];
+    const patientId = await upsertPatient(tx, input.patient, matchedId ?? undefined);
+    if (matchedId && changed.length)
+      await auditLog(tx, ctx.actor, "patient.updated_by_booking", { entityType: "Patient", entityId: patientId, summary: "Returning patient updated their details while booking", meta: { changed } });
+    deviceToken = input.remember ? await issueDeviceToken(tx, patientId) : undefined;
     await tx.questionnaireResponse.deleteMany({ where: { appointmentId: hold.id } });
     await tx.consentRecord.deleteMany({ where: { appointmentId: hold.id } });
     const relationship = input.relationship;
@@ -132,7 +138,7 @@ export async function submitBooking(input: BookingSubmit, ctx: SubmitContext): P
 
   if (choice === "ONLINE") {
     try {
-      return { kind: "checkout", url: await startCheckout(appointmentId) };
+      return { kind: "checkout", url: await startCheckout(appointmentId), deviceToken };
     } catch (e) {
       // Payment provider down: put the booking back to HELD so the patient can choose pay at clinic.
       await db.$transaction([
@@ -144,5 +150,5 @@ export async function submitBooking(input: BookingSubmit, ctx: SubmitContext): P
     }
   }
   const a = await db.appointment.findUniqueOrThrow({ where: { id: appointmentId }, select: { manageTokenVersion: true } });
-  return { kind: "confirmed", manageUrl: `${manageUrl(appointmentId, a.manageTokenVersion)}?booked=1` };
+  return { kind: "confirmed", manageUrl: `${manageUrl(appointmentId, a.manageTokenVersion)}?booked=1`, deviceToken };
 }

@@ -6,6 +6,11 @@ import { DomainError } from "../errors";
 import { audit, type Actor, type Role } from "../audit";
 import { assertCan } from "./permissions";
 import { appUrl, sendDirect } from "../notifications";
+import { env } from "@/server/infra/env";
+import { devEmailShortcutsEnabled } from "@/server/infra/email";
+
+/** Dev only (console email provider, never production): the link is also returned for the UI. */
+const devLink = (link: string) => (devEmailShortcutsEnabled(env()) ? link : undefined);
 
 export const InviteSchema = z.object({
   name: z.string().trim().min(1).max(80),
@@ -32,7 +37,7 @@ function guardOwnerRows(actor: Actor, targetRole: Role) {
   if (actor.type === "USER" && actor.user.role === "ADMIN" && targetRole === "OWNER") throw new DomainError("FORBIDDEN", "Only an owner can change owner accounts.");
 }
 
-export async function inviteStaff(actor: Actor, input: z.infer<typeof InviteSchema>) {
+export async function inviteStaff(actor: Actor, input: z.infer<typeof InviteSchema>): Promise<{ devLink?: string }> {
   assertCan(actor, "staff.manage");
   guardOwnerRows(actor, input.role);
   const raw = await db.$transaction(async (tx) => {
@@ -41,7 +46,9 @@ export async function inviteStaff(actor: Actor, input: z.infer<typeof InviteSche
     await audit(tx, actor, "staff.invite", { entityType: "User", entityId: u.id, summary: `Invited ${input.name} as ${input.role.toLowerCase()}` });
     return issueToken(tx, u.id, "INVITE", 72);
   });
-  await sendDirect("STAFF_INVITE", input.email, { name: input.name, link: appUrl(`/admin/invite/${raw}`) });
+  const link = appUrl(`/admin/invite/${raw}`);
+  await sendDirect("STAFF_INVITE", input.email, { name: input.name, link });
+  return { devLink: devLink(link) };
 }
 
 async function activeOwners(tx: Tx) {
@@ -85,7 +92,7 @@ export async function reset2fa(actor: Actor, userId: string) {
   });
 }
 
-export async function sendPasswordReset(actor: Actor, userId: string) {
+export async function sendPasswordReset(actor: Actor, userId: string): Promise<{ devLink?: string }> {
   assertCan(actor, "staff.manage");
   const u = await db.user.findUniqueOrThrow({ where: { id: userId } });
   guardOwnerRows(actor, u.role);
@@ -93,5 +100,7 @@ export async function sendPasswordReset(actor: Actor, userId: string) {
     await audit(tx, actor, "staff.password.reset_sent", { entityType: "User", entityId: userId, summary: `Password reset link sent to ${u.name}` });
     return issueToken(tx, userId, u.passwordHash ? "PASSWORD_RESET" : "INVITE", u.passwordHash ? 1 : 72);
   });
-  await sendDirect(u.passwordHash ? "PASSWORD_RESET" : "STAFF_INVITE", u.email, { name: u.name, link: appUrl(`/admin/${u.passwordHash ? "reset" : "invite"}/${raw}`) });
+  const link = appUrl(`/admin/${u.passwordHash ? "reset" : "invite"}/${raw}`);
+  await sendDirect(u.passwordHash ? "PASSWORD_RESET" : "STAFF_INVITE", u.email, { name: u.name, link });
+  return { devLink: devLink(link) };
 }

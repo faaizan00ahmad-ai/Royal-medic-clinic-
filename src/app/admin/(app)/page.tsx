@@ -6,6 +6,7 @@ import { PayPill, StatusBadge, WeekChart } from "../_lib/ui";
 import { formatEuro, initials } from "@/lib/format";
 import { addDays, fmtDateStr, fmtTime, localParts, weekdayOf } from "@/lib/time";
 import { MarkPaidButton } from "./appointments/[id]/Buttons";
+import { TestEmailButton } from "./_components/TestEmailButton";
 
 export const metadata = { title: "Dashboard" };
 const N = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -60,6 +61,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
               Diary
             </Link>
           </div>
+          {can(user, "emails.manage") ? <TestEmailButton /> : null}
         </div>
         <div className="col">
           <div className="card">

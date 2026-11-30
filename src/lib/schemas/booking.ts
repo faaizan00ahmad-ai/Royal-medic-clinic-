@@ -20,17 +20,15 @@ export const ConsentsSchema = z.object({
 });
 
 export const BookingSubmitSchema = z.object({
-  patientMode: z.enum(["new", "existing"]),
-  existingPatientId: z.string().regex(/^[a-z0-9]{10,40}$/).optional(),
   relationship: z.enum(RELATIONSHIPS).default("SELF"),
   patient: PatientInputSchema,
   answers: z.record(z.string().regex(/^[a-z0-9]{10,40}$/), AnswersSchema).default({}),
   uploadIds: z.array(z.string().regex(/^[a-z0-9]{10,40}$/)).max(10).default([]),
   consents: ConsentsSchema,
   paymentChoice: z.enum(["ONLINE", "CLINIC"]),
+  /** Opt-in: remember my details on this device (90-day cookie). Unticked by default. */
+  remember: z.boolean().default(false),
 });
 export type BookingSubmitInput = z.input<typeof BookingSubmitSchema>;
 export type BookingSubmit = z.output<typeof BookingSubmitSchema>;
 
-export const OtpRequestSchema = z.object({ email: z.string().trim().toLowerCase().email().max(200) });
-export const OtpVerifySchema = z.object({ email: z.string().trim().toLowerCase().email().max(200), code: z.string().regex(/^\d{6}$/) });

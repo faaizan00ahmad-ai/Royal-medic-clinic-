@@ -4,10 +4,13 @@ import { db } from "../db";
 import { env } from "../env";
 import { log } from "../logger";
 import type { MessageKind } from "@/generated/prisma/enums";
+import { describeSmtpError, selectEmailProvider, smtpTransport } from "./provider";
+
+export { devEmailShortcutsEnabled, selectEmailProvider } from "./provider";
 
 /**
- * Email transport. RESEND_API_KEY set -> Resend (EU region domain); otherwise a
- * console provider that stores a preview in MessageLog (dev only). Every send is
+ * Email transport. RESEND_API_KEY -> Resend (EU region domain); else SMTP_HOST -> SMTP
+ * (e.g. Gmail App Password); else a console provider that stores a preview in MessageLog (dev only). Every send is
  * logged to MessageLog; idempotencyKey prevents double sends on job retries.
  */
 export interface OutgoingEmail {
@@ -30,7 +33,7 @@ export async function sendEmail(msg: OutgoingEmail): Promise<{ status: "SENT" | 
     if (prior?.status === "SENT") return { status: "SKIPPED", id: prior.id };
   }
   const e = env();
-  const provider = e.RESEND_API_KEY ? "resend" : "console";
+  const provider = selectEmailProvider(e);
   const row = msg.idempotencyKey
     ? await db.messageLog.upsert({
         where: { idempotencyKey: msg.idempotencyKey },
@@ -66,6 +69,24 @@ export async function sendEmail(msg: OutgoingEmail): Promise<{ status: "SENT" | 
       );
       if (res.error) throw new Error(res.error.message);
       providerMessageId = res.data?.id ?? null;
+    } else if (provider === "smtp") {
+      let t;
+      try {
+        t = await smtpTransport({ host: e.SMTP_HOST!, port: e.SMTP_PORT ?? 465, secure: e.SMTP_SECURE ?? (e.SMTP_PORT ?? 465) === 465, user: e.SMTP_USER!, pass: e.SMTP_PASS! });
+        const info = (await t.sendMail({
+          from: e.EMAIL_FROM,
+          to: msg.to,
+          subject: msg.subject,
+          text: msg.text,
+          html: msg.html,
+          replyTo: msg.replyTo,
+          attachments: msg.attachments?.map((a) => ({ filename: a.filename, content: a.content, contentType: a.contentType })),
+          headers: msg.idempotencyKey ? { "X-Entity-Ref-ID": msg.idempotencyKey } : undefined,
+        })) as { messageId?: string };
+        providerMessageId = info.messageId ?? null;
+      } catch (smtpErr) {
+        throw new Error(smtpErr instanceof Error && smtpErr.message.startsWith("SMTP") ? smtpErr.message : describeSmtpError(smtpErr));
+      }
     } else if (process.env.NODE_ENV !== "test") {
       // Dev console provider: show that an email was "sent" without printing personal data.
       console.warn(`[email:console] ${msg.kind} -> MessageLog ${row.id} (subject: ${msg.subject.slice(0, 60)})`);

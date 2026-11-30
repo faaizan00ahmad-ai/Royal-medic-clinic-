@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { appointmentByToken, canChangeOnline } from "@/server/domain/booking";
 import { getBookingSettings } from "@/server/domain/content/booking";
-import { checkRate } from "@/server/domain/security";
+import { checkRate, devEmailMode } from "@/server/domain/security";
 import { MinimalShell } from "@/components/site/MinimalShell";
 import { formatEuro, telHref } from "@/lib/format";
 import { fmtLong, fmtTime } from "@/lib/time";
@@ -27,6 +27,7 @@ export default async function ManagePage({ params, searchParams }: { params: Pro
   const a = await appointmentByToken(token);
   if (!a) notFound();
   const { booking } = await getBookingSettings();
+  const devMail = await devEmailMode();
   const tz = a.location.timezone;
   const phones = a.location.phones;
   const changeable = ["CONFIRMED", "PENDING_PAYMENT"].includes(a.status) && canChangeOnline(a.startsAt, booking.cancelWindowHours);
@@ -57,6 +58,11 @@ export default async function ManagePage({ params, searchParams }: { params: Pro
               <div className="tick" aria-hidden="true">✓</div>
               <h1>Your appointment is booked</h1>
               <p className="mut">A confirmation email is on its way. Reminders are sent 24 hours and 2 hours before.</p>
+              {devMail ? (
+                <p className="testbar" style={{ borderRadius: 12 }}>
+                  Development mode: no email was sent. This page is the manage link from the confirmation email (bookmark it to test cancel/reschedule); the email text is in Admin → Emails.
+                </p>
+              ) : null}
             </div>
           ) : (
             <h1>Your appointment</h1>

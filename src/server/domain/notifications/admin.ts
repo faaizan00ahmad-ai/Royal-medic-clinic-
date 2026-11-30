@@ -49,3 +49,21 @@ export async function messageLog(actor: Actor, take = 100) {
   assertCan(actor, "emails.manage");
   return db.messageLog.findMany({ orderBy: { createdAt: "desc" }, take, select: { id: true, kind: true, to: true, subject: true, status: true, provider: true, createdAt: true, error: true, bodyPreview: true } });
 }
+
+/** "Send test email" (OWNER/ADMIN): verifies the email provider end to end. Returns a readable outcome. */
+export async function sendSetupTestEmail(actor: Actor): Promise<string> {
+  const user = assertCan(actor, "emails.manage");
+  const { selectEmailProvider } = await import("@/server/infra/email");
+  const { env } = await import("@/server/infra/env");
+  const provider = selectEmailProvider(env());
+  const r = await renderEmail("TEST", { ...SAMPLE_VALUES, name: user.name });
+  try {
+    await sendEmail({ kind: "TEST", to: user.email, subject: r.subject, text: r.text, html: r.html });
+  } catch (e) {
+    return `Test email failed via ${provider}: ${e instanceof Error ? e.message : "unknown error"}`;
+  }
+  await audit(db, actor, "email.test", { summary: `Sent a test email via ${provider}` });
+  return provider === "console"
+    ? "No email provider is configured, so the test email was stored in Admin → Emails (not sent)."
+    : `Test email sent via ${provider} to ${user.email}. Check the inbox (and spam folder).`;
+}

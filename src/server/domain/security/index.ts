@@ -9,3 +9,10 @@ export async function checkRate(kind: keyof typeof LIMITS, extraKey?: string): P
 }
 
 export { clientIpHash, sameOrigin };
+
+/** True only in development with the console email provider (no real emails are sent). */
+export async function devEmailMode(): Promise<boolean> {
+  const { env } = await import("@/server/infra/env");
+  const { devEmailShortcutsEnabled } = await import("@/server/infra/email");
+  return devEmailShortcutsEnabled(env());
+}

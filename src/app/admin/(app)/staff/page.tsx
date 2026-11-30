@@ -28,8 +28,8 @@ async function staffAction(_p: unknown, f: FormData) {
       await reset2fa(actor, id);
       msg = "2-step reset. They set it up again at next sign in.";
     } else if (op === "reset") {
-      await sendPasswordReset(actor, id);
-      msg = "Password link emailed.";
+      const r = await sendPasswordReset(actor, id);
+      msg = r.devLink ? `Development mode (no email sent, also under Emails): ${r.devLink}` : "Password link emailed.";
     }
     revalidatePath("/admin/staff");
     return msg;
@@ -39,9 +39,9 @@ async function staffAction(_p: unknown, f: FormData) {
 async function inviteAction(_p: unknown, f: FormData) {
   "use server";
   return runAdmin("staff.manage", async ({ actor }) => {
-    await inviteStaff(actor, InviteSchema.parse({ name: str(f, "name"), email: str(f, "email"), role: str(f, "role"), doctorId: str(f, "doctorId") }));
+    const r = await inviteStaff(actor, InviteSchema.parse({ name: str(f, "name"), email: str(f, "email"), role: str(f, "role"), doctorId: str(f, "doctorId") }));
     revalidatePath("/admin/staff");
-    return "Invitation sent. The link is valid for 72 hours.";
+    return r.devLink ? `Development mode (no email sent, also under Emails): invitation link ${r.devLink}` : "Invitation sent. The link is valid for 72 hours.";
   });
 }
 

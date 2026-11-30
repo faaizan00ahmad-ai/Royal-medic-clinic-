@@ -25,6 +25,11 @@ const Schema = z.object({
   STRIPE_SECRET_KEY: z.string().optional(),
   STRIPE_WEBHOOK_SECRET: z.string().optional(),
   RESEND_API_KEY: z.string().optional(),
+  SMTP_HOST: z.string().optional(),
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535).optional(),
+  SMTP_SECURE: z.enum(["true", "false"]).optional().transform((v) => (v === undefined ? undefined : v === "true")),
+  SMTP_USER: z.string().optional(),
+  SMTP_PASS: z.string().optional(),
   EMAIL_FROM: z.string().default("Royal Medics <bookings@mail.royalclinicmedics.ie>"),
   CLINIC_NOTIFY_EMAIL: z.string().default("info@royalclinicmedics.ie"),
   SUPABASE_URL: z.string().url().optional(),
@@ -41,6 +46,11 @@ const Schema = z.object({
 export type Env = z.infer<typeof Schema>;
 let cached: Env | undefined;
 
+/** Tests only: forget the parsed environment so changes to process.env apply. */
+export function resetEnvCache() {
+  cached = undefined;
+}
+
 const blank = (v: string | undefined) => (v && v.trim() !== "" ? v : undefined);
 
 export function env(): Env {
@@ -52,11 +62,14 @@ export function env(): Env {
     throw new Error(`Invalid environment configuration: ${names}`);
   }
   const e = parsed.data;
+  const smtpSet = [e.SMTP_HOST, e.SMTP_USER, e.SMTP_PASS].filter(Boolean).length;
+  if (smtpSet > 0 && smtpSet < 3) throw new Error("SMTP settings are all-or-nothing: set SMTP_HOST, SMTP_USER and SMTP_PASS (and SMTP_PORT/SMTP_SECURE), or none of them.");
   if (e.VERCEL_ENV === "production") {
     const missing = (
-      ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "RESEND_API_KEY", "SUPABASE_URL", "SUPABASE_SECRET_KEY"] as const
+      ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "SUPABASE_URL", "SUPABASE_SECRET_KEY"] as const
     ).filter((k) => !e[k]);
     if (missing.length) throw new Error(`Production requires: ${missing.join(", ")}`);
+    if (!e.RESEND_API_KEY && !e.SMTP_HOST) throw new Error("Production requires an email provider: RESEND_API_KEY or SMTP_HOST/SMTP_USER/SMTP_PASS");
     for (const k of ["TOKEN_HMAC_SECRET", "MANAGE_TOKEN_SECRET", "SESSION_SECRET", "CRON_SECRET", "IP_HASH_SALT"] as const)
       if (e[k].length < 32 || /REPLACE|test-/i.test(e[k])) throw new Error(`${k} must be a real secret of at least 32 characters in production`);
     // Dev keys (generated into .env.local with "dev" key ids) or placeholders must never protect real data.
@@ -64,6 +77,9 @@ export function env(): Env {
     if (/REPLACE/.test(e.DATA_ENCRYPTION_KEYS) || keyIds.some((id) => id.startsWith("dev")))
       throw new Error("DATA_ENCRYPTION_KEYS is a development or placeholder key; generate production keys (ids must not start with 'dev')");
     if (!e.APP_URL.startsWith("https://")) throw new Error("APP_URL must be https in production");
+    for (const k of ["DEV_SKIP_2FA", "DEV_ALLOW_WEAK_PASSWORDS"] as const)
+      if (process.env[k]) throw new Error(`${k} is a development-only flag and must not be set in production`);
+    if (process.env.SEED_OWNER_PASSWORD && process.env.SEED_OWNER_PASSWORD.length < 12) throw new Error("SEED_OWNER_PASSWORD must be at least 12 characters in production");
     if (e.DEV_SHOW_UNAPPROVED_QUESTIONNAIRES === "true") throw new Error("DEV_SHOW_UNAPPROVED_QUESTIONNAIRES is not allowed in production");
   }
   cached = e;

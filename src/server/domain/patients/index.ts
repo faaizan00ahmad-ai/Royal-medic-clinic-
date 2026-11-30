@@ -1,68 +1,22 @@
 import "server-only";
 /**
- * Returning-patient recognition by email one-time code (no passwords, no account
- * enumeration: the response is identical whether or not the email is known).
+ * Patients: silent matching on booking (no codes, no lookups shown to the browser),
+ * opt-in "remember my details on this device" tokens and signed "book again" links.
+ * Nothing here ever returns existing patient data in response to a typed email.
  */
 import { db, type Tx } from "@/server/infra/db";
-import { hmacHex, randomInt, safeEqual, decrypt, encrypt } from "@/server/infra/crypto";
-import { limit } from "@/server/infra/rateLimit";
-import { log } from "@/server/infra/logger";
+import { decrypt, encrypt, hmac, randomToken, safeEqual, sha256Hex } from "@/server/infra/crypto";
 import { dbDateToStr, dateStrToDb } from "@/lib/time";
 import type { PatientInput } from "@/lib/schemas/patient";
-import { sendDirect } from "../notifications";
-import { DomainError } from "../errors";
-
-const OTP_TTL_MIN = 10;
-const OTP_MAX_ATTEMPTS = 5;
 
 export const normEmail = (e: string) => e.trim().toLowerCase();
-const codeHash = (email: string, code: string) => hmacHex(process.env.TOKEN_HMAC_SECRET ?? "", `${email}:${code}`);
-
-/** Always resolves the same way; rate limits silently drop extra sends. */
-export async function requestCode(email: string, ip: string): Promise<void> {
-  const e = normEmail(email);
-  const okEmail = await limit("otpEmail", e);
-  const okIp = await limit("otpIp", ip);
-  if (!okEmail || !okIp) {
-    log.warn("otp.rate_limited", {});
-    throw new DomainError("RATE_LIMITED");
-  }
-  const code = String(randomInt(1_000_000)).padStart(6, "0");
-  await db.contactOtp.create({
-    data: { emailNormalized: e, codeHash: codeHash(e, code), expiresAt: new Date(Date.now() + OTP_TTL_MIN * 60_000) },
-  });
-  await sendDirect("PATIENT_OTP", e, { code });
-}
-
-export async function verifyCode(email: string, code: string): Promise<boolean> {
-  const e = normEmail(email);
-  if (!/^\d{6}$/.test(code)) return false;
-  const otp = await db.contactOtp.findFirst({
-    where: { emailNormalized: e, consumedAt: null, expiresAt: { gt: new Date() } },
-    orderBy: { createdAt: "desc" },
-  });
-  if (!otp || otp.attempts >= OTP_MAX_ATTEMPTS) return false;
-  if (!safeEqual(otp.codeHash, codeHash(e, code))) {
-    await db.contactOtp.update({ where: { id: otp.id }, data: { attempts: { increment: 1 } } });
-    return false;
-  }
-  await db.contactOtp.update({ where: { id: otp.id }, data: { consumedAt: new Date() } });
-  return true;
-}
-
-export interface KnownPatient {
-  id: string;
-  firstName: string;
-  lastName: string;
-  preferredName: string | null;
-  dateOfBirth: string;
-  relationship: string;
-  details: PatientFormPrefill;
-}
+export const DEVICE_COOKIE = "rm_device";
+export const DEVICE_TTL_DAYS = 90;
+export const BOOK_AGAIN_TTL_DAYS = 30;
 
 export type PatientFormPrefill = Record<string, string | boolean>;
 
-function prefill(p: Awaited<ReturnType<typeof db.patient.findFirstOrThrow>>): PatientFormPrefill {
+export function prefill(p: Awaited<ReturnType<typeof db.patient.findFirstOrThrow>>): PatientFormPrefill {
   let coverDetails = "";
   if (p.coverDetailsEnc) {
     try {
@@ -98,31 +52,6 @@ function prefill(p: Awaited<ReturnType<typeof db.patient.findFirstOrThrow>>): Pa
     preferredLanguage: s(p.preferredLanguage),
     interpreterRequired: p.interpreterRequired,
   };
-}
-
-/** Patients this verified email may book for (own record + linked dependants). */
-export async function patientsForEmail(email: string): Promise<KnownPatient[]> {
-  const e = normEmail(email);
-  const contact = await db.contact.findUnique({
-    where: { emailNormalized: e },
-    include: { patients: { include: { patient: true } } },
-  });
-  const linked = (contact?.patients ?? []).filter((r) => !r.patient.anonymisedAt);
-  const direct = await db.patient.findMany({ where: { emailNormalized: e, anonymisedAt: null } });
-  const seen = new Set<string>();
-  const out: KnownPatient[] = [];
-  for (const r of linked) {
-    seen.add(r.patientId);
-    out.push({ id: r.patient.id, firstName: r.patient.firstName, lastName: r.patient.lastName, preferredName: r.patient.preferredName, dateOfBirth: dbDateToStr(r.patient.dateOfBirth), relationship: r.relationship, details: prefill(r.patient) });
-  }
-  for (const p of direct)
-    if (!seen.has(p.id))
-      out.push({ id: p.id, firstName: p.firstName, lastName: p.lastName, preferredName: p.preferredName, dateOfBirth: dbDateToStr(p.dateOfBirth), relationship: "SELF", details: prefill(p) });
-  return out;
-}
-
-export async function canBookFor(email: string, patientId: string): Promise<boolean> {
-  return (await patientsForEmail(email)).some((p) => p.id === patientId);
 }
 
 function patientData(input: PatientInput) {
@@ -175,4 +104,167 @@ export async function linkContact(tx: Tx, email: string, name: string, patientId
     create: { contactId: contact.id, patientId, relationship, isGuardian: relationship === "PARENT" || relationship === "GUARDIAN" },
   });
   return contact.id;
+}
+
+/**
+ * Silent match on booking: same normalised email + date of birth + surname (case-insensitive).
+ * The result is used only server-side; nothing about the match is returned to the client.
+ */
+export async function findMatchingPatient(tx: Tx | typeof db, input: Pick<PatientInput, "email" | "dateOfBirth" | "lastName">): Promise<string | null> {
+  const rows = await tx.patient.findMany({
+    where: {
+      emailNormalized: normEmail(input.email),
+      dateOfBirth: dateStrToDb(input.dateOfBirth),
+      lastName: { equals: input.lastName.trim(), mode: "insensitive" },
+      anonymisedAt: null,
+    },
+    orderBy: { updatedAt: "desc" },
+    select: { id: true },
+    take: 1,
+  });
+  return rows[0]?.id ?? null;
+}
+
+/** Changed field names (for the audit log; never the values). */
+export async function changedFields(tx: Tx, patientId: string, input: PatientInput): Promise<string[]> {
+  const p = await tx.patient.findUniqueOrThrow({ where: { id: patientId } });
+  const data = patientData(input) as Record<string, unknown>;
+  return Object.keys(data).filter((k) => {
+    const before = (p as Record<string, unknown>)[k];
+    const after = data[k];
+    return (before instanceof Date ? before.toISOString() : (before ?? null)) !== (after instanceof Date ? after.toISOString() : (after ?? null));
+  });
+}
+
+// ───────────────────────── Remember-this-device tokens ─────────────────────────
+
+/** Issue an opt-in device token (90 days). Returns the raw token for the httpOnly cookie. */
+export async function issueDeviceToken(tx: Tx | typeof db, patientId: string, now = new Date()): Promise<string> {
+  const raw = randomToken(32);
+  await tx.deviceToken.create({ data: { tokenHash: sha256Hex(raw), patientId, expiresAt: new Date(now.getTime() + DEVICE_TTL_DAYS * 86_400_000) } });
+  return raw;
+}
+
+/** Prefill for this device, or null if the token is unknown, revoked or expired. */
+export async function prefillFromDevice(raw: string | undefined, now = new Date()): Promise<PatientFormPrefill | null> {
+  if (!raw || raw.length < 20 || raw.length > 100) return null;
+  const t = await db.deviceToken.findUnique({ where: { tokenHash: sha256Hex(raw) }, include: { patient: true } });
+  if (!t || t.revokedAt || t.expiresAt <= now || t.patient.anonymisedAt) return null;
+  await db.deviceToken.update({ where: { id: t.id }, data: { lastUsedAt: now } });
+  return prefill(t.patient);
+}
+
+export async function revokeDeviceToken(raw: string | undefined): Promise<void> {
+  if (!raw) return;
+  await db.deviceToken.updateMany({ where: { tokenHash: sha256Hex(raw), revokedAt: null }, data: { revokedAt: new Date() } });
+}
+
+// ───────────────────────── Signed "Book again" links ─────────────────────────
+
+const b64u = (s: string) => Buffer.from(s, "utf8").toString("base64url");
+
+/** HMAC(MANAGE_TOKEN_SECRET, patientId:exp) token for one patient, expiring after 30 days. */
+export function signBookAgain(patientId: string, now = new Date()): string {
+  const exp = Math.floor(now.getTime() / 1000) + BOOK_AGAIN_TTL_DAYS * 86_400;
+  const body = b64u(`${patientId}.${exp}`);
+  const sig = hmac(process.env.MANAGE_TOKEN_SECRET ?? "", `book-again:${body}`).toString("base64url").slice(0, 32);
+  return `${body}.${sig}`;
+}
+
+export function verifyBookAgain(token: string, now = new Date()): string | null {
+  const m = /^([A-Za-z0-9_-]{8,120})\.([A-Za-z0-9_-]{32})$/.exec(token);
+  if (!m) return null;
+  const expected = hmac(process.env.MANAGE_TOKEN_SECRET ?? "", `book-again:${m[1]}`).toString("base64url").slice(0, 32);
+  if (!safeEqual(m[2]!, expected)) return null;
+  const [patientId, exp] = Buffer.from(m[1]!, "base64url").toString("utf8").split(".");
+  if (!patientId || !exp || Number(exp) * 1000 <= now.getTime()) return null;
+  return patientId;
+}
+
+export async function prefillFromBookAgain(token: string | undefined, now = new Date()): Promise<PatientFormPrefill | null> {
+  const id = token ? verifyBookAgain(token, now) : null;
+  if (!id) return null;
+  const p = await db.patient.findUnique({ where: { id } });
+  return p && !p.anonymisedAt ? prefill(p) : null;
+}
+
+
+// ───────────────────────── Known-patient summary (masked) ─────────────────────────
+
+export function maskEmail(e: string): string {
+  const [u = "", d = ""] = e.split("@");
+  return d ? `${u.slice(0, 1)}***@${d}` : "***";
+}
+export function maskPhone(p: string): string {
+  return p.length > 4 ? `••• ••• ${p.slice(-3)}` : "•••";
+}
+
+export interface KnownPatientSummary {
+  source: "device" | "bookAgain";
+  firstName: string;
+  lastName: string;
+  maskedEmail: string;
+  maskedMobile: string;
+  /** Needed by questionnaire show-if rules (e.g. pregnancy questions). */
+  sexAtBirth: string;
+  dateOfBirth: string;
+}
+
+/** Resolve the patient behind a device cookie or a Book-again token (device wins). */
+export async function resolveKnownPatient(
+  deviceRaw: string | undefined,
+  againToken: string | undefined,
+  now = new Date(),
+): Promise<{ patientId: string; source: "device" | "bookAgain" } | null> {
+  if (deviceRaw && deviceRaw.length >= 20 && deviceRaw.length <= 100) {
+    const t = await db.deviceToken.findUnique({ where: { tokenHash: sha256Hex(deviceRaw) }, include: { patient: { select: { anonymisedAt: true } } } });
+    if (t && !t.revokedAt && t.expiresAt > now && !t.patient.anonymisedAt) return { patientId: t.patientId, source: "device" };
+  }
+  const id = againToken ? verifyBookAgain(againToken, now) : null;
+  if (id) {
+    const p = await db.patient.findUnique({ where: { id }, select: { anonymisedAt: true } });
+    if (p && !p.anonymisedAt) return { patientId: id, source: "bookAgain" };
+  }
+  return null;
+}
+
+export async function knownPatientSummary(deviceRaw: string | undefined, againToken: string | undefined): Promise<KnownPatientSummary | null> {
+  const k = await resolveKnownPatient(deviceRaw, againToken);
+  if (!k) return null;
+  const p = await db.patient.findUniqueOrThrow({ where: { id: k.patientId } });
+  if (k.source === "device") await db.deviceToken.updateMany({ where: { tokenHash: sha256Hex(deviceRaw ?? "") }, data: { lastUsedAt: new Date() } });
+  return {
+    source: k.source,
+    firstName: p.preferredName || p.firstName,
+    lastName: p.lastName,
+    maskedEmail: maskEmail(p.email),
+    maskedMobile: maskPhone(p.mobile),
+    sexAtBirth: p.sexAtBirth,
+    dateOfBirth: dbDateToStr(p.dateOfBirth),
+  };
+}
+
+export async function storedPatientPrefill(patientId: string): Promise<PatientFormPrefill> {
+  return prefill(await db.patient.findUniqueOrThrow({ where: { id: patientId } }));
+}
+
+const MANDATORY_CONTACT = ["mobile", "addressLine1", "addressLine2", "town", "eircode"] as const;
+const OPTIONAL_FILL = ["preferredName", "emergencyContactName", "emergencyContactPhone", "gpName", "gpPractice", "guardianName", "guardianRelationship", "guardianPhone", "guardianEmail", "preferredLanguage", "county"] as const;
+
+/**
+ * Silent-match merge (architecture.md §5.6 guardrail): never overwrite stored mandatory
+ * contact details with typed ones; only fill empty optional fields. Returns the names of
+ * mandatory fields that differ, for a reception note.
+ */
+export async function mergeIntoMatched(tx: Tx, patientId: string, input: PatientInput): Promise<string[]> {
+  const p = await tx.patient.findUniqueOrThrow({ where: { id: patientId } });
+  const typed = patientData(input) as Record<string, unknown>;
+  const stored = p as unknown as Record<string, unknown>;
+  const differs = MANDATORY_CONTACT.filter((k) => (typed[k] ?? "") !== "" && (stored[k] ?? "") !== (typed[k] ?? ""));
+  const fill: Record<string, unknown> = {};
+  for (const k of OPTIONAL_FILL) if (!stored[k] && typed[k]) fill[k] = typed[k];
+  if (!p.coverType && input.coverType !== "NONE") fill.coverType = input.coverType;
+  if (!p.coverDetailsEnc && input.coverDetails) fill.coverDetailsEnc = encrypt(input.coverDetails, `Patient:${patientId}:coverDetails`).data;
+  if (Object.keys(fill).length) await tx.patient.update({ where: { id: patientId }, data: fill });
+  return differs;
 }

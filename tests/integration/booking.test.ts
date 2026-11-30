@@ -6,6 +6,7 @@ import { confirmPaid } from "@/server/domain/payments";
 import { cancelByPatient } from "@/server/domain/booking/manage";
 import { requestCode, verifyCode, patientsForEmail } from "@/server/domain/patients";
 import { runDueJobs } from "@/server/domain/jobs";
+import { resetEnvCache } from "@/server/infra/env";
 import { signManageToken } from "@/server/infra/tokens";
 import { sha256Hex } from "@/server/infra/crypto";
 import { localToUtc, addDays, todayLocal, weekdayOf } from "@/lib/time";
@@ -150,6 +151,23 @@ describe("returning patients by one-time code", () => {
     expect(await verifyCode(patient.email, code)).toBe(false); // single use
     const list = await patientsForEmail(patient.email);
     expect(list.map((p) => p.firstName)).toContain("Aoife");
+  });
+});
+
+describe("dev OTP shortcut", () => {
+  it("returns the code in development with the console provider, never in production", async () => {
+    const prev = process.env.NODE_ENV;
+    try {
+      (process.env as Record<string, string>).NODE_ENV = "development";
+      resetEnvCache();
+      expect((await requestCode("dev1@example.test", "ip-dev")).devCode).toMatch(/^d{6}$/);
+      (process.env as Record<string, string>).NODE_ENV = "production";
+      resetEnvCache();
+      expect((await requestCode("dev2@example.test", "ip-dev")).devCode).toBeUndefined();
+    } finally {
+      (process.env as Record<string, string | undefined>).NODE_ENV = prev;
+      resetEnvCache();
+    }
   });
 });
 

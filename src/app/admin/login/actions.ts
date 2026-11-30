@@ -16,8 +16,8 @@ const fstr = (f: FormData, k: string) => {
 export type FormState = { error?: string } | null;
 
 export async function loginAction(_s: FormState, form: FormData): Promise<FormState> {
-  const p = z.object({ email: z.string().email().max(200), password: z.string().min(1).max(200) }).safeParse({ email: form.get("email"), password: form.get("password") });
-  if (!p.success) return { error: "Email or password is incorrect." };
+  const p = z.object({ email: z.string().trim().min(1).max(200), password: z.string().min(1).max(200) }).safeParse({ email: form.get("email"), password: form.get("password") });
+  if (!p.success) return { error: "Email, username or password is incorrect." };
   let needs2fa = false;
   try {
     const r = await signIn(p.data.email, p.data.password, { ipHash: await clientIpHash(), userAgent: (await headers()).get("user-agent") ?? "" });
@@ -25,7 +25,7 @@ export async function loginAction(_s: FormState, form: FormData): Promise<FormSt
     needs2fa = r.needs2fa;
   } catch (e) {
     if (isDomainError(e) && e.code === "RATE_LIMITED") return { error: errorCopy("RATE_LIMITED") };
-    return { error: "Email or password is incorrect." };
+    return { error: "Email, username or password is incorrect." };
   }
   redirect(needs2fa ? "/admin/login/2fa" : "/admin");
 }

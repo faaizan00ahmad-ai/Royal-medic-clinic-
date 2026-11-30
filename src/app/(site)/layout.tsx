@@ -5,6 +5,7 @@ import { Icon } from "@/components/ui/Icon";
 import { CookieBanner, CookieSettingsLink } from "@/components/site/CookieBanner";
 import { Analytics } from "@/components/site/Analytics";
 import { JsonLd } from "@/components/site/JsonLd";
+import { ShellFrame, TopBar } from "@/components/site/SiteChrome";
 import { clinicJsonLd } from "@/components/site/seo";
 import {
   addressLine,
@@ -45,16 +46,19 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <a className="skip" href="#main">
         Skip to content
       </a>
-      <div className="shell">
+      <ShellFrame>
         {banner.on && banner.text ? (
           <div className="banner" role="status">
             {banner.text}
           </div>
         ) : null}
-        <header className="topbar">
+        <TopBar>
           <Logo />
           <NavLinks items={NAV} id="nav" label="Main" />
           <div className="tools" style={{ order: 2 }}>
+            <Link className="circ staff" href="/admin/login" aria-label="Staff sign in" title="Staff sign in" prefetch={false}>
+              <Icon name="lock" size={18} />
+            </Link>
             <a className="circ" href={telHref(phone)} aria-label={`Call the clinic on ${phone}`}>
               <Icon name="phone" size={20} />
             </a>
@@ -62,7 +66,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
               Book now
             </Link>
           </div>
-        </header>
+        </TopBar>
         <main id="main" tabIndex={-1}>
           {children}
         </main>
@@ -123,10 +127,12 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
             <span className="sr-only">{addressLine(location)}</span>
           </p>
           <p className="fine small">
-            © {new Date().getFullYear()} {location.name}. <Link href="/admin/login">Staff sign in</Link>
+            © {new Date().getFullYear()} {location.name}. <Link className="staffin" href="/admin/login" prefetch={false}>
+              <Icon name="lock" size={14} /> Staff sign in
+            </Link>
           </p>
         </footer>
-      </div>
+      </ShellFrame>
       <div className="mbar">
         <a className="btn ghost" href={telHref(phone)}>
           Call

@@ -85,6 +85,10 @@ export function Wizard(p: Props) {
   const [email, setEmail] = useState("");
   const [codeSent, setCodeSent] = useState(false);
   const [code, setCode] = useState("");
+  const [devCode, setDevCode] = useState<string | null>(null);
+  const [codeErr, setCodeErr] = useState("");
+  const [cooldown, setCooldown] = useState(0);
+  const codeRef = useRef<HTMLInputElement>(null);
   const [verified, setVerified] = useState(false);
   const [known, setKnown] = useState<KnownPatient[]>([]);
   const [who, setWho] = useState<string>("new");
@@ -101,6 +105,12 @@ export function Wizard(p: Props) {
   const [cErrors, setCErrors] = useState<Record<string, string>>({});
   const [payChoice, setPayChoice] = useState<"ONLINE" | "CLINIC">("ONLINE");
   const headRef = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const t = setTimeout(() => setCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(t);
+  }, [cooldown]);
 
   const multiDoctor = (service?.doctors.length ?? 0) >= 2;
   const ctx = useMemo(
@@ -178,6 +188,11 @@ export function Wizard(p: Props) {
       return;
     }
     setCodeSent(true);
+    setCode("");
+    setCodeErr("");
+    setDevCode(r.data.devCode ?? null);
+    setCooldown(30);
+    setTimeout(() => codeRef.current?.focus(), 0);
   }
 
   async function doVerify() {
@@ -185,7 +200,11 @@ export function Wizard(p: Props) {
     setMsg("");
     const r = await checkCode(email, code.trim());
     setBusy(false);
-    if (!r.ok) return setMsg(r.message);
+    if (!r.ok) {
+      setCodeErr(r.message);
+      codeRef.current?.focus();
+      return;
+    }
     setVerified(true);
     setKnown(r.data.patients);
     const self = r.data.patients.find((k) => k.relationship === "SELF") ?? r.data.patients[0];
@@ -452,15 +471,45 @@ export function Wizard(p: Props) {
               ) : (
                 <>
                   <p className="note" role="status">We have sent a 6-digit code to that email if it can receive mail. It expires in 10 minutes.</p>
+                  {devCode ? (
+                    <p className="testbar" role="status" style={{ borderRadius: 12 }}>
+                      Development mode: no email was sent. Your code is <b data-testid="dev-otp">{devCode}</b>
+                    </p>
+                  ) : null}
                   <label className="field" htmlFor="b-code">
                     6-digit code
-                    <input id="b-code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} />
+                    <input
+                      id="b-code"
+                      ref={codeRef}
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      pattern="[0-9]*"
+                      value={code}
+                      aria-invalid={!!codeErr}
+                      aria-describedby={codeErr ? "b-code-e" : undefined}
+                      onChange={(e) => {
+                        setCodeErr("");
+                        // Accepts a pasted "123 456" or "123-456": digits only, first 6.
+                        setCode(e.target.value.replace(/\D/g, "").slice(0, 6));
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && code.length === 6) void doVerify();
+                      }}
+                    />
+                    {codeErr ? (
+                      <span className="ferr" id="b-code-e" role="alert">
+                        {codeErr}
+                      </span>
+                    ) : null}
                   </label>
                   <div className="row">
                     <button type="button" className="btn" disabled={busy || code.length !== 6} onClick={doVerify}>
                       {busy ? "Checking…" : "Confirm code"}
                     </button>
-                    <button type="button" className="btn ghost sm" onClick={() => { setCodeSent(false); setCode(""); }}>
+                    <button type="button" className="btn ghost sm" disabled={busy || cooldown > 0} onClick={doSendCode}>
+                      {cooldown > 0 ? `Resend code (${cooldown}s)` : "Resend code"}
+                    </button>
+                    <button type="button" className="btn ghost sm" onClick={() => { setCodeSent(false); setCode(""); setDevCode(null); }}>
                       Use a different email
                     </button>
                   </div>

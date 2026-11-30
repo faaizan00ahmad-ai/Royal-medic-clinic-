@@ -7,8 +7,8 @@ export function LoginForm() {
   return (
     <form action={action}>
       <label className="field">
-        Email
-        <input name="email" type="email" autoComplete="username" required />
+        Email or username
+        <input name="email" type="text" autoComplete="username" autoCapitalize="none" spellCheck={false} required />
       </label>
       <label className="field">
         Password

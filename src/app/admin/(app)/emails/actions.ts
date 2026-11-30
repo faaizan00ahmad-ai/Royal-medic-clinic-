@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { runAdmin, str } from "../../_lib/action";
-import { saveTemplate, sendTestEmail } from "@/server/domain/notifications/admin";
+import { saveTemplate, sendSetupTestEmail, sendTestEmail } from "@/server/domain/notifications/admin";
 import type { TemplateKind } from "@/lib/emailTemplates";
 
 export async function saveTemplateAction(_p: unknown, f: FormData) {
@@ -17,4 +17,8 @@ export async function testTemplateAction(_p: unknown, f: FormData) {
     await sendTestEmail(actor, str(f, "kind") as TemplateKind);
     return "Test email sent to your address.";
   });
+}
+
+export async function testEmailAction() {
+  return runAdmin("emails.manage", async ({ actor }) => sendSetupTestEmail(actor));
 }

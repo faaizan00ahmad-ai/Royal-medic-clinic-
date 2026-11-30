@@ -242,26 +242,36 @@ async function main() {
   }
 
   // ── Owner user (Dr Khalid), linked to his Doctor row ──
+  // Re-running the seed applies SEED_OWNER_USERNAME / SEED_OWNER_PASSWORD to the existing owner.
   const email = (process.env.SEED_OWNER_EMAIL ?? "owner@example.test").toLowerCase();
-  const existing = await db.user.findUnique({ where: { email } });
+  const username = process.env.SEED_OWNER_USERNAME?.trim().toLowerCase() || null;
+  const production = process.env.NODE_ENV === "production" || process.env.VERCEL_ENV === "production";
+  const weakAllowed = !production && process.env.DEV_ALLOW_WEAK_PASSWORDS === "true";
+  let password = process.env.SEED_OWNER_PASSWORD;
+  if (password && password.length < 12 && !weakAllowed)
+    throw new Error("SEED_OWNER_PASSWORD must be at least 12 characters (weak passwords are allowed only locally with DEV_ALLOW_WEAK_PASSWORDS=true).");
+  const existing = await db.user.findFirst({ where: { OR: [{ email }, ...(username ? [{ username }] : [])] } });
   if (!existing) {
-    let password = process.env.SEED_OWNER_PASSWORD;
     let generated = false;
     if (!password) {
       password = randomBytes(18).toString("base64url");
       generated = true;
     }
     await db.user.create({
+      data: { email, username, name: process.env.SEED_OWNER_NAME ?? "Dr Khalid Siddig", role: "OWNER", doctorId: doctor.id, passwordHash: await bcrypt.hash(password, 12) },
+    });
+    console.log(`Owner user created: ${email}${username ? ` (username ${username})` : ""}`);
+    if (generated) console.log(`Initial owner password (shown once, change it after first sign-in): ${password}`);
+  } else if (password || username) {
+    await db.user.update({
+      where: { id: existing.id },
       data: {
-        email,
-        name: process.env.SEED_OWNER_NAME ?? "Dr Khalid Siddig",
-        role: "OWNER",
-        doctorId: doctor.id,
-        passwordHash: await bcrypt.hash(password, 12),
+        ...(username ? { username } : {}),
+        ...(password ? { passwordHash: await bcrypt.hash(password, 12), failedLoginCount: 0, lockedUntil: null } : {}),
+        active: true,
       },
     });
-    console.log(`Owner user created: ${email}`);
-    if (generated) console.log(`Initial owner password (shown once, change it after first sign-in): ${password}`);
+    console.log(`Owner user updated from SEED_OWNER_* settings: ${existing.email}`);
   }
 
   const counts = {
