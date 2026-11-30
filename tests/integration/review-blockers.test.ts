@@ -18,6 +18,7 @@ const raw = { firstName: "Siobhan", lastName: "Kelly", dateOfBirth: "1985-02-02"
 const staff = (role: StaffUser["role"]): Actor => ({ type: "USER", user: { id: `u-${role}`, name: role, email: `${role}@x.test`, role, doctorId: null } });
 
 beforeAll(async () => {
+  for (const role of ["ADMIN", "OWNER", "RECEPTION"] as const) await db.user.create({ data: { id: `u-${role}`, email: `${role.toLowerCase()}@rb.test`, name: role, role } });
   const loc = (await db.location.findFirst()) ?? (await db.location.create({ data: { slug: "rb", name: "RB clinic", addressLine1: "x", town: "Waterford", eircode: "X91 W68E", email: "rb@example.test" } }));
   const d = await db.doctor.create({ data: { slug: "dr-rb", name: "Dr RB" } });
   doctorId = d.id;
