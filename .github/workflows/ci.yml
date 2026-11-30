@@ -1,0 +1,60 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+      DIRECT_URL: postgresql://postgres:postgres@localhost:5432/postgres
+      INTEGRATION_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/integration
+      APP_URL: http://localhost:3100
+      DATA_ENCRYPTION_KEYS: ci1:AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=
+      TOKEN_HMAC_SECRET: ci-token-hmac-secret-not-for-production-use
+      MANAGE_TOKEN_SECRET: ci-manage-token-secret-not-for-production
+      SESSION_SECRET: ci-session-secret-not-for-production-use
+      IP_HASH_SALT: ci-ip-hash-salt
+      CRON_SECRET: ci-cron-secret
+      SEED_OWNER_EMAIL: owner@example.test
+      SEED_OWNER_PASSWORD: ci-owner-password-123
+      SEED_PUBLISH_QUESTIONNAIRES: "true"
+      DEV_SHOW_UNAPPROVED_QUESTIONNAIRES: "true"
+      SEED_REQUIRE_2FA: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20.19
+          cache: npm
+      - run: npm ci
+      - name: Create integration database
+        run: PGPASSWORD=postgres psql -h localhost -U postgres -c "CREATE DATABASE integration"
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run format:check || echo "::warning::Prettier differences (non-blocking)"
+      - run: npm test
+      - run: npm run test:int
+      - name: Migrate and seed
+        run: npx prisma migrate deploy && npx prisma db seed
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: E2E (next start, mock payments, console email)
+        run: npm run test:e2e -- --project chromium
+        env:
+          E2E: "true"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: playwright-report

@@ -30,6 +30,8 @@ const supabaseHost = (() => {
 })();
 
 const nextConfig: NextConfig = {
+  // NEXT_DIST_DIR lets a production build run while the dev server holds .next (local only).
+  distDir: process.env.NEXT_DIST_DIR ?? ".next",
   poweredByHeader: false,
   reactStrictMode: true,
   typedRoutes: false,
@@ -37,6 +39,8 @@ const nextConfig: NextConfig = {
   experimental: {
     serverActions: { allowedOrigins: [appHost], bodySizeLimit: "1mb" },
     authInterrupts: true,
+    // Local PGlite serves one query at a time: build with fewer workers when BUILD_CPUS is set.
+    ...(process.env.BUILD_CPUS ? { cpus: Number(process.env.BUILD_CPUS), staticGenerationMaxConcurrency: 2 } : {}),
   },
   images: {
     formats: ["image/avif", "image/webp"],

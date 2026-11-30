@@ -8,3 +8,4 @@ test-results
 .pglite
 .storage
 package-lock.json
+.next-build

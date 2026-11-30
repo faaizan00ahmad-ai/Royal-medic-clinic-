@@ -14,6 +14,7 @@ export default tseslint.config(
   {
     ignores: [
       ".next/**",
+      ".next-build/**",
       "node_modules/**",
       "src/generated/**",
       "playwright-report/**",
