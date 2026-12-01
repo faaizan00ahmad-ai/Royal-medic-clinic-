@@ -357,6 +357,48 @@ describe("returning patients without codes", () => {
   });
 });
 
+describe("per-patient cap (V-10)", () => {
+  const input = (p: ReturnType<typeof PatientInputSchema.parse>): BookingSubmit => ({
+    relationship: "SELF",
+    useKnown: false,
+    patient: p,
+    answers: {},
+    uploadIds: [],
+    consents,
+    paymentChoice: "CLINIC",
+    remember: false,
+  });
+  it("a silent match over the cap is accepted with the same response and flagged for reception; a recognised patient is told", async () => {
+    const p = PatientInputSchema.parse({ ...rawPatient, email: "cap@example.test", lastName: "Quota" });
+    const results = [];
+    const holds = [];
+    for (const m of [15 * 60, 15 * 60 + 30, 16 * 60, 16 * 60 + 30]) {
+      const h = await createHold({ serviceId, doctorId, start: at(m) });
+      holds.push(h);
+      results.push(await submitBooking(input(p), { holdToken: h.token, actor: { type: "PATIENT" } }));
+    }
+    expect(Object.keys(results[3]!).sort()).toEqual(Object.keys(results[0]!).sort());
+    const last = await db.appointment.findUniqueOrThrow({ where: { id: holds[3]!.appointmentId } });
+    expect(last.status).toBe("CONFIRMED");
+    expect(last.staffNote).toMatch(/Over the online limit/);
+    const h5 = await createHold({ serviceId, doctorId, start: at(17 * 60) });
+    await expect(
+      submitBooking(
+        {
+          relationship: "SELF",
+          useKnown: true,
+          answers: {},
+          uploadIds: [],
+          consents,
+          paymentChoice: "CLINIC",
+          remember: false,
+        },
+        { holdToken: h5.token, knownPatientId: last.patientId!, actor: { type: "PATIENT" } },
+      ),
+    ).rejects.toMatchObject({ code: "TOO_MANY_BOOKINGS" });
+  });
+});
+
 describe("audit log is append-only", () => {
   it("rejects UPDATE and DELETE", async () => {
     await db.auditLog.create({ data: { actorType: "SYSTEM", action: "test", summary: "t" } });

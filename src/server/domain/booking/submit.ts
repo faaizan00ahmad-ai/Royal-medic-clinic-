@@ -153,6 +153,22 @@ export async function submitBooking(input: BookingSubmit, ctx: SubmitContext): P
         mayRemember = true;
       }
     }
+    const active = await tx.appointment.count({
+      where: {
+        patientId,
+        id: { not: hold.id },
+        status: { in: ["PENDING_PAYMENT", "CONFIRMED"] },
+        startsAt: { gt: new Date() },
+      },
+    });
+    if (active >= booking.maxActiveBookingsPerPatient) {
+      // V-10: only a recognised patient (device cookie / Book-again link) is told about the cap.
+      // A silent match gets the same response as anyone else (no hint that a record exists, and
+      // no way for a stranger to use up someone else's quota): the booking goes to reception to review.
+      if (ctx.knownPatientId) throw new DomainError("TOO_MANY_BOOKINGS");
+      const capNote = `Over the online limit: this patient already has ${active} upcoming appointment(s) (limit ${booking.maxActiveBookingsPerPatient}). Please review and contact the patient if needed.`;
+      receptionNote = receptionNote ? `${receptionNote} ${capNote}` : capNote;
+    }
     if (receptionNote)
       await tx.appointment.update({ where: { id: hold.id }, data: { staffNote: receptionNote } });
     deviceToken = input.remember && mayRemember ? await issueDeviceToken(tx, patientId) : undefined;
@@ -162,11 +178,6 @@ export async function submitBooking(input: BookingSubmit, ctx: SubmitContext): P
     const contactName =
       relationship === "SELF" ? `${patient.firstName} ${patient.lastName}` : (patient.guardianName ?? email);
     const contactId = await linkContact(tx, email, contactName, patientId, relationship);
-
-    const active = await tx.appointment.count({
-      where: { patientId, status: { in: ["PENDING_PAYMENT", "CONFIRMED"] }, startsAt: { gt: new Date() } },
-    });
-    if (active >= booking.maxActiveBookingsPerPatient) throw new DomainError("TOO_MANY_BOOKINGS");
 
     const consentRows: Prisma.ConsentRecordCreateManyInput[] = (
       [
