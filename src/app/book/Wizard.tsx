@@ -11,13 +11,14 @@ import {
   type HoldView,
 } from "./actions";
 import { QuestionnaireForm, type UploadedFile } from "@/components/booking/QuestionnaireForm";
+import { ErrorSummary, type SummaryItem } from "@/components/booking/ErrorSummary";
 import { PatientForm, type PatientValues } from "@/components/booking/PatientForm";
 import { PatientInputSchema, fieldErrors } from "@/lib/schemas/patient";
 import { validateAnswers } from "@/lib/questionnaire/evaluate";
 import type { AnswerValue, Answers } from "@/lib/schemas/questionnaire";
 import type { KnownPatientSummary } from "@/server/domain/patients";
 import type { ResolvedQuestionnaire } from "@/server/domain/questionnaires/resolve";
-import { ageOn } from "@/lib/time";
+import { ageOn, dobLabel } from "@/lib/time";
 import { telHref } from "@/lib/format";
 
 export interface WizardService {
@@ -135,16 +136,7 @@ export function Wizard(p: Props) {
   const headRef = useRef<HTMLHeadingElement>(null);
   const firstRender = useRef(true);
 
-  /** D-12: after validation, move focus to the first invalid field (after React re-renders). */
-  const focusFirstError = () =>
-    setTimeout(() => {
-      const el = document.querySelector<HTMLElement>(
-        '[aria-invalid="true"] input, input[aria-invalid="true"], textarea[aria-invalid="true"], select[aria-invalid="true"], fieldset[aria-invalid="true"] input',
-      );
-      el?.focus();
-      el?.scrollIntoView({ block: "center" });
-    }, 50);
-
+  // D-12: focus moves to the error summary at the top of the step (ErrorSummary).
   // D-09: keep typed registration details across a refresh during this booking (this tab only).
   // Health answers are never stored in the browser.
   const DRAFT_KEY = "rm_booking_details";
@@ -291,8 +283,6 @@ export function Wizard(p: Props) {
       const parsed = PatientInputSchema.safeParse(patient);
       if (!parsed.success) {
         setPErrors(fieldErrors(parsed.error));
-        focusFirstError();
-        setMsg("Please check the highlighted fields.");
         return;
       }
     }
@@ -317,8 +307,7 @@ export function Wizard(p: Props) {
     }
     setQErrors(errs);
     if (Object.keys(errs).length) {
-      focusFirstError();
-      return setMsg("Please answer the questions marked with an error.");
+      return;
     }
     setMsg("");
     go(5);
@@ -351,8 +340,7 @@ export function Wizard(p: Props) {
     if (!consents.health) errs.health = "Please confirm you understand how your health information is used.";
     setCErrors(errs);
     if (Object.keys(errs).length) {
-      focusFirstError();
-      return setMsg("Please tick the required boxes to continue.");
+      return;
     }
     setBusy(true);
     setMsg("");
@@ -402,6 +390,22 @@ export function Wizard(p: Props) {
       ] as const
     ).filter(([, l]) => l.length);
   }, [avail, date]);
+
+  // Persona 3: one error summary per step, with links to each field.
+  const FIELD_LABELS: Record<string, string> = {
+    firstName: "First name", lastName: "Surname", dateOfBirth: "Date of birth", sexAtBirth: "Sex at birth", mobile: "Mobile number",
+    email: "Email address", addressLine1: "Address line 1", town: "Town or city", eircode: "Eircode", guardianName: "Guardian name",
+    guardianRelationship: "Relationship to patient", guardianPhone: "Guardian phone", guardianEmail: "Guardian email",
+    emergencyContactPhone: "Emergency contact number", coverDetails: "Card or policy number",
+  };
+  const detailsSummary: SummaryItem[] = Object.entries(pErrors).map(([k, v]) => ({ target: `p-${k}`, text: `${FIELD_LABELS[k] ?? k}: ${v}` }));
+  const questionsSummary: SummaryItem[] = (qs ?? []).flatMap((q) =>
+    Object.entries(qErrors[q.versionId] ?? {}).map(([k, v]) => {
+      const label = q.sections.flatMap((s) => s.questions).find((x) => x.key === k)?.label ?? k;
+      return { target: `${q.versionId}-${k}`, text: `${label.length > 70 ? `${label.slice(0, 67)}…` : label}: ${v}` };
+    }),
+  );
+  const consentSummary: SummaryItem[] = Object.entries(cErrors).map(([k, v]) => ({ target: `c-${k}`, text: v }));
 
   const stepEnabled = (n: number) => n < step || (n <= maxStep && (n <= 2 || !!hold));
 
@@ -634,6 +638,7 @@ export function Wizard(p: Props) {
       {step === 3 ? (
         <section aria-labelledby="st3">
           <h2 id="st3">Your details</h2>
+          <ErrorSummary items={detailsSummary} />
           {known && useKnown && !editingKnown ? (
             <div className="card">
               <p style={{ marginTop: 0 }}>
@@ -738,6 +743,7 @@ export function Wizard(p: Props) {
       {step === 4 ? (
         <section aria-labelledby="st4">
           <h2 id="st4">Health questions</h2>
+          <ErrorSummary items={questionsSummary} title={`Please check ${questionsSummary.length} answer${questionsSummary.length === 1 ? "" : "s"}`} />
           <div className="alert red" dangerouslySetInnerHTML={{ __html: p.emergencyHtml }} />
           <div className="note">
             <div dangerouslySetInnerHTML={{ __html: p.introHtml }} />
@@ -791,6 +797,7 @@ export function Wizard(p: Props) {
       {step === 5 && service && hold ? (
         <section aria-labelledby="st5">
           <h2 id="st5">Confirm and pay</h2>
+          <ErrorSummary items={consentSummary} />
           <div className="card">
             <dl className="kv">
               <dt>Service</dt>
@@ -805,6 +812,8 @@ export function Wizard(p: Props) {
                   ? `${known.firstName} ${known.lastName}`
                   : `${String(patient.firstName ?? "")} ${String(patient.lastName ?? "")}`}
               </dd>
+              <dt>Date of birth</dt>
+              <dd>{dobLabel(dob, todayDublin())}</dd>
               <dt>Price</dt>
               <dd>{medicalCard ? "Confirmed by the clinic (not charged online)" : service.priceLabel}</dd>
             </dl>
@@ -906,6 +915,7 @@ export function Wizard(p: Props) {
                 <label className="chk">
                   <input
                     type="checkbox"
+                    id={`c-${k}`}
                     checked={consents[k]}
                     aria-invalid={!!cErrors[k]}
                     aria-describedby={cErrors[k] ? `c-${k}-e` : undefined}

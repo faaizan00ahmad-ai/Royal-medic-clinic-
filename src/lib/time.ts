@@ -148,3 +148,12 @@ export function ageOn(dob: string, onDate: string): number {
   if (m < bm || (m === bm && d < bd)) age -= 1;
   return age;
 }
+
+const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+/** "15 July 1959 (age 67)": unambiguous date of birth for the confirmation step. */
+export function dobLabel(dob: string, today: string): string {
+  const p = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dob);
+  if (!p) return dob;
+  return `${Number(p[3])} ${MONTH_NAMES[Number(p[2]) - 1]} ${p[1]} (age ${ageOn(dob, today)})`;
+}

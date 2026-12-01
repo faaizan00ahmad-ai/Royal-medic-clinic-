@@ -19,7 +19,9 @@ async function fillDetails(page: Page, email: string) {
   await expect(page.getByRole("heading", { name: "Your details" })).toBeVisible();
   await page.getByLabel("First name").fill("Aoife");
   await page.getByLabel("Surname").fill("Testpatient");
-  await page.getByLabel("Date of birth").fill("1990-04-01");
+  await page.getByLabel("Day").fill("15");
+  await page.getByLabel("Month").selectOption("7");
+  await page.getByLabel("Year").fill("1959");
   await page.getByRole("radio", { name: "Female" }).check();
   await page.getByLabel("Mobile number").fill("086 123 4567");
   await page.getByLabel("Email address").fill(email);
@@ -55,6 +57,7 @@ async function answerQuestions(page: Page) {
 }
 
 async function consent(page: Page) {
+  await expect(page.getByText("15 July 1959")).toBeVisible(); // unambiguous date of birth shown back
   await expect(page.getByRole("heading", { name: "Confirm and pay" })).toBeVisible();
   for (const name of [
     /not for emergencies/,

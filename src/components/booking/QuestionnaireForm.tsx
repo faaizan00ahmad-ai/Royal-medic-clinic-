@@ -165,21 +165,37 @@ function Question({
       const exclusive = new Set((q.options ?? []).filter((o) => o.exclusive).map((o) => o.value));
       control = (
         <div>
-          {(q.options ?? []).map((o) => (
-            <label className="chk" key={o.value}>
-              <input
-                type="checkbox"
-                checked={arr.includes(o.value)}
-                onChange={(e) => {
-                  let next = e.target.checked ? [...arr, o.value] : arr.filter((x) => x !== o.value);
-                  if (e.target.checked)
-                    next = exclusive.has(o.value) ? [o.value] : next.filter((x) => !exclusive.has(x));
-                  onChange(q.key, next.length ? next : undefined);
-                }}
-              />
-              <span>{o.label}</span>
-            </label>
-          ))}
+          {(q.options ?? []).map((o) => {
+            const flagged = !!q.redFlag && arr.includes(o.value) && redFlagMatches(q.redFlag, [o.value]);
+            return (
+              <div key={o.value}>
+                <label className="chk">
+                  <input
+                    type="checkbox"
+                    checked={arr.includes(o.value)}
+                    onChange={(e) => {
+                      let next = e.target.checked ? [...arr, o.value] : arr.filter((x) => x !== o.value);
+                      if (e.target.checked)
+                        next = exclusive.has(o.value) ? [o.value] : next.filter((x) => !exclusive.has(x));
+                      onChange(q.key, next.length ? next : undefined);
+                    }}
+                  />
+                  <span>{o.label}</span>
+                </label>
+                {/* Persona 3: the safety line appears next to the answer that triggered it (visible at 200% zoom). */}
+                <span aria-live="polite">
+                  {flagged ? (
+                    <span className="small" style={{ display: "block", margin: "0 0 8px 32px", color: "#6c1620", fontWeight: 700 }}>
+                      {q.redFlag?.severity === "emergency"
+                        ? "If this is happening now, call 112 or 999."
+                        : "Please read the safety message below."}{" "}
+                      Your answers are not reviewed in real time.
+                    </span>
+                  ) : null}
+                </span>
+              </div>
+            );
+          })}
         </div>
       );
       break;
@@ -229,7 +245,7 @@ function Question({
       break;
   }
   return (
-    <fieldset className="q" aria-describedby={describedBy} aria-invalid={!!err}>
+    <fieldset className="q" id={id} aria-describedby={describedBy} aria-invalid={!!err}>
       <legend>{label}</legend>
       {help}
       {control}

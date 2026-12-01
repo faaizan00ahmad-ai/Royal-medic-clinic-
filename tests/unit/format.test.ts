@@ -98,3 +98,12 @@ describe("friendly validation messages (D-31)", () => {
     for (const m of msgs) expect(m).not.toMatch(/expected|received|Invalid input|undefined/i);
   });
 });
+
+import { dobLabel } from "@/lib/time";
+
+describe("date of birth display (persona 3)", () => {
+  it("shows an unambiguous date with the age", () => {
+    expect(dobLabel("1959-07-15", "2026-12-01")).toBe("15 July 1959 (age 67)");
+    expect(dobLabel("1959-12-07", "2026-12-01")).toBe("7 December 1959 (age 66)");
+  });
+});

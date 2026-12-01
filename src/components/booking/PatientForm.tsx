@@ -1,5 +1,6 @@
 "use client";
 import { ageOn } from "@/lib/time";
+import { DobField } from "./DobField";
 import { COVER_TYPES, GUARDIAN_AGE, SEX_AT_BIRTH } from "@/lib/schemas/patient";
 
 export type PatientValues = Record<string, string | boolean>;
@@ -74,9 +75,10 @@ export function PatientForm({
       <div className="edgrid">
         {field("firstName", "First name", { auto: "given-name" })}
         {field("lastName", "Surname", { auto: "family-name" })}
-        {field("dateOfBirth", "Date of birth", { type: "date", auto: "bday" })}
       </div>
+      <DobField value={s("dateOfBirth")} onChange={(v) => set("dateOfBirth", v)} error={errors.dateOfBirth} />
       <fieldset
+        id="p-sexAtBirth"
         aria-invalid={!!errors.sexAtBirth}
         aria-describedby={errors.sexAtBirth ? "p-sex-e" : undefined}
       >
