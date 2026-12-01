@@ -6,15 +6,16 @@ import {
   approvePublished,
   createQuestionnaire,
   publishDraft,
-  saveDraft,
+  saveDraftFor,
   setQuestionnaireActive,
   setQuestionnaireServices,
   setRedFlagMessages,
 } from "@/server/domain/questionnaires/builder";
 
-export async function saveDraftAction(versionId: string, content: unknown) {
+export async function saveDraftAction(questionnaireId: string, versionId: string | null, content: unknown) {
   return runAdmin("questionnaires.manage", async ({ actor }) => {
-    await saveDraft(actor, versionId, content);
+    await saveDraftFor(actor, questionnaireId, versionId, content);
+    if (!versionId) revalidatePath(`/admin/questionnaires/${questionnaireId}`);
     return "Draft saved. Patients still see the published version until you publish.";
   });
 }

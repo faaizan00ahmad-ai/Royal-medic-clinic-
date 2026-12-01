@@ -67,6 +67,42 @@ async function writeContent(tx: Tx, versionId: string, content: VersionContent) 
 }
 
 /** The editable draft, cloned from the latest version if none exists. */
+/**
+ * BUG-4.6: read-only view for the edit page. Returns the open draft, or the latest version's
+ * content with versionId null (no draft is created until the first save).
+ */
+export async function getDraftView(
+  actor: Actor,
+  questionnaireId: string,
+): Promise<{ versionId: string | null; version: number; content: VersionContent }> {
+  assertBuilder(actor);
+  const q = await db.questionnaire.findUnique({
+    where: { id: questionnaireId },
+    include: { versions: { orderBy: { version: "desc" }, take: 1 } },
+  });
+  if (!q) throw new DomainError("NOT_FOUND");
+  const latest = q.versions[0];
+  const parsed = latest ? VersionContentSchema.safeParse(latest.snapshot) : null;
+  const content: VersionContent = parsed?.success
+    ? parsed.data
+    : { sections: [{ title: "Questions", description: "", questions: [] }] };
+  if (latest?.status === "DRAFT") return { versionId: latest.id, version: latest.version, content };
+  return { versionId: null, version: (latest?.version ?? 0) + 1, content };
+}
+
+/** Save into the open draft, creating it on the first save (BUG-4.6). Returns the draft id. */
+export async function saveDraftFor(
+  actor: Actor,
+  questionnaireId: string,
+  versionId: string | null,
+  content: unknown,
+): Promise<string> {
+  assertCan(actor, "questionnaires.manage");
+  const id = versionId ?? (await getOrCreateDraft(actor, questionnaireId)).versionId;
+  await saveDraft(actor, id, content);
+  return id;
+}
+
 export async function getOrCreateDraft(
   actor: Actor,
   questionnaireId: string,

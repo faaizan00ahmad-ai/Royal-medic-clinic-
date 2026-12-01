@@ -3,11 +3,7 @@ import { forbidden, notFound } from "next/navigation";
 import { requireStaff } from "../../../_lib/auth";
 import { AdminHead } from "../../../_lib/ui";
 import { ActionForm, Submit } from "../../../_lib/ActionForm";
-import {
-  getOrCreateDraft,
-  listQuestionnaires,
-  redFlagMessagesOn,
-} from "@/server/domain/questionnaires/builder";
+import { getDraftView, listQuestionnaires, redFlagMessagesOn } from "@/server/domain/questionnaires/builder";
 import { listServicesForAdmin } from "@/server/domain/admin-catalogue";
 import { can } from "@/server/domain/staff/permissions";
 import { isDomainError } from "@/server/domain/errors";
@@ -24,7 +20,7 @@ export default async function EditQuestionnaire({ params }: { params: Promise<{ 
   if (!can(user, "questionnaires.manage") && !can(user, "questionnaires.approve")) forbidden();
   const q = (await listQuestionnaires(actor)).find((x) => x.id === id);
   if (!q) notFound();
-  const draft = await getOrCreateDraft(actor, id).catch((e: unknown) => {
+  const draft = await getDraftView(actor, id).catch((e: unknown) => {
     if (isDomainError(e)) notFound();
     throw e;
   });
@@ -37,13 +33,18 @@ export default async function EditQuestionnaire({ params }: { params: Promise<{ 
     <>
       <AdminHead
         title={q.title}
-        intro={`Editing draft version ${draft.version}. Patients keep seeing the published version until you publish.`}
+        intro={
+          draft.versionId
+            ? `Editing draft version ${draft.version}. Patients keep seeing the published version until you publish.`
+            : `No open draft. Your first save creates draft version ${draft.version}; patients keep seeing the published version until you publish.`
+        }
       >
         <Link className="btn ghost" href="/admin/questionnaires">
           ← All questionnaires
         </Link>
       </AdminHead>
       <Builder
+        questionnaireId={q.id}
         versionId={draft.versionId}
         initial={draft.content}
         canEdit={manage}
@@ -65,7 +66,7 @@ export default async function EditQuestionnaire({ params }: { params: Promise<{ 
         </ActionForm>
       ) : null}
       <div className="dash2" style={{ marginTop: 18 }}>
-        {can(user, "questionnaires.approve") ? (
+        {can(user, "questionnaires.approve") && draft.versionId ? (
           <ActionForm action={publishAction} className="card">
             <input type="hidden" name="versionId" value={draft.versionId} />
             <h2 style={{ fontSize: "1.05rem" }}>Publish</h2>
@@ -79,7 +80,11 @@ export default async function EditQuestionnaire({ params }: { params: Promise<{ 
             <Submit>Publish version {draft.version}</Submit>
           </ActionForm>
         ) : (
-          <p className="note">A doctor or the owner must approve and publish changes.</p>
+          <p className="note">
+            {draft.versionId
+              ? "A doctor or the owner must approve and publish changes."
+              : "Nothing to publish: save a change to create a draft first."}
+          </p>
         )}
         {manage && !q.isGeneral ? (
           <ActionForm action={servicesAction} className="card">

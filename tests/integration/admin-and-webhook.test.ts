@@ -18,6 +18,7 @@ import {
   saveWeeklyHours,
 } from "@/server/domain/admin-catalogue";
 import { confirmMockPayment, handleStripeEvent } from "@/server/domain/payments";
+import { createQuestionnaire, getDraftView, saveDraftFor } from "@/server/domain/questionnaires/builder";
 import { buildClinicalPacket } from "@/server/domain/clinical";
 import { exportCsv, subjectAccessZip } from "@/server/domain/privacy/admin";
 import { inviteStaff } from "@/server/domain/staff/users";
@@ -348,6 +349,19 @@ describe("persona fixes", () => {
     expect(
       await db.messageLog.count({ where: { appointmentId: evening.appointmentId, kind: "CANCELLED" } }),
     ).toBe(1);
+  });
+
+  it("BUG-4.6: opening a questionnaire does not create a draft; the first save does", async () => {
+    const q = await createQuestionnaire(as("owner"), "Draft check");
+    const count = () => db.questionnaireVersion.count({ where: { questionnaireId: q.id } });
+    expect((await getDraftView(as("owner"), q.id)).versionId).toBeNull();
+    await getDraftView(as("owner"), q.id);
+    expect(await count()).toBe(0);
+    const content = { sections: [{ title: "Questions", description: "", questions: [] }] };
+    const id = await saveDraftFor(as("owner"), q.id, null, content);
+    expect((await getDraftView(as("owner"), q.id)).versionId).toBe(id);
+    await saveDraftFor(as("owner"), q.id, id, content);
+    expect(await count()).toBe(1);
   });
 
   it("V-7: a doctor sees and bulk-cancels only their own patients inside closures", async () => {

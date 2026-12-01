@@ -59,12 +59,14 @@ function showIfParts(s: ShowIf | null | undefined): { qid: string; values: strin
 
 /** Visual questionnaire editor: sections, questions, options, show-if, safety messages, preview. */
 export function Builder({
+  questionnaireId,
   versionId,
   initial,
   canEdit,
   clinicPhone,
 }: {
-  versionId: string;
+  questionnaireId: string;
+  versionId: string | null;
   initial: VersionContent;
   canEdit: boolean;
   clinicPhone: string;
@@ -173,7 +175,8 @@ export function Builder({
                 const si_ = showIfParts(q.showIf);
                 const earlier = allKeysBefore(si, qi);
                 return (
-                  <details key={q.key} style={{ background: "#f7f8fb", boxShadow: "none" }}>
+                  // BUG-4.5: positional key, so editing the Id does not remount (and collapse) the panel.
+                  <details key={`q-${si}-${qi}`} style={{ background: "#f7f8fb", boxShadow: "none" }}>
                     <summary>
                       {qi + 1}. {q.label}{" "}
                       <span className="small mut" style={{ marginLeft: 6 }}>
@@ -429,7 +432,7 @@ export function Builder({
               disabled={pending}
               onClick={() =>
                 start(async () => {
-                  const r = await saveDraftAction(versionId, content);
+                  const r = await saveDraftAction(questionnaireId, versionId, content);
                   setMsg(r.ok ? (r.data ?? "Saved.") : r.message);
                 })
               }
