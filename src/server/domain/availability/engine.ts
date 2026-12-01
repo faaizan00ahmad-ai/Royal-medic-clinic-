@@ -60,7 +60,8 @@ export interface Slot {
   doctors: string[]; // free doctors at this instant, in input order
 }
 export interface AvailabilityResult {
-  days: { date: string; count: number }[];
+  /** open = the clinic/doctor has hours that day (0 free + open = "full", D-25). */
+  days: { date: string; count: number; open: boolean }[];
   slots: Record<string, Slot[]>;
 }
 
@@ -135,14 +136,16 @@ export function computeAvailability(input: EngineInput): AvailabilityResult {
   for (let i = 0; i < input.days; i++) {
     const date = addDays(input.fromDate, i);
     if (date < today || date > lastDate) {
-      days.push({ date, count: 0 });
+      days.push({ date, count: 0, open: false });
       slots[date] = [];
       continue;
     }
     const byStart = new Map<number, Slot>();
+    let open = false;
     for (const doctorId of input.doctorIds) {
       const busy = busyBy.get(doctorId) ?? [];
       for (const [ws, we] of windowsFor(doctorId, date, input.weekly, input.extras, input.timeOff)) {
+        if (we - ws >= durationMin) open = true;
         const first = Math.ceil(ws / slotIntervalMin) * slotIntervalMin;
         for (let m = first; m + durationMin <= we; m += slotIntervalMin) {
           const start = localToUtc(date, m, tz);
@@ -160,7 +163,7 @@ export function computeAvailability(input: EngineInput): AvailabilityResult {
     }
     const list = [...byStart.entries()].sort((a, b) => a[0] - b[0]).map(([, v]) => v);
     slots[date] = list;
-    days.push({ date, count: list.length });
+    days.push({ date, count: list.length, open });
   }
   return { days, slots };
 }

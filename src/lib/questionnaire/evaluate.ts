@@ -95,7 +95,7 @@ function checkType(q: QuestionDef, v: AnswerValue): string | null {
     case "TEXT":
       return typeof v === "string" && v.length <= 500 ? null : "Please keep this under 500 characters.";
     case "TEXTAREA":
-      return typeof v === "string" && v.length <= 5000 ? null : "Please keep this under 5000 characters.";
+      return typeof v === "string" && v.length <= 2000 ? null : "Please keep this under 2,000 characters.";
     case "DATE":
       return typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? null : "Please enter a valid date.";
     case "YESNO":

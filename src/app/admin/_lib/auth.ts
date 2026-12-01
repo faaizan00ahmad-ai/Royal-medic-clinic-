@@ -56,6 +56,6 @@ export async function setSessionCookie(token: string) {
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/",
-    maxAge: 12 * 3600,
+    maxAge: 8 * 3600, // the DB session also expires (security.sessionMaxHours, default 8)
   });
 }

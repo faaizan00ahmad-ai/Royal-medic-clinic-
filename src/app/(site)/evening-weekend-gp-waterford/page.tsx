@@ -10,7 +10,7 @@ export const revalidate = 300;
 export async function generateMetadata(): Promise<Metadata> {
   const l = await getLocation();
   return {
-    title: { absolute: "Evening & Weekend GP Waterford · Open Fri & Sat to 10pm · Royal Medics" },
+    title: { absolute: "Evening & Weekend GP Waterford · Fri & Sat to 10pm" },
     description: `Need a GP after work? Royal Medics, Barronstrand Street, runs Friday and Saturday evening clinics until 10pm. Book online or call ${l.phones[0] ?? ""}.`,
     alternates: { canonical: "/evening-weekend-gp-waterford" },
   };

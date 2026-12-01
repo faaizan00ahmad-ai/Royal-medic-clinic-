@@ -10,7 +10,7 @@ export const BookingSettingsSchema = z.object({
     .max(7 * 24 * 60)
     .default(60),
   maxDaysAhead: z.number().int().min(1).max(365).default(60),
-  holdMinutes: z.number().int().min(5).max(30).default(15),
+  holdMinutes: z.number().int().min(5).max(30).default(20),
   checkoutHoldMinutes: z.number().int().min(31).max(60).default(35),
   cancelWindowHours: z.number().int().min(0).max(168).default(24),
   reminderOffsetsMin: z
@@ -83,7 +83,7 @@ export const ReviewsSettingsSchema = z.object({
 export type ReviewsSettings = z.infer<typeof ReviewsSettingsSchema>;
 
 export const SeoSettingsSchema = z.object({
-  defaultTitle: z.string().default("GP Waterford City Centre · Evening Clinics Fri & Sat · Royal Medics"),
+  defaultTitle: z.string().default("GP Waterford City Centre · Evening Clinics · Royal Medics"),
   defaultDescription: z
     .string()
     .default(
@@ -95,7 +95,7 @@ export type SeoSettings = z.infer<typeof SeoSettingsSchema>;
 export const SecuritySettingsSchema = z.object({
   require2fa: z.boolean().default(true),
   sessionIdleMin: z.number().int().min(5).max(240).default(30),
-  sessionMaxHours: z.number().int().min(1).max(24).default(12),
+  sessionMaxHours: z.number().int().min(1).max(24).default(8),
 });
 export type SecuritySettings = z.infer<typeof SecuritySettingsSchema>;
 

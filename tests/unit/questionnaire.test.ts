@@ -151,3 +151,27 @@ describe("draft questionnaire file", () => {
     expect(bad.error?.issues.length).toBe(2);
   });
 });
+
+describe("builder validation (D-29)", () => {
+  it("rejects duplicate option values", () => {
+    const r = VersionContentSchema.safeParse({
+      sections: [
+        {
+          title: "x",
+          questions: [
+            {
+              key: "a",
+              type: "SINGLE",
+              label: "A",
+              options: [
+                { value: "x", label: "X" },
+                { value: "x", label: "X again" },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    expect(r.success).toBe(false);
+  });
+});

@@ -107,7 +107,12 @@ function Question({
       };
       control =
         q.type === "TEXTAREA" ? (
-          <textarea {...common} rows={3} maxLength={5000} />
+          <>
+            <textarea {...common} rows={3} maxLength={2000} />
+            <span className="hint" aria-live="polite">
+              {(typeof v === "string" ? v.length : 0).toLocaleString("en-IE")} / 2,000 characters
+            </span>
+          </>
         ) : (
           <input
             {...common}

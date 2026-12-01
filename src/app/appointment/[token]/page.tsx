@@ -103,6 +103,12 @@ export default async function ManagePage({
                   ? "By phone: the doctor will call your mobile"
                   : `${a.location.addressLine1}, ${a.location.addressLine2 ?? ""}, ${a.location.town} ${a.location.eircode}`}
               </dd>
+              {a.channel !== "PHONE" && a.location.accessibility ? (
+                <>
+                  <dt>Getting here</dt>
+                  <dd style={{ fontWeight: 400 }}>{a.location.accessibility}</dd>
+                </>
+              ) : null}
               <dt>Payment</dt>
               <dd>{payment}</dd>
               <dt>Health questions</dt>

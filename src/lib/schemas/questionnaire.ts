@@ -86,6 +86,9 @@ export const VersionContentSchema = z
         const path = ["sections", si, "questions", qi];
         if (seen.has(q.key))
           ctx.addIssue({ code: "custom", path, message: `Duplicate question id "${q.key}"` });
+        const values = (q.options ?? []).map((o) => o.value);
+        if (new Set(values).size !== values.length)
+          ctx.addIssue({ code: "custom", path, message: `"${q.key}" has two options with the same value` });
         if ((q.type === "SINGLE" || q.type === "MULTI") && (q.options?.length ?? 0) < 2)
           ctx.addIssue({ code: "custom", path, message: `"${q.key}" needs at least 2 options` });
         if (q.showIf)

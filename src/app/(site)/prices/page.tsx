@@ -5,7 +5,7 @@ import { priceLabel } from "@/lib/format";
 
 export const revalidate = 300;
 export const metadata: Metadata = {
-  title: { absolute: "GP Prices Waterford · Consultation, Bloods, Medicals · Royal Medics" },
+  title: { absolute: "GP Prices Waterford · Consultations & Tests · Royal Medics" },
   description:
     "Clear prices for every service before you book: GP consultation, blood tests, medicals and screening packages. Pay online or at the clinic.",
   alternates: { canonical: "/prices" },

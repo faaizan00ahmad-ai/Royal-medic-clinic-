@@ -6,8 +6,8 @@ const APP_URL = process.env.APP_URL ?? "http://localhost:3000";
 export const metadata: Metadata = {
   metadataBase: new URL(APP_URL),
   title: {
-    default: "GP Waterford City Centre · Evening Clinics Fri & Sat · Royal Medics",
-    template: "%s | Royal Medics GP Clinic, Waterford",
+    default: "GP Waterford City Centre · Evening Clinics · Royal Medics",
+    template: "%s | Royal Medics Waterford",
   },
   description:
     "Private GP on Barronstrand Street, Waterford. Book online and see the price first. Friday and Saturday evening clinics until 10pm.",

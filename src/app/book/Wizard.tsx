@@ -48,7 +48,7 @@ interface Props {
 }
 
 interface Avail {
-  days: { date: string; count: number }[];
+  days: { date: string; count: number; open?: boolean }[];
   slots: Record<string, { t: string; start: string; doctors: string[] }[]>;
 }
 
@@ -589,7 +589,7 @@ export function Wizard(p: Props) {
                   >
                     {fmtDay(d.date)}
                     <br />
-                    <span className="small">{d.count ? `${d.count} free` : "closed"}</span>
+                    <span className="small">{d.count ? `${d.count} free` : d.open ? "full" : "closed"}</span>
                   </button>
                 ))}
               </div>
@@ -1000,6 +1000,12 @@ function HoldTimer({
           </>
         ) : null}
         .
+        {left !== null && left <= 180 && left > 0 ? (
+          <span role="alert" style={{ display: "block", fontWeight: 700, marginTop: 4 }}>
+            Less than 3 minutes left to finish your booking.
+            {!extended ? " Need more time? Use “I need more time”." : ""}
+          </span>
+        ) : null}
       </span>
       <span className="row" style={{ gap: 6 }}>
         {left !== null && left < 300 && !extended ? (

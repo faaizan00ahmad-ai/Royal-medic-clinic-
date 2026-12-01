@@ -20,7 +20,16 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!s) return { title: "Service not found" };
   const price = s.priceText || s.priceCents !== null ? `, ${priceLabel(s)}` : "";
   return {
-    title: { absolute: s.seoTitle || `${s.name} Waterford · Royal Medics` },
+    // D-16: keep titles within 60 characters.
+    title: {
+      absolute:
+        [
+          s.seoTitle,
+          `${s.name} Waterford · Royal Medics`,
+          `${s.name} | Royal Medics`,
+          s.name.slice(0, 60),
+        ].find((t): t is string => !!t && t.length <= 60) ?? s.name.slice(0, 60),
+    },
     description:
       s.seoDescription ||
       `${s.shortDescription} ${s.durationMin} min${price}. ${s.bookableOnline ? "Book online" : "Contact us"} at our Barronstrand Street clinic, Waterford.`.slice(

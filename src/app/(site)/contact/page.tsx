@@ -23,7 +23,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const l = await getLocation();
   return {
     title: {
-      absolute: `Contact & Directions · Royal Medics GP, ${l.addressLine2 ?? l.addressLine1}, Waterford`,
+      absolute: "Contact & Directions · Royal Medics GP Waterford",
     },
     description: `${l.addressLine1}, ${l.addressLine2 ?? ""}, ${l.town} ${l.eircode}. Phone ${l.phones[0] ?? ""}. Opening hours, map and accessibility.`,
     alternates: { canonical: "/contact" },

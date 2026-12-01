@@ -1,5 +1,8 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Logo } from "@/components/site/Logo";
+
+export const metadata: Metadata = { title: "Page not found", robots: { index: false } };
 
 export default function NotFound() {
   return (
@@ -20,7 +23,11 @@ export default function NotFound() {
           <Link className="btn ghost" href="/book">
             Book now
           </Link>
+          <Link className="btn ghost" href="/contact">
+            Contact us
+          </Link>
         </p>
+        <p className="small mut">This website is not for emergencies. In an emergency call 112 or 999.</p>
       </main>
     </div>
   );

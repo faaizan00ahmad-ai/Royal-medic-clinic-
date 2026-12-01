@@ -65,7 +65,8 @@ export function ContactForm() {
         Message
         <textarea name="message" rows={4} required aria-invalid={!!err("message")} aria-describedby="h-msg" />
         <span className="hint" id="h-msg">
-          Please do not include health details in this form.
+          Please do not include health details in this form. This form is not monitored for emergencies: call
+          112 or 999.
         </span>
         {err("message") ? <span className="ferr">{err("message")}</span> : null}
       </label>

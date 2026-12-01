@@ -14,7 +14,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   });
   return [
     stat("/", 1),
-    stat("/book", 0.9),
     stat("/services", 0.9),
     stat("/prices", 0.8),
     stat("/evening-weekend-gp-waterford", 0.8),

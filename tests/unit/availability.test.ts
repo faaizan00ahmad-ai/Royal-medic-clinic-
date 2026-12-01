@@ -76,7 +76,7 @@ describe("computeAvailability", () => {
   it("closed days return no slots", () => {
     const r = computeAvailability(base({ fromDate: "2026-12-03" }));
     expect(times(r, "2026-12-03")).toEqual([]);
-    expect(r.days[0]).toEqual({ date: "2026-12-03", count: 0 });
+    expect(r.days[0]).toEqual({ date: "2026-12-03", count: 0, open: false });
   });
 
   it("aligns starts to the grid from local midnight", () => {
@@ -243,12 +243,19 @@ describe("computeAvailability", () => {
     expect(r.slots["2027-10-31"]!.find((s) => s.t === "02:00")!.start).toBe("2027-10-31T02:00:00.000Z");
   });
 
+  it("marks a fully booked day as open (full), not closed (D-25)", () => {
+    const busy = [
+      { doctorId: "d1", start: new Date("2026-12-04T18:00:00Z"), end: new Date("2026-12-04T22:00:00Z") },
+    ];
+    expect(computeAvailability(base({ busy })).days[0]).toEqual({ date: FRI, count: 0, open: true });
+  });
+
   it("returns per-day counts for the day strip", () => {
     const r = computeAvailability(base({ days: 3 }));
     expect(r.days).toEqual([
-      { date: FRI, count: 16 },
-      { date: SAT, count: 16 },
-      { date: "2026-12-06", count: 0 },
+      { date: FRI, count: 16, open: true },
+      { date: SAT, count: 16, open: true },
+      { date: "2026-12-06", count: 0, open: false },
     ]);
   });
 
