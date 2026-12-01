@@ -3,7 +3,13 @@ import "server-only";
 import { db, type Prisma } from "@/server/infra/db";
 import { encryptJson, sha256Hex } from "@/server/infra/crypto";
 import { getSetting } from "@/server/infra/settings";
-import { answerLabel, highestSeverity, validateAnswers, type FlagHit } from "@/lib/questionnaire/evaluate";
+import {
+  ageBand,
+  answerLabel,
+  highestSeverity,
+  validateAnswers,
+  type FlagHit,
+} from "@/lib/questionnaire/evaluate";
 import type { BookingSubmit } from "@/lib/schemas/booking";
 import { ageOn, todayLocal } from "@/lib/time";
 import { DomainError } from "../errors";
@@ -64,7 +70,8 @@ export async function submitBooking(input: BookingSubmit, ctx: SubmitContext): P
   );
 
   // Server-authoritative questionnaire validation against the resolved published versions.
-  const ctxValues = { sexAtBirth: patient.sexAtBirth, ageYears: ageOn(patient.dateOfBirth, todayLocal(now)) };
+  const ageYears = ageOn(patient.dateOfBirth, todayLocal(now));
+  const ctxValues = { sexAtBirth: patient.sexAtBirth, ageYears, ageBand: ageBand(ageYears) };
   const questionnaires = await resolveForService(hold.serviceId);
   const validated = questionnaires.map((q) => ({
     q,

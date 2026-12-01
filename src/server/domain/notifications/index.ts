@@ -11,7 +11,7 @@ import { getSetting } from "@/server/infra/settings";
 import { signManageToken } from "@/server/infra/tokens";
 import { DEFAULT_TEMPLATES, fillTemplate, type Placeholder, type TemplateKind } from "@/lib/emailTemplates";
 import { formatEuro } from "@/lib/format";
-import { fmtWhen } from "@/lib/time";
+import { ageOn, dbDateToStr, fmtWhen } from "@/lib/time";
 import { buildIcs } from "./ics";
 import { signBookAgain } from "../patients";
 
@@ -77,13 +77,51 @@ export async function renderEmail(
   kind: TemplateKind,
   values: Partial<Record<Placeholder, string>>,
   override?: { subject: string; body: string },
+  opts?: { childName?: string },
 ) {
-  const t = override ?? (await template(kind));
+  const t = forChild(override ?? (await template(kind)), opts?.childName);
   const f = await footer();
   const vals = { clinicPhone: f.phone, address: f.address, ...values };
   const subject = fillTemplate(t.subject, vals).replace(/\s+/g, " ").trim();
   const text = `${fillTemplate(t.body, vals).replace(/\n{3,}/g, "\n\n")}\n\n—\n${f.clinicName}, ${f.address}\nNot for emergencies: call 112 or 999.`;
   return { subject, text, html: layoutHtml(fillTemplate(t.body, vals).replace(/\n{3,}/g, "\n\n"), f) };
+}
+
+/**
+ * Persona 2 (child bookings): the email goes to the parent or guardian, greets them by name and
+ * talks about the child's appointment ("Hello Tomasz, Zofia's appointment…"), and says that a
+ * parent or guardian must attend. Works on the stored (editable) templates.
+ */
+export function forChild(t: { subject: string; body: string }, child?: string) {
+  if (!child) return t;
+  const poss = `${child}’s`;
+  const swap = (s: string) => s.replace(/\b[Yy]our (\{service\}|appointment)/g, `${poss} $1`);
+  const body = swap(t.body);
+  const nl = body.indexOf("\n\n");
+  const note = `A parent or guardian must come to the appointment with ${child}.`;
+  return {
+    subject: swap(t.subject),
+    body: nl >= 0 ? `${body.slice(0, nl)}\n\n${note}${body.slice(nl)}` : `${body}\n\n${note}`,
+  };
+}
+
+/** Under-18 patient with a guardian on record: returns the child's and guardian's first names. */
+export function childBooking(a: {
+  startsAt: Date;
+  patient: {
+    firstName: string;
+    preferredName: string | null;
+    dateOfBirth: Date;
+    guardianName: string | null;
+  } | null;
+}): { child: string; guardian: string } | null {
+  const p = a.patient;
+  if (!p?.guardianName) return null;
+  if (ageOn(dbDateToStr(p.dateOfBirth), a.startsAt.toISOString().slice(0, 10)) >= 18) return null;
+  return {
+    child: p.preferredName || p.firstName,
+    guardian: p.guardianName.trim().split(/\s+/)[0] || p.guardianName,
+  };
 }
 
 type ApptForEmail = NonNullable<Awaited<ReturnType<typeof loadAppointment>>>;
@@ -120,7 +158,12 @@ export function appointmentValues(a: ApptForEmail): Partial<Record<Placeholder, 
   const loc = a.location;
   const directions = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${loc.addressLine2 ?? loc.addressLine1}, ${loc.town}, ${loc.eircode}, Ireland`)}`;
   return {
-    name: a.patient?.preferredName || a.patient?.firstName || a.bookedByContact?.name || "there",
+    name:
+      childBooking(a)?.guardian ||
+      a.patient?.preferredName ||
+      a.patient?.firstName ||
+      a.bookedByContact?.name ||
+      "there",
     service: a.serviceName,
     when: fmtWhen(a.startsAt, loc.timezone),
     doctor: a.doctor.name,
@@ -137,6 +180,7 @@ export function appointmentValues(a: ApptForEmail): Partial<Record<Placeholder, 
 
 /** Recipient: the booking contact (e.g. parent) or the patient. */
 function recipient(a: ApptForEmail): string | null {
+  if (childBooking(a) && a.patient?.guardianEmail) return a.patient.guardianEmail;
   return a.bookedByContact?.email ?? a.patient?.email ?? null;
 }
 
@@ -170,7 +214,7 @@ export async function handleEmailJob(payload: Record<string, unknown>): Promise<
     if (kind === "CANCELLED") values.link = appUrl("/book");
     const to = recipient(a);
     if (!to || to.endsWith("@invalid.local")) return;
-    const r = await renderEmail(kind, values);
+    const r = await renderEmail(kind, values, undefined, { childName: childBooking(a)?.child });
     const withIcs = kind === "BOOKING_CONFIRMATION" || kind === "RESCHEDULED";
     await sendEmail({
       kind,

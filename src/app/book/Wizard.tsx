@@ -14,7 +14,7 @@ import { QuestionnaireForm, type UploadedFile } from "@/components/booking/Quest
 import { ErrorSummary, type SummaryItem } from "@/components/booking/ErrorSummary";
 import { PatientForm, type PatientValues } from "@/components/booking/PatientForm";
 import { PatientInputSchema, fieldErrors } from "@/lib/schemas/patient";
-import { validateAnswers } from "@/lib/questionnaire/evaluate";
+import { ageBand, validateAnswers } from "@/lib/questionnaire/evaluate";
 import type { AnswerValue, Answers } from "@/lib/schemas/questionnaire";
 import type { KnownPatientSummary } from "@/server/domain/patients";
 import type { ResolvedQuestionnaire } from "@/server/domain/questionnaires/resolve";
@@ -181,6 +181,7 @@ export function Wizard(p: Props) {
     () => ({
       sexAtBirth: sex,
       ageYears: /^\d{4}-\d{2}-\d{2}$/.test(dob) ? ageOn(dob, todayDublin()) : undefined,
+      ageBand: /^\d{4}-\d{2}-\d{2}$/.test(dob) ? ageBand(ageOn(dob, todayDublin())) : undefined,
     }),
     [sex, dob],
   );
@@ -268,6 +269,32 @@ export function Wizard(p: Props) {
     }
     setPatient({ ...blankPatient(), ...r.data });
     setEditingKnown(true);
+  }
+
+  // Persona 2: a recognised adult booking for their child gets the guardian fields filled in
+  // from their own stored details (only ever for the recognised device / Book-again patient).
+  async function bookForSomeoneElse() {
+    setUseKnown(false);
+    setRelationship((r) => (r === "SELF" ? "PARENT" : r));
+    const r = await loadMyDetails(p.againToken);
+    if (!r.ok) return;
+    const d = r.data;
+    const str = (k: string) => {
+      const v = d[k];
+      return typeof v === "string" ? v : "";
+    };
+    setPatient((pp) => ({
+      ...pp,
+      guardianName: pp.guardianName || `${str("firstName")} ${str("lastName")}`.trim(),
+      guardianPhone: pp.guardianPhone || str("mobile"),
+      guardianEmail: pp.guardianEmail || str("email"),
+      email: pp.email || str("email"),
+      addressLine1: pp.addressLine1 || str("addressLine1"),
+      addressLine2: pp.addressLine2 || str("addressLine2"),
+      town: pp.town || str("town"),
+      county: pp.county || str("county"),
+      eircode: pp.eircode || str("eircode"),
+    }));
   }
 
   async function notMe() {
@@ -393,19 +420,39 @@ export function Wizard(p: Props) {
 
   // Persona 3: one error summary per step, with links to each field.
   const FIELD_LABELS: Record<string, string> = {
-    firstName: "First name", lastName: "Surname", dateOfBirth: "Date of birth", sexAtBirth: "Sex at birth", mobile: "Mobile number",
-    email: "Email address", addressLine1: "Address line 1", town: "Town or city", eircode: "Eircode", guardianName: "Guardian name",
-    guardianRelationship: "Relationship to patient", guardianPhone: "Guardian phone", guardianEmail: "Guardian email",
-    emergencyContactPhone: "Emergency contact number", coverDetails: "Card or policy number",
+    firstName: "First name",
+    lastName: "Surname",
+    dateOfBirth: "Date of birth",
+    sexAtBirth: "Sex at birth",
+    mobile: "Mobile number",
+    email: "Email address",
+    addressLine1: "Address line 1",
+    town: "Town or city",
+    eircode: "Eircode",
+    guardianName: "Guardian name",
+    guardianRelationship: "Relationship to patient",
+    guardianPhone: "Guardian phone",
+    guardianEmail: "Guardian email",
+    emergencyContactPhone: "Emergency contact number",
+    coverDetails: "Card or policy number",
   };
-  const detailsSummary: SummaryItem[] = Object.entries(pErrors).map(([k, v]) => ({ target: `p-${k}`, text: `${FIELD_LABELS[k] ?? k}: ${v}` }));
+  const detailsSummary: SummaryItem[] = Object.entries(pErrors).map(([k, v]) => ({
+    target: `p-${k}`,
+    text: `${FIELD_LABELS[k] ?? k}: ${v}`,
+  }));
   const questionsSummary: SummaryItem[] = (qs ?? []).flatMap((q) =>
     Object.entries(qErrors[q.versionId] ?? {}).map(([k, v]) => {
       const label = q.sections.flatMap((s) => s.questions).find((x) => x.key === k)?.label ?? k;
-      return { target: `${q.versionId}-${k}`, text: `${label.length > 70 ? `${label.slice(0, 67)}…` : label}: ${v}` };
+      return {
+        target: `${q.versionId}-${k}`,
+        text: `${label.length > 70 ? `${label.slice(0, 67)}…` : label}: ${v}`,
+      };
     }),
   );
-  const consentSummary: SummaryItem[] = Object.entries(cErrors).map(([k, v]) => ({ target: `c-${k}`, text: v }));
+  const consentSummary: SummaryItem[] = Object.entries(cErrors).map(([k, v]) => ({
+    target: `c-${k}`,
+    text: v,
+  }));
 
   const stepEnabled = (n: number) => n < step || (n <= maxStep && (n <= 2 || !!hold));
 
@@ -658,7 +705,12 @@ export function Wizard(p: Props) {
                     {known.firstName}
                   </label>
                   <label>
-                    <input type="radio" name="who" checked={!useKnown} onChange={() => setUseKnown(false)} />{" "}
+                    <input
+                      type="radio"
+                      name="who"
+                      checked={!useKnown}
+                      onChange={() => void bookForSomeoneElse()}
+                    />{" "}
                     Someone else
                   </label>
                 </div>
@@ -743,7 +795,10 @@ export function Wizard(p: Props) {
       {step === 4 ? (
         <section aria-labelledby="st4">
           <h2 id="st4">Health questions</h2>
-          <ErrorSummary items={questionsSummary} title={`Please check ${questionsSummary.length} answer${questionsSummary.length === 1 ? "" : "s"}`} />
+          <ErrorSummary
+            items={questionsSummary}
+            title={`Please check ${questionsSummary.length} answer${questionsSummary.length === 1 ? "" : "s"}`}
+          />
           <div className="alert red" dangerouslySetInnerHTML={{ __html: p.emergencyHtml }} />
           <div className="note">
             <div dangerouslySetInnerHTML={{ __html: p.introHtml }} />

@@ -25,7 +25,8 @@
       "file": "accept = MIME types. multiple = several files. maxSizeMb default 10. Store privately (signed URLs, clinician access only).",
       "serviceKeys": "Service slugs from research-seo-content.md section 1.3. '*' = attach to every bookable service. Aliases (e.g. phone-consultation, sick-certificate) map the prototype's existing services.",
       "scores": "AUDIT-C (g_audit1-3, 0-12) and PHQ-2 (phq1+phq2, 0-6) may be computed for the clinician view only. Patients do not see scores."
-    }
+    },
+    "ageRules": "PENDING Dr Khalid's approval: smoking, alcohol and recreational-drug questions are hidden under 12; occupation under 16; pregnancy under 12 and for patients recorded male at birth. Bands use patient.ageBand: child (<12), young-teen (12-15), older-teen (16-17), adult (18+)."
   },
   "questionnaires": [
     {
@@ -483,7 +484,15 @@
                   "value": "both",
                   "label": "Smoke and vape"
                 }
-              ]
+              ],
+              "showIf": {
+                "questionId": "patient.ageBand",
+                "in": [
+                  "young-teen",
+                  "older-teen",
+                  "adult"
+                ]
+              }
             },
             {
               "id": "g_smoking_amount",
@@ -526,7 +535,15 @@
                   "label": "4 or more times a week"
                 }
               ],
-              "help": "AUDIT-C question 1."
+              "help": "AUDIT-C question 1.",
+              "showIf": {
+                "questionId": "patient.ageBand",
+                "in": [
+                  "young-teen",
+                  "older-teen",
+                  "adult"
+                ]
+              }
             },
             {
               "id": "g_audit2",
@@ -627,7 +644,15 @@
                   "label": "Prefer not to say"
                 }
               ],
-              "help": "Optional and confidential. It can matter for safe prescribing."
+              "help": "Optional and confidential. It can matter for safe prescribing.",
+              "showIf": {
+                "questionId": "patient.ageBand",
+                "in": [
+                  "young-teen",
+                  "older-teen",
+                  "adult"
+                ]
+              }
             },
             {
               "id": "g_drugs_detail",
@@ -646,7 +671,14 @@
               "id": "g_occupation",
               "label": "What is your occupation?",
               "type": "text",
-              "required": false
+              "required": false,
+              "showIf": {
+                "questionId": "patient.ageBand",
+                "in": [
+                  "older-teen",
+                  "adult"
+                ]
+              }
             }
           ]
         },
@@ -680,7 +712,26 @@
                   "label": "Not applicable to me"
                 }
               ],
-              "help": "This affects which medicines and tests are safe."
+              "help": "This affects which medicines and tests are safe.",
+              "showIf": {
+                "all": [
+                  {
+                    "questionId": "patient.ageBand",
+                    "in": [
+                      "young-teen",
+                      "older-teen",
+                      "adult"
+                    ]
+                  },
+                  {
+                    "questionId": "patient.sexAtBirth",
+                    "in": [
+                      "FEMALE",
+                      "INTERSEX"
+                    ]
+                  }
+                ]
+              }
             },
             {
               "id": "g_pregnancy_weeks",

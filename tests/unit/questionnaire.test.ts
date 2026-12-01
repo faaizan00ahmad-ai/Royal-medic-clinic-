@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { evalShowIf, redFlagMatches, validateAnswers, visibleKeys } from "@/lib/questionnaire/evaluate";
+import {
+  ageBand,
+  evalShowIf,
+  redFlagMatches,
+  validateAnswers,
+  visibleKeys,
+} from "@/lib/questionnaire/evaluate";
 import {
   DraftFileSchema,
   draftToContent,
@@ -173,5 +179,36 @@ describe("builder validation (D-29)", () => {
       ],
     });
     expect(r.success).toBe(false);
+  });
+});
+
+describe("age rules in the general questionnaire (persona 2, pending clinical approval)", () => {
+  const draft = DraftFileSchema.parse(
+    JSON.parse(readFileSync("prisma/seed/data/questionnaires-draft.json", "utf8")),
+  );
+  const general = draftToContent(draft.questionnaires.find((q) => q.key === "general")!);
+  const vis = (age: number, sex: string) =>
+    visibleKeys(general.sections, {}, { ageYears: age, ageBand: ageBand(age), sexAtBirth: sex });
+  it("hides lifestyle, occupation and pregnancy questions for a young child", () => {
+    const v = vis(6, "FEMALE");
+    for (const k of ["g_smoking", "g_audit1", "g_drugs", "g_occupation", "g_pregnancy"])
+      expect(v.has(k)).toBe(false);
+  });
+  it("shows them for adults; pregnancy only for female or intersex", () => {
+    const f = vis(30, "FEMALE");
+    for (const k of ["g_smoking", "g_audit1", "g_drugs", "g_occupation", "g_pregnancy"])
+      expect(f.has(k)).toBe(true);
+    expect(vis(30, "MALE").has("g_pregnancy")).toBe(false);
+    expect(vis(14, "MALE").has("g_occupation")).toBe(false);
+    expect(vis(14, "MALE").has("g_smoking")).toBe(true);
+  });
+  it("bands", () => {
+    expect([ageBand(11), ageBand(12), ageBand(16), ageBand(18), ageBand(undefined)]).toEqual([
+      "child",
+      "young-teen",
+      "older-teen",
+      "adult",
+      undefined,
+    ]);
   });
 });

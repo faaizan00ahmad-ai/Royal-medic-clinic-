@@ -14,6 +14,18 @@ import type {
 /** Registration context available to showIf as "patient.<field>". */
 export type PatientContext = Record<string, string | number | undefined>;
 
+/**
+ * Age band for questionnaire rules (persona 2): "patient.ageBand" in showIf. Bands, pending
+ * Dr Khalid's approval: child (under 12), young-teen (12-15), older-teen (16-17), adult (18+).
+ */
+export function ageBand(ageYears: number | undefined): string | undefined {
+  if (ageYears === undefined || !Number.isFinite(ageYears)) return undefined;
+  if (ageYears < 12) return "child";
+  if (ageYears < 16) return "young-teen";
+  if (ageYears < 18) return "older-teen";
+  return "adult";
+}
+
 function valueOf(id: string, answers: Answers, ctx: PatientContext): AnswerValue | undefined {
   if (id.startsWith("patient.")) {
     const v = ctx[id.slice("patient.".length)];
