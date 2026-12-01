@@ -4,7 +4,7 @@ import { ActionForm, Submit } from "../../_lib/ActionForm";
 import { listClosures, listDoctorsForAdmin, upcomingClosureClashes } from "@/server/domain/admin-catalogue";
 import { fmtWhen } from "@/lib/time";
 import { dbDateToStr, fmtDateStr, minutesToHHMM, todayLocal } from "@/lib/time";
-import { addClosureAction, bulkCancelAction, deleteClosureAction } from "../hours/actions";
+import { addBankHolidaysAction, addClosureAction, bulkCancelAction, deleteClosureAction } from "../hours/actions";
 
 export const metadata = { title: "Closed days" };
 
@@ -15,6 +15,7 @@ export default async function ClosedDays() {
     listDoctorsForAdmin(actor),
     upcomingClosureClashes(actor),
   ]);
+  const thisYear = Number(todayLocal(new Date()).slice(0, 4));
   const mine = doctors.filter((d) => user.role !== "DOCTOR" || d.id === user.doctorId);
   return (
     <>
@@ -87,6 +88,23 @@ export default async function ClosedDays() {
               <Submit>Add closure</Submit>
             </ActionForm>
           </div>
+          {user.role !== "DOCTOR" ? (
+            <div className="card">
+              <h2 style={{ fontSize: "1.05rem" }}>Irish bank holidays</h2>
+              <p className="small mut">
+                Closes the clinic on every public holiday (Christmas, St Stephen&rsquo;s Day, Easter Monday and the others).
+                Days already closed are skipped.
+              </p>
+              <div className="row">
+                {[thisYear, thisYear + 1].map((y) => (
+                  <ActionForm action={addBankHolidaysAction} key={y}>
+                    <input type="hidden" name="year" value={y} />
+                    <Submit className="btn ghost sm">Add {y} bank holidays</Submit>
+                  </ActionForm>
+                ))}
+              </div>
+            </div>
+          ) : null}
         </div>
         <div className="col">
           <div className="tablewrap">

@@ -85,11 +85,11 @@ export default async function ContactPage() {
             />
             {closures.length ? (
               <div className="note" style={{ marginTop: 12, marginBottom: 0 }}>
-                <b>Upcoming closures:</b>{" "}
+                <b>Closed:</b>{" "}
                 {closures
                   .map(
                     (c) =>
-                      `${fmtDateStr(c.startDate)}${c.endDate !== c.startDate ? ` to ${fmtDateStr(c.endDate)}` : ""}${c.reason ? ` (${c.reason})` : ""}`,
+                      `${fmtDateStr(c.startDate)}${c.endDate !== c.startDate ? ` to ${fmtDateStr(c.endDate)}` : ""}${c.partial ? " (part of the day)" : ""}`,
                   )
                   .join("; ")}
               </div>

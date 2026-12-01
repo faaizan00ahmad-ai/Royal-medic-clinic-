@@ -19,9 +19,9 @@ async function fillDetails(page: Page, email: string) {
   await expect(page.getByRole("heading", { name: "Your details" })).toBeVisible();
   await page.getByLabel("First name").fill("Aoife");
   await page.getByLabel("Surname").fill("Testpatient");
-  await page.getByLabel("Day").fill("15");
-  await page.getByLabel("Month").selectOption("7");
-  await page.getByLabel("Year").fill("1959");
+  await page.getByLabel("Day", { exact: true }).fill("15");
+  await page.getByLabel("Month", { exact: true }).selectOption("7");
+  await page.getByLabel("Year", { exact: true }).fill("1959");
   await page.getByRole("radio", { name: "Female" }).check();
   await page.getByLabel("Mobile number").fill("086 123 4567");
   await page.getByLabel("Email address").fill(email);
@@ -81,7 +81,7 @@ test("new patient books (pay at clinic), changes the time on the way, and can ma
   // "Change time" goes back to the time step and keeps the hold until a new time is chosen.
   await page.getByRole("button", { name: "Change time" }).click();
   await expect(page.getByRole("heading", { name: "Pick a time" })).toBeVisible();
-  await page.locator(".slots .slot").nth(1).click();
+  await page.locator(".slots .slot:not(.sel)").first().click();
   await page.getByRole("button", { name: "Continue", exact: true }).click();
 
   await fillDetails(page, `e2e-${Date.now()}@example.test`);

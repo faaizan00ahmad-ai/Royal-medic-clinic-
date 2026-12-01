@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { runAdmin, str } from "../../_lib/action";
 import {
   addClosure,
+  addBankHolidays,
   addExtraSession,
   ClosureSchema,
   deleteClosure,
@@ -87,6 +88,17 @@ export async function addClosureAction(_p: unknown, f: FormData) {
     return r.clashes.length
       ? `Closed. ${r.clashes.length} existing booking(s) fall inside this closure (${r.clashes.map((c) => c.reference).join(", ")}). Use “Cancel all and notify” below, or keep them.`
       : "Closed. Those days have gone from the booking page.";
+  });
+}
+
+export async function addBankHolidaysAction(_p: unknown, f: FormData) {
+  return runAdmin("hours.manage", async ({ actor }) => {
+    const year = Number(str(f, "year"));
+    const r = await addBankHolidays(actor, year);
+    revalidatePath("/admin/closed-days");
+    return r.added
+      ? `Added ${r.added} bank holiday(s) for ${year}.${r.skipped ? ` ${r.skipped} were already closed.` : ""}`
+      : `All ${year} bank holidays are already closed.`;
   });
 }
 

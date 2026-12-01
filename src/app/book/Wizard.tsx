@@ -757,9 +757,14 @@ export function Wizard(p: Props) {
               No questions for this appointment. The doctor will ask anything needed at your visit.
             </p>
           ) : null}
-          {(qs ?? []).map((q) => (
+          {(qs ?? []).map((q, qi) => (
             <div key={q.versionId}>
-              {qs && qs.length > 1 ? <h3 style={{ margin: "14px 0 8px" }}>{q.title}</h3> : null}
+              {/* Persona 9: internal questionnaire names stay in the admin; patients see a neutral heading. */}
+              {qs && qs.length > 1 ? (
+                <h3 style={{ margin: "14px 0 8px" }}>
+                  Part {qi + 1} of {qs.length}
+                </h3>
+              ) : null}
               <QuestionnaireForm
                 idPrefix={q.versionId}
                 sections={q.sections}

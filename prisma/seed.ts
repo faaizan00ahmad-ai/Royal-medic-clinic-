@@ -16,6 +16,7 @@ import bcrypt from "bcryptjs";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient, type Prisma } from "../src/generated/prisma/client";
 import { CATEGORIES, FAQS, SERVICES } from "./seed/catalogue";
+import { irishPublicHolidays } from "../src/lib/irishHolidays";
 import { DraftFileSchema, draftToContent } from "../src/lib/schemas/questionnaire";
 import { DEFAULT_TEMPLATES, type TemplateKind } from "../src/lib/emailTemplates";
 import { CONTENT_DEFAULTS, type ContentKey } from "../src/lib/content";
@@ -151,6 +152,20 @@ async function main() {
       { locationId: location.id, doctorId: null, weekday, startMin: 18 * 60, endMin: 22 * 60 },
     ]);
     await db.weeklyHours.createMany({ data: rows });
+  }
+
+  // ── Irish public holidays as whole-clinic closures (this year and next; idempotent) ──
+  {
+    const today = new Date().toISOString().slice(0, 10);
+    const y = Number(today.slice(0, 4));
+    for (const h of [...irishPublicHolidays(y), ...irishPublicHolidays(y + 1)]) {
+      if (h.date < today) continue;
+      const day = new Date(h.date + "T00:00:00Z");
+      if (await db.timeOff.findFirst({ where: { doctorId: null, startDate: day } })) continue;
+      await db.timeOff.create({
+        data: { startDate: day, endDate: day, reason: "Bank holiday: " + h.name, showOnSite: true },
+      });
+    }
   }
 
   // ── FAQs, content blocks, templates ──

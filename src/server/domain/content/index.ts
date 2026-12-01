@@ -288,7 +288,7 @@ export const getPublicClosures = cached(
     ).map((t) => ({
       startDate: dbDateToStr(t.startDate),
       endDate: dbDateToStr(t.endDate),
-      reason: t.reason,
+      // Persona 9: internal closure reasons (e.g. "Dr away") are never shown publicly.
       partial: t.startMin !== null,
     })),
   ["closures"],

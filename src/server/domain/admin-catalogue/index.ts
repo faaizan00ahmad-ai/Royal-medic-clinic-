@@ -15,6 +15,7 @@ import { addDays, dateStrToDb, dbDateToStr, isDateStr, localParts, localToUtc, t
 import { DomainError } from "../errors";
 import { audit, type Actor } from "../audit";
 import { assertCan } from "../staff/permissions";
+import { irishPublicHolidays } from "@/lib/irishHolidays";
 
 // ───────────────────────── Services ─────────────────────────
 
@@ -427,6 +428,41 @@ export const ClosureSchema = z.object({
   reason: z.string().trim().max(120).default(""),
   showOnSite: z.boolean().default(true),
 });
+
+/**
+ * Persona 4: add Irish public holidays for `year` as whole-clinic closures. Idempotent: a day
+ * that already has a whole-clinic closure starting on it is skipped. Past dates are skipped.
+ */
+export async function addBankHolidays(actor: Actor, year: number) {
+  assertCan(actor, "hours.manage");
+  if (!Number.isInteger(year) || year < 2024 || year > 2100) throw new DomainError("VALIDATION", "Choose a valid year.");
+  const today = todayLocal(new Date());
+  const days = irishPublicHolidays(year).filter((h) => h.date >= today);
+  const existing = await db.timeOff.findMany({
+    where: { doctorId: null, startDate: { in: days.map((h) => dateStrToDb(h.date)) } },
+    select: { startDate: true },
+  });
+  const have = new Set(existing.map((e) => dbDateToStr(e.startDate)));
+  const add = days.filter((h) => !have.has(h.date));
+  if (add.length) {
+    await db.$transaction(async (tx) => {
+      await tx.timeOff.createMany({
+        data: add.map((h) => ({
+          startDate: dateStrToDb(h.date),
+          endDate: dateStrToDb(h.date),
+          reason: `Bank holiday: ${h.name}`,
+          showOnSite: true,
+        })),
+      });
+      await audit(tx, actor, "closure.add", {
+        entityType: "TimeOff",
+        summary: `Added ${add.length} bank holiday closure(s) for ${year}`,
+      });
+    });
+    invalidate([TAGS.closures]);
+  }
+  return { added: add.length, skipped: days.length - add.length };
+}
 
 /** Add a closure; returns active appointments that clash so staff can cancel and notify. */
 export async function addClosure(actor: Actor, input: z.infer<typeof ClosureSchema>) {
