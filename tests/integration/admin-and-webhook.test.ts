@@ -12,6 +12,7 @@ import {
 import {
   addClosure,
   closureClashes,
+  upcomingClosureClashes,
   DoctorSchema,
   saveDoctor,
   saveWeeklyHours,
@@ -347,5 +348,52 @@ describe("persona fixes", () => {
     expect(
       await db.messageLog.count({ where: { appointmentId: evening.appointmentId, kind: "CANCELLED" } }),
     ).toBe(1);
+  });
+
+  it("V-7: a doctor sees and bulk-cancels only their own patients inside closures", async () => {
+    const d = addDays(day, 21);
+    const mine = await book("v7a@example.test", 10 * 60, d1, "CLINIC", d);
+    const theirs = await book("v7b@example.test", 10 * 60, d2, "CLINIC", d);
+    const clinic = await addClosure(as("owner"), {
+      doctorId: null,
+      startDate: d,
+      endDate: d,
+      startMin: null,
+      endMin: null,
+      reason: "Clinic shut",
+      showOnSite: false,
+    });
+    const other = await addClosure(as("owner"), {
+      doctorId: d2,
+      startDate: d,
+      endDate: d,
+      startMin: null,
+      endMin: null,
+      reason: "Leave",
+      showOnSite: false,
+    });
+    const banner = await upcomingClosureClashes(as("doc1"));
+    const seen = banner.flatMap((g) => g.appointments.map((a) => a.id));
+    expect(seen).toContain(mine.appointmentId);
+    expect(seen).not.toContain(theirs.appointmentId);
+    await expect(cancelBookingsInClosure(as("doc1"), clinic.id, "x")).rejects.toThrow();
+    await expect(cancelBookingsInClosure(as("doc1"), other.id, "x")).rejects.toThrow();
+    for (const id of [mine.appointmentId, theirs.appointmentId])
+      expect((await db.appointment.findUniqueOrThrow({ where: { id } })).status).toBe("CONFIRMED");
+    const own = await addClosure(as("doc1"), {
+      doctorId: d1,
+      startDate: d,
+      endDate: d,
+      startMin: null,
+      endMin: null,
+      reason: "Ill",
+      showOnSite: false,
+    });
+    expect(own.clashes.map((c) => c.id)).toEqual([mine.appointmentId]);
+    const res = await cancelBookingsInClosure(as("doc1"), own.id, "Doctor unavailable");
+    expect(res.cancelled).toBe(1);
+    expect((await db.appointment.findUniqueOrThrow({ where: { id: theirs.appointmentId } })).status).toBe(
+      "CONFIRMED",
+    );
   });
 });

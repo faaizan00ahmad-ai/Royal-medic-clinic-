@@ -490,22 +490,25 @@ export async function addClosure(actor: Actor, input: z.infer<typeof ClosureSche
     return row;
   });
   invalidate([TAGS.closures]);
-  return { id: t.id, clashes: await closureClashes(t.id) };
+  return { id: t.id, clashes: await closureClashes(t.id, user.role === "DOCTOR" ? (user.doctorId ?? null) : undefined) };
 }
 
 /**
  * Active bookings that fall inside a closure (BUG-4.3): exact local window in the clinic
  * timezone (whole days or the given times), any overlap, including checked-in and live holds.
  */
-export async function closureClashes(closureId: string) {
+export async function closureClashes(closureId: string, onlyDoctorId?: string | null) {
   const t = await db.timeOff.findUnique({ where: { id: closureId } });
   if (!t) return [];
+  // V-7: a doctor only ever sees (and can act on) their own patients' bookings.
+  if (onlyDoctorId !== undefined && t.doctorId && t.doctorId !== onlyDoctorId) return [];
+  const doctorFilter = onlyDoctorId !== undefined ? onlyDoctorId ?? "" : t.doctorId;
   const startDate = dbDateToStr(t.startDate);
   const endDate = dbDateToStr(t.endDate);
   const partial = t.startMin !== null && t.endMin !== null;
   const rows = await db.appointment.findMany({
     where: {
-      ...(t.doctorId ? { doctorId: t.doctorId } : {}),
+      ...(doctorFilter !== null ? { doctorId: doctorFilter } : {}),
       startsAt: { lt: localToUtc(addDays(endDate, 1), 0) ?? new Date(`${endDate}T23:59:59Z`) },
       blockedUntil: { gt: localToUtc(startDate, 0) ?? new Date(`${startDate}T00:00:00Z`) },
       OR: [
@@ -530,17 +533,22 @@ export async function closureClashes(closureId: string) {
 
 /** "Doctor ill" (BUG-4.4): list affected bookings per upcoming closure. */
 export async function upcomingClosureClashes(actor: Actor) {
+  const user = assertCan(actor, "hours.manage");
+  const scope = user.role === "DOCTOR" ? (user.doctorId ?? null) : undefined;
   const closures = await listClosures(actor);
   const out: {
     closureId: string;
+    /** V-7: false when a doctor may only view (whole-clinic closure). */
+    canCancel: boolean;
     label: string;
     appointments: { id: string; reference: string; startsAt: Date; status: string }[];
   }[] = [];
   for (const c of closures) {
-    const list = (await closureClashes(c.id)).filter((x) => x.status !== "HELD");
+    const list = (await closureClashes(c.id, scope)).filter((x) => x.status !== "HELD");
     if (list.length)
       out.push({
         closureId: c.id,
+        canCancel: user.role !== "DOCTOR" || c.doctorId === user.doctorId,
         label: `${c.doctor?.name ?? "Whole clinic"} · ${dbDateToStr(c.startDate)}${dbDateToStr(c.endDate) !== dbDateToStr(c.startDate) ? ` to ${dbDateToStr(c.endDate)}` : ""}`,
         appointments: list,
       });

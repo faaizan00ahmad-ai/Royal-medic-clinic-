@@ -4,7 +4,12 @@ import { ActionForm, Submit } from "../../_lib/ActionForm";
 import { listClosures, listDoctorsForAdmin, upcomingClosureClashes } from "@/server/domain/admin-catalogue";
 import { fmtWhen } from "@/lib/time";
 import { dbDateToStr, fmtDateStr, minutesToHHMM, todayLocal } from "@/lib/time";
-import { addBankHolidaysAction, addClosureAction, bulkCancelAction, deleteClosureAction } from "../hours/actions";
+import {
+  addBankHolidaysAction,
+  addClosureAction,
+  bulkCancelAction,
+  deleteClosureAction,
+} from "../hours/actions";
 
 export const metadata = { title: "Closed days" };
 
@@ -29,20 +34,26 @@ export default async function ClosedDays() {
             {g.appointments.length} booking(s) fall inside a closure ({g.label}):
           </b>{" "}
           {g.appointments.map((a) => `${a.reference} ${fmtWhen(a.startsAt)}`).join("; ")}
-          <ActionForm
-            action={bulkCancelAction}
-            confirm={`Cancel all ${g.appointments.length} booking(s), email the patients and refund online payments?`}
-            style={{ marginTop: 8 }}
-          >
-            <input type="hidden" name="closureId" value={g.closureId} />
-            <div className="row2">
-              <label className="field">
-                Message reason (no health details)
-                <input name="reason" defaultValue="The doctor is unavailable" />
-              </label>
-              <Submit className="btn sm">Cancel all and notify</Submit>
-            </div>
-          </ActionForm>
+          {g.canCancel ? (
+            <ActionForm
+              action={bulkCancelAction}
+              confirm={`Cancel all ${g.appointments.length} booking(s), email the patients and refund online payments?`}
+              style={{ marginTop: 8 }}
+            >
+              <input type="hidden" name="closureId" value={g.closureId} />
+              <div className="row2">
+                <label className="field">
+                  Message reason (no health details)
+                  <input name="reason" defaultValue="The doctor is unavailable" />
+                </label>
+                <Submit className="btn sm">Cancel all and notify</Submit>
+              </div>
+            </ActionForm>
+          ) : (
+            <p className="small" style={{ marginTop: 8 }}>
+              Ask reception or the practice manager to cancel these.
+            </p>
+          )}
         </div>
       ))}
       <div className="dash2">
@@ -92,8 +103,8 @@ export default async function ClosedDays() {
             <div className="card">
               <h2 style={{ fontSize: "1.05rem" }}>Irish bank holidays</h2>
               <p className="small mut">
-                Closes the clinic on every public holiday (Christmas, St Stephen&rsquo;s Day, Easter Monday and the others).
-                Days already closed are skipped.
+                Closes the clinic on every public holiday (Christmas, St Stephen&rsquo;s Day, Easter Monday
+                and the others). Days already closed are skipped.
               </p>
               <div className="row">
                 {[thisYear, thisYear + 1].map((y) => (

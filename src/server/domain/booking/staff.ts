@@ -364,9 +364,16 @@ export async function cancelBookingsInClosure(
   reason: string,
 ): Promise<{ cancelled: number; failed: string[] }> {
   assertCan(actor, "appointments.manage");
-  assertCan(actor, "hours.manage");
+  const user = assertCan(actor, "hours.manage");
   const { closureClashes } = await import("../admin-catalogue");
-  const list = (await closureClashes(closureId)).filter(
+  // V-7: a doctor may bulk-cancel only inside their own time off, and only their own patients.
+  let scope: string | null | undefined;
+  if (user.role === "DOCTOR") {
+    const t = await db.timeOff.findUnique({ where: { id: closureId }, select: { doctorId: true } });
+    if (!t || !user.doctorId || t.doctorId !== user.doctorId) throw new DomainError("FORBIDDEN");
+    scope = user.doctorId;
+  }
+  const list = (await closureClashes(closureId, scope)).filter(
     (a) => a.status === "CONFIRMED" || a.status === "PENDING_PAYMENT",
   );
   let cancelled = 0;
