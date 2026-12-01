@@ -8,7 +8,6 @@ import { JsonLd } from "@/components/site/JsonLd";
 import { ShellFrame, TopBar } from "@/components/site/SiteChrome";
 import { clinicJsonLd } from "@/components/site/seo";
 import {
-  addressLine,
   ga4Id,
   getClinicHours,
   getContent,
@@ -80,47 +79,62 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
           <div className="fgrid">
             <div>
               <b>{location.name}</b>
-              <p>
+              <address>
                 {location.addressLine1}
                 <br />
                 {location.addressLine2}
                 {location.addressLine2 ? <br /> : null}
                 {location.town} {location.eircode}
-              </p>
+              </address>
             </div>
             <div>
               <b>Contact</b>
-              <p>
+              <ul className="flist">
                 {location.phones.map((p) => (
-                  <a key={p} href={telHref(p)}>
-                    {p}
-                  </a>
+                  <li key={p}>
+                    <a href={telHref(p)}>{p}</a>
+                  </li>
                 ))}
-                <br />
-                <a href={`mailto:${location.email}`}>{location.email}</a>
-              </p>
+                <li>
+                  <a href={`mailto:${location.email}`}>{location.email}</a>
+                </li>
+              </ul>
             </div>
             <div>
               <b>Services</b>
-              <p>
-                {topServices.map((s, i) => (
-                  <span key={s.slug}>
+              <ul className="flist">
+                {topServices.map((s) => (
+                  <li key={s.slug}>
                     <Link href={`/services/${s.slug}`}>{s.name}</Link>
-                    {i < topServices.length - 1 ? " · " : ""}
-                  </span>
+                  </li>
                 ))}
-                {" · "}
-                <Link href="/evening-weekend-gp-waterford">Evening and weekend GP</Link>
-              </p>
+                <li>
+                  <Link href="/evening-weekend-gp-waterford">Evening and weekend GP</Link>
+                </li>
+              </ul>
             </div>
             <div>
               <b>Legal</b>
-              <p>
-                <Link href="/privacy">Privacy</Link> <Link href="/terms">Terms</Link>{" "}
-                <Link href="/cookies">Cookies</Link>{" "}
-                <Link href="/cancellation-policy">Cancellation policy</Link>{" "}
-                <Link href="/accessibility">Accessibility</Link> <CookieSettingsLink />
-              </p>
+              <ul className="flist">
+                <li>
+                  <Link href="/privacy">Privacy</Link>
+                </li>
+                <li>
+                  <Link href="/terms">Terms</Link>
+                </li>
+                <li>
+                  <Link href="/cookies">Cookies</Link>
+                </li>
+                <li>
+                  <Link href="/cancellation-policy">Cancellation policy</Link>
+                </li>
+                <li>
+                  <Link href="/accessibility">Accessibility</Link>
+                </li>
+                <li>
+                  <CookieSettingsLink />
+                </li>
+              </ul>
             </div>
           </div>
           {lead ? (
@@ -133,14 +147,17 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
           ) : null}
           <p className="fine">
             <b style={{ color: "var(--ink)" }}>This service is not for emergencies.</b> In an emergency call
-            112 or 999. <span className="sr-only">{addressLine(location)}</span>
+            112 or 999.
           </p>
-          <p className="fine small">
-            © {new Date().getFullYear()} {location.name}.{" "}
-            <Link className="staffin" href="/admin/login" prefetch={false}>
+          {/* .fbottom is a flex row: extra badges (e.g. a demo-data ribbon) can sit here. */}
+          <div className="fbottom">
+            <p className="small">
+              © {new Date().getFullYear()} {location.name}
+            </p>
+            <Link className="staffin small" href="/admin/login" prefetch={false}>
               <Icon name="lock" size={14} /> Staff sign in
             </Link>
-          </p>
+          </div>
         </footer>
       </ShellFrame>
       <div className="mbar">

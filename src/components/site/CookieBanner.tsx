@@ -36,6 +36,12 @@ export function CookieBanner() {
     if (open) ref.current?.focus();
   }, [open]);
 
+  // While the banner is open on a phone, the sticky Call/Book bar steps aside (CSS: body.cookie-open .mbar).
+  useEffect(() => {
+    document.body.classList.toggle("cookie-open", open);
+    return () => document.body.classList.remove("cookie-open");
+  }, [open]);
+
   if (!open) return null;
   const choose = (a: boolean, m: boolean) => {
     writeConsent({ analytics: a, maps: m });
