@@ -35,9 +35,11 @@ export async function saveHoursAction(_p: unknown, f: FormData) {
   return runAdmin("hours.manage", async ({ actor }) => {
     const doctorId = str(f, "doctorId") || null;
     const ranges = [0, 1, 2, 3, 4, 5, 6].flatMap((d) => parseRanges(str(f, `d${d}`), d));
-    await saveWeeklyHours(actor, doctorId, ranges);
+    const r = await saveWeeklyHours(actor, doctorId, ranges);
     revalidatePath("/admin/hours");
-    return null;
+    return r.outside.length
+      ? `Saved. ${r.outside.length} upcoming booking(s) are now outside these hours and were kept: ${r.outside.map((x) => x.reference).join(", ")}. Open them in Appointments to move or cancel.`
+      : null;
   });
 }
 

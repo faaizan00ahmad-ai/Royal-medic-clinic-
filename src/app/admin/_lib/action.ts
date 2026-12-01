@@ -3,6 +3,7 @@ import { unstable_rethrow } from "next/navigation";
 import { isDomainError } from "@/server/domain/errors";
 import type { Permission } from "@/server/domain/staff/permissions";
 import { log } from "@/server/infra/logger";
+import { retryFailedRevalidations, takeFailedRevalidations } from "@/server/infra/cache";
 import { ZodError } from "zod";
 import { errorCopy, type ActionResult } from "@/lib/errors";
 import { friendlyMessage } from "@/lib/schemas/patient";
@@ -16,7 +17,15 @@ export async function runAdmin<T = null>(
   const ctx = await staffOrNull(perm);
   if (!ctx) return { ok: false, error: "FORBIDDEN", message: errorCopy("FORBIDDEN") };
   try {
-    return { ok: true, data: await fn(ctx) };
+    const data = await fn(ctx);
+    // D-30: if the public site could not be refreshed, retry once and say so honestly.
+    const failed = takeFailedRevalidations();
+    if (failed.length && !retryFailedRevalidations(failed)) {
+      log.warn("admin.revalidate_pending", { tags: failed });
+      const note = "Saved. The website may take up to 5 minutes to update.";
+      return { ok: true, data: (typeof data === "string" ? `${data} ${note}` : note) as T };
+    }
+    return { ok: true, data };
   } catch (e) {
     unstable_rethrow(e); // let redirect()/notFound() through
     if (isDomainError(e))

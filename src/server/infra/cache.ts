@@ -23,6 +23,32 @@ export const TAGS = {
 export const SAFETY_REVALIDATE_SEC = 300;
 
 /** Revalidate tags after a committed admin change. Never throws (SYNC-03 AC1). */
+/**
+ * D-30 / SYNC-03: tags that failed to revalidate in this request. The admin action layer reads
+ * them to show "may take up to 5 minutes" and one retry is attempted; the 300 s ISR safety net
+ * guarantees convergence either way.
+ */
+const failedTags = new Set<string>();
+
+export function takeFailedRevalidations(): string[] {
+  const out = [...failedTags];
+  failedTags.clear();
+  return out;
+}
+
+/** Retry once; returns true when everything succeeded this time. */
+export function retryFailedRevalidations(tags: string[]): boolean {
+  let ok = true;
+  for (const t of tags) {
+    try {
+      revalidateTag(t);
+    } catch {
+      ok = false;
+    }
+  }
+  return ok;
+}
+
 export function invalidate(tags: string[]): boolean {
   let ok = true;
   for (const t of new Set(tags)) {
@@ -30,6 +56,7 @@ export function invalidate(tags: string[]): boolean {
       revalidateTag(t);
     } catch (e) {
       ok = false;
+      if (process.env.NODE_ENV !== "test") failedTags.add(t);
       // Outside a request (seed, tests, scripts) there is nothing to revalidate.
       if (process.env.NODE_ENV !== "test") log.warn("cache.revalidate_failed", { tag: t, err: e });
     }

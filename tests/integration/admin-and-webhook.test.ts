@@ -9,7 +9,13 @@ import {
   listAppointments,
   setAppointmentStatus,
 } from "@/server/domain/booking/staff";
-import { addClosure, closureClashes, DoctorSchema, saveDoctor } from "@/server/domain/admin-catalogue";
+import {
+  addClosure,
+  closureClashes,
+  DoctorSchema,
+  saveDoctor,
+  saveWeeklyHours,
+} from "@/server/domain/admin-catalogue";
 import { confirmMockPayment, handleStripeEvent } from "@/server/domain/payments";
 import { buildClinicalPacket } from "@/server/domain/clinical";
 import { exportCsv, subjectAccessZip } from "@/server/domain/privacy/admin";
@@ -248,6 +254,22 @@ describe("roles and scoping (M3)", () => {
 });
 
 describe("persona fixes", () => {
+  it("D-19: shortening hours lists upcoming bookings now outside them", async () => {
+    const h = await book("hrs@example.test", 20 * 60, d2);
+    const r = await saveWeeklyHours(
+      as("owner"),
+      d2,
+      [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({ weekday, startMin: 8 * 60, endMin: 12 * 60 })),
+    );
+    expect(r.outside.map((x) => x.id)).toContain(h.appointmentId);
+    // restore all-day hours for later tests
+    await saveWeeklyHours(
+      as("owner"),
+      d2,
+      [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({ weekday, startMin: 0, endMin: 1440 })),
+    );
+  });
+
   it("D-08: a doctor cannot be shown on the website without a Medical Council number", async () => {
     const input = DoctorSchema.parse({ name: "Dr New", showOnSite: true, bookableOnline: true });
     await expect(saveDoctor(as("owner"), null, input)).rejects.toMatchObject({ code: "VALIDATION" });

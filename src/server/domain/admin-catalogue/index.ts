@@ -11,7 +11,7 @@ import { setSetting } from "@/server/infra/settings";
 import { CONTENT_SCHEMAS, type ContentKey } from "@/lib/content";
 import { SETTINGS, type SettingKey, type SettingValue } from "@/lib/schemas/settings";
 import { normaliseEircode, slugify } from "@/lib/format";
-import { addDays, dateStrToDb, dbDateToStr, isDateStr, localToUtc, todayLocal } from "@/lib/time";
+import { addDays, dateStrToDb, dbDateToStr, isDateStr, localParts, localToUtc, todayLocal } from "@/lib/time";
 import { DomainError } from "../errors";
 import { audit, type Actor } from "../audit";
 import { assertCan } from "../staff/permissions";
@@ -320,6 +320,29 @@ export async function saveWeeklyHours(
     });
   });
   invalidate([TAGS.hours]);
+  // D-19: list upcoming bookings that now fall outside this doctor's hours (they are kept; staff decide).
+  if (!doctorId) return { outside: [] as { id: string; reference: string; startsAt: Date }[] };
+  const upcoming = await db.appointment.findMany({
+    where: { doctorId, startsAt: { gt: new Date() }, status: { in: ["CONFIRMED", "PENDING_PAYMENT"] } },
+    select: { id: true, reference: true, startsAt: true, endsAt: true },
+    orderBy: { startsAt: "asc" },
+    take: 500,
+  });
+  const extras = await db.extraSession.findMany({
+    where: { doctorId, date: { gte: dateStrToDb(todayLocal(new Date())) } },
+  });
+  const outside = upcoming.filter((ap) => {
+    const st = localParts(ap.startsAt);
+    const end = st.minutes + Math.round((ap.endsAt.getTime() - ap.startsAt.getTime()) / 60_000);
+    const inWeekly = parsed.some(
+      (r) => r.weekday === st.weekday && r.startMin <= st.minutes && end <= r.endMin,
+    );
+    const inExtra = extras.some(
+      (e) => dbDateToStr(e.date) === st.date && e.startMin <= st.minutes && end <= e.endMin,
+    );
+    return !inWeekly && !inExtra;
+  });
+  return { outside: outside.map(({ id, reference, startsAt }) => ({ id, reference, startsAt })) };
 }
 
 export async function listHours(doctorId: string | null) {
