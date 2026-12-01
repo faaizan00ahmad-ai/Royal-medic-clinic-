@@ -10,6 +10,7 @@ import type { AnswerValue, Answers } from "@/lib/schemas/questionnaire";
 import type { KnownPatientSummary } from "@/server/domain/patients";
 import type { ResolvedQuestionnaire } from "@/server/domain/questionnaires/resolve";
 import { ageOn } from "@/lib/time";
+import { telHref } from "@/lib/format";
 
 export interface WizardService {
   slug: string;
@@ -343,7 +344,7 @@ export function Wizard(p: Props) {
       </h1>
       <p className="small" style={{ margin: "6px 0 14px" }}>
         Not an emergency service: for severe chest pain, difficulty breathing, stroke symptoms or heavy bleeding call <a href="tel:112">112</a> or{" "}
-        <a href="tel:999">999</a>. Questions about booking? Call <a href={`tel:${p.clinicPhone.replace(/\s/g, "")}`}>{p.clinicPhone}</a>.
+        <a href="tel:999">999</a>. Questions about booking? Call <a href={telHref(p.clinicPhone)}>{p.clinicPhone}</a>.
       </p>
       <nav aria-label="Booking progress">
         <ol className="steps">

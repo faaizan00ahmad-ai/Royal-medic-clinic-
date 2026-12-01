@@ -23,7 +23,8 @@ export function rlKey(kind: string, id: string): string {
 
 /** Limits in one place (architecture.md §8.3). */
 export const LIMITS = {
-  loginIp: [20, 900],
+  loginIp: [200, 900], // ceiling for one IP (a clinic shares one public IP)
+  loginIpAccount: [10, 900], // per account from one IP
   loginAccount: [5, 900],
   holdIp: [20, 600],
   submitIp: [10, 3600],

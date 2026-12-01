@@ -152,6 +152,9 @@ export const DoctorSchema = z.object({
 export async function saveDoctor(actor: Actor, id: string | null, input: z.infer<typeof DoctorSchema>) {
   const user = assertCan(actor, actor.type === "USER" && actor.user.role === "DOCTOR" ? "hours.manage" : "doctors.manage");
   if (user.role === "DOCTOR" && (!id || id !== user.doctorId)) throw new DomainError("FORBIDDEN");
+  // D-08: Medical Council Guide 60.4: a doctor shown on the website must show their registration number.
+  if (input.showOnSite && !input.imcNumber && user.role !== "DOCTOR")
+    throw new DomainError("VALIDATION", "Add the Medical Council registration number before showing this doctor on the website, or untick “Show on the website”.");
   const data = { ...input, yearsExperience: input.yearsExperience ?? null };
   const saved = await db.$transaction(async (tx) => {
     const d = id

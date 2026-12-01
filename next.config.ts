@@ -61,7 +61,36 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     // Old-site routes (the current site is an SPA; mainly hash routes) and friendly aliases.
+    // D-10: old site (single-page app at royalclinicmedics.ie) and common legacy paths -> new pages.
+    // Hash routes (/#services) never reach the server; the home page covers them.
+    const old: [string, string][] = [
+      ["/index.html", "/"],
+      ["/home", "/"],
+      ["/about-us", "/about"],
+      ["/our-story", "/about"],
+      ["/team", "/about"],
+      ["/our-team", "/about"],
+      ["/doctor", "/about"],
+      ["/our-services", "/services"],
+      ["/service", "/services"],
+      ["/pricing", "/prices"],
+      ["/price-list", "/prices"],
+      ["/fees", "/prices"],
+      ["/faq", "/faqs"],
+      ["/contact-us", "/contact"],
+      ["/location", "/contact"],
+      ["/booking", "/book"],
+      ["/book-appointment", "/book"],
+      ["/book-online", "/book"],
+      ["/appointments", "/book"],
+      ["/privacy-policy", "/privacy"],
+      ["/terms-and-conditions", "/terms"],
+      ["/terms-of-use", "/terms"],
+      ["/cookie-policy", "/cookies"],
+      ["/services/blood-collection", "/services/blood-tests"],
+    ];
     return [
+      ...old.map(([source, destination]) => ({ source, destination, permanent: true })),
       { source: "/doctors", destination: "/about", permanent: true },
       { source: "/services/phone-consultation", destination: "/services/gp-consultation", permanent: true },
       { source: "/evening-gp", destination: "/evening-weekend-gp-waterford", permanent: true },

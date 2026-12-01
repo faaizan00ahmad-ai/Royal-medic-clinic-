@@ -5,7 +5,7 @@ import { encryptJson, sha256Hex } from "@/server/infra/crypto";
 import { createHold } from "@/server/domain/booking/holds";
 import { submitBooking } from "@/server/domain/booking/submit";
 import { cancelBookingsInClosure, listAppointments, setAppointmentStatus } from "@/server/domain/booking/staff";
-import { addClosure, closureClashes } from "@/server/domain/admin-catalogue";
+import { addClosure, closureClashes, DoctorSchema, saveDoctor } from "@/server/domain/admin-catalogue";
 import { confirmMockPayment, handleStripeEvent } from "@/server/domain/payments";
 import { buildClinicalPacket } from "@/server/domain/clinical";
 import { exportCsv, subjectAccessZip } from "@/server/domain/privacy/admin";
@@ -137,6 +137,13 @@ describe("roles and scoping (M3)", () => {
 });
 
 describe("persona fixes", () => {
+  it("D-08: a doctor cannot be shown on the website without a Medical Council number", async () => {
+    const input = DoctorSchema.parse({ name: "Dr New", showOnSite: true, bookableOnline: true });
+    await expect(saveDoctor(as("owner"), null, input)).rejects.toMatchObject({ code: "VALIDATION" });
+    await expect(saveDoctor(as("owner"), null, { ...input, imcNumber: "123456" })).resolves.toBeTruthy();
+    await expect(saveDoctor(as("owner"), null, { ...input, showOnSite: false })).resolves.toBeTruthy();
+  });
+
   it("BUG-4.1: a doctor profile already linked gives a clear conflict message", async () => {
     const p = inviteStaff(as("owner"), { name: "Dup", email: "dup@aw.test", role: "DOCTOR", doctorId: d1 });
     await expect(p).rejects.toMatchObject({ code: "CONFLICT" });

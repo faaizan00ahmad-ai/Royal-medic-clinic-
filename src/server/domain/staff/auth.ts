@@ -46,7 +46,7 @@ export function passwordProblem(pw: string): string | null {
 /** Verify email-or-username + password. Returns a new session token (not yet 2FA-verified). */
 export async function signIn(email: string, password: string, meta: { ipHash: string; userAgent: string }): Promise<{ token: string; needs2fa: boolean }> {
   const e = email.trim().toLowerCase();
-  if (!(await limit("loginIp", meta.ipHash)) || !(await limit("loginAccount", e))) throw new DomainError("RATE_LIMITED");
+  if (!(await limit("loginIp", meta.ipHash)) || !(await limit("loginIpAccount", `${meta.ipHash}:${e}`)) || !(await limit("loginAccount", e))) throw new DomainError("RATE_LIMITED");
   // One field accepts an email address or a username.
   const user = e.includes("@") ? await db.user.findUnique({ where: { email: e } }) : await db.user.findUnique({ where: { username: e } });
   const ok = await bcrypt.compare(password, user?.passwordHash ?? (await DUMMY_HASH()));
