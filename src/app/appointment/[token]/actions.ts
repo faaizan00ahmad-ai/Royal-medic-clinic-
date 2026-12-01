@@ -10,26 +10,40 @@ import { errorCopy, type ActionResult } from "@/lib/errors";
 const Token = z.string().min(20).max(200);
 
 export async function cancelAction(token: string, reason: string): Promise<ActionResult> {
-  if (!Token.safeParse(token).success) return { ok: false, error: "NOT_FOUND", message: errorCopy("NOT_FOUND") };
-  if (!(await checkRate("manageIp"))) return { ok: false, error: "RATE_LIMITED", message: errorCopy("RATE_LIMITED") };
+  if (!Token.safeParse(token).success)
+    return { ok: false, error: "NOT_FOUND", message: errorCopy("NOT_FOUND") };
+  if (!(await checkRate("manageIp")))
+    return { ok: false, error: "RATE_LIMITED", message: errorCopy("RATE_LIMITED") };
   try {
-    await cancelByPatient(token, z.string().max(200).catch("").parse(reason), { type: "PATIENT", ipHash: await clientIpHash() });
+    await cancelByPatient(token, z.string().max(200).catch("").parse(reason), {
+      type: "PATIENT",
+      ipHash: await clientIpHash(),
+    });
     after(kickJobs);
     return { ok: true, data: null };
   } catch (e) {
-    return { ok: false, error: isDomainError(e) ? e.code : "UNKNOWN", message: errorCopy(isDomainError(e) ? e.code : undefined) };
+    return {
+      ok: false,
+      error: isDomainError(e) ? e.code : "UNKNOWN",
+      message: errorCopy(isDomainError(e) ? e.code : undefined),
+    };
   }
 }
 
 export async function rescheduleAction(token: string, start: string): Promise<ActionResult> {
   if (!Token.safeParse(token).success || !z.string().datetime().safeParse(start).success)
     return { ok: false, error: "VALIDATION", message: errorCopy("SLOT_INVALID") };
-  if (!(await checkRate("manageIp"))) return { ok: false, error: "RATE_LIMITED", message: errorCopy("RATE_LIMITED") };
+  if (!(await checkRate("manageIp")))
+    return { ok: false, error: "RATE_LIMITED", message: errorCopy("RATE_LIMITED") };
   try {
     await rescheduleByPatient(token, new Date(start), { type: "PATIENT", ipHash: await clientIpHash() });
     after(kickJobs);
     return { ok: true, data: null };
   } catch (e) {
-    return { ok: false, error: isDomainError(e) ? e.code : "UNKNOWN", message: errorCopy(isDomainError(e) ? e.code : undefined) };
+    return {
+      ok: false,
+      error: isDomainError(e) ? e.code : "UNKNOWN",
+      message: errorCopy(isDomainError(e) ? e.code : undefined),
+    };
   }
 }

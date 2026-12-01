@@ -17,7 +17,8 @@ import { signBookAgain } from "../patients";
 
 export { buildIcs } from "./ics";
 
-const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const esc = (s: string) =>
+  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 export function appUrl(path = ""): string {
   return `${env().APP_URL.replace(/\/$/, "")}${path}`;
@@ -28,7 +29,9 @@ export function manageUrl(appointmentId: string, version: number): string {
 }
 
 async function template(kind: TemplateKind) {
-  const row = await db.messageTemplate.findUnique({ where: { kind_channel_locale: { kind, channel: "EMAIL", locale: "en" } } });
+  const row = await db.messageTemplate.findUnique({
+    where: { kind_channel_locale: { kind, channel: "EMAIL", locale: "en" } },
+  });
   return row ? { subject: row.subject, body: row.body } : DEFAULT_TEMPLATES[kind];
 }
 
@@ -46,7 +49,9 @@ async function footer(): Promise<Footer> {
   ]);
   return {
     clinicName: loc?.name ?? "Royal Medics Clinic",
-    address: loc ? [loc.addressLine1, loc.addressLine2, `${loc.town} ${loc.eircode}`].filter(Boolean).join(", ") : "",
+    address: loc
+      ? [loc.addressLine1, loc.addressLine2, `${loc.town} ${loc.eircode}`].filter(Boolean).join(", ")
+      : "",
     phone: loc?.phones[0] ?? "",
     doctorLine: doc ? `${doc.name}${doc.imcNumber ? `, Medical Council reg. no. ${doc.imcNumber}` : ""}` : "",
   };
@@ -68,7 +73,11 @@ function layoutHtml(text: string, f: Footer): string {
 </table></td></tr></table></body></html>`;
 }
 
-export async function renderEmail(kind: TemplateKind, values: Partial<Record<Placeholder, string>>, override?: { subject: string; body: string }) {
+export async function renderEmail(
+  kind: TemplateKind,
+  values: Partial<Record<Placeholder, string>>,
+  override?: { subject: string; body: string },
+) {
   const t = override ?? (await template(kind));
   const f = await footer();
   const vals = { clinicPhone: f.phone, address: f.address, ...values };
@@ -81,7 +90,14 @@ type ApptForEmail = NonNullable<Awaited<ReturnType<typeof loadAppointment>>>;
 function loadAppointment(id: string) {
   return db.appointment.findUnique({
     where: { id },
-    include: { patient: true, doctor: true, location: true, service: true, bookedByContact: true, payments: true },
+    include: {
+      patient: true,
+      doctor: true,
+      location: true,
+      service: true,
+      bookedByContact: true,
+      payments: true,
+    },
   });
 }
 
@@ -113,7 +129,9 @@ export function appointmentValues(a: ApptForEmail): Partial<Record<Placeholder, 
     directions,
     payment: paymentText(a),
     bookAgain: a.patient ? appUrl(`/book?again=${signBookAgain(a.patient.id)}`) : appUrl("/book"),
-    instructions: a.service.preVisitInstructions ? `\nBefore your appointment: ${a.service.preVisitInstructions}\n` : "",
+    instructions: a.service.preVisitInstructions
+      ? `\nBefore your appointment: ${a.service.preVisitInstructions}\n`
+      : "",
   };
 }
 
@@ -135,8 +153,18 @@ export async function handleEmailJob(payload: Record<string, unknown>): Promise<
     if (!a || !a.patient) return;
     const values = appointmentValues(a);
     if (kind === "CLINIC_NOTIFICATION") {
-      const r = await renderEmail(kind, { ref: a.reference, when: values.when, payment: (typeof payload.event === "string" ? payload.event : a.status).toLowerCase() });
-      await sendEmail({ kind, to: env().CLINIC_NOTIFY_EMAIL, ...r, appointmentId: a.id, idempotencyKey: key });
+      const r = await renderEmail(kind, {
+        ref: a.reference,
+        when: values.when,
+        payment: (typeof payload.event === "string" ? payload.event : a.status).toLowerCase(),
+      });
+      await sendEmail({
+        kind,
+        to: env().CLINIC_NOTIFY_EMAIL,
+        ...r,
+        appointmentId: a.id,
+        idempotencyKey: key,
+      });
       return;
     }
     if (kind === "CANCELLED") values.link = appUrl("/book");
@@ -151,9 +179,18 @@ export async function handleEmailJob(payload: Record<string, unknown>): Promise<
       appointmentId: a.id,
       idempotencyKey: key,
       replyTo: a.location.email,
-      attachments: withIcs ? [{ filename: "appointment.ics", content: buildIcs(a, values.link ?? ""), contentType: "text/calendar; charset=utf-8; method=PUBLISH" }] : undefined,
+      attachments: withIcs
+        ? [
+            {
+              filename: "appointment.ics",
+              content: buildIcs(a, values.link ?? ""),
+              contentType: "text/calendar; charset=utf-8; method=PUBLISH",
+            },
+          ]
+        : undefined,
     });
-    if (kind === "BOOKING_CONFIRMATION") await db.appointment.update({ where: { id: a.id }, data: { confirmationSentAt: new Date() } });
+    if (kind === "BOOKING_CONFIRMATION")
+      await db.appointment.update({ where: { id: a.id }, data: { confirmationSentAt: new Date() } });
     return;
   }
 
@@ -164,8 +201,17 @@ export async function handleEmailJob(payload: Record<string, unknown>): Promise<
       const r = await renderEmail(kind, { name: e.name.split(" ")[0] ?? e.name });
       await sendEmail({ kind, to: e.email, ...r, idempotencyKey: key });
     } else {
-      const r = await renderEmail("CLINIC_NOTIFICATION", { ref: "contact form", when: fmtWhen(e.createdAt), payment: "new enquiry" });
-      await sendEmail({ kind: "CLINIC_NOTIFICATION", to: env().CLINIC_NOTIFY_EMAIL, ...r, idempotencyKey: key });
+      const r = await renderEmail("CLINIC_NOTIFICATION", {
+        ref: "contact form",
+        when: fmtWhen(e.createdAt),
+        payment: "new enquiry",
+      });
+      await sendEmail({
+        kind: "CLINIC_NOTIFICATION",
+        to: env().CLINIC_NOTIFY_EMAIL,
+        ...r,
+        idempotencyKey: key,
+      });
     }
   }
 }
@@ -175,12 +221,19 @@ export async function handleReminderJob(payload: Record<string, unknown>): Promi
   const offsetMin = Number(payload.offsetMin);
   const a = await loadAppointment(id);
   // Re-check state: only still-confirmed appointments at the same time get reminders.
-  if (!a || !a.patient || !["CONFIRMED"].includes(a.status) || a.startsAt.toISOString() !== payload.startsAt) return;
+  if (!a || !a.patient || !["CONFIRMED"].includes(a.status) || a.startsAt.toISOString() !== payload.startsAt)
+    return;
   const kind: TemplateKind = offsetMin >= 600 ? "REMINDER_24H" : "REMINDER_2H";
   const to = recipient(a);
   if (!to || to.endsWith("@invalid.local")) return;
   const r = await renderEmail(kind, appointmentValues(a));
-  await sendEmail({ kind, to, ...r, appointmentId: a.id, idempotencyKey: `${kind}:${a.id}:${a.startsAt.toISOString()}` });
+  await sendEmail({
+    kind,
+    to,
+    ...r,
+    appointmentId: a.id,
+    idempotencyKey: `${kind}:${a.id}:${a.startsAt.toISOString()}`,
+  });
   await db.appointment.update({
     where: { id: a.id },
     data: kind === "REMINDER_24H" ? { reminder24hSentAt: new Date() } : { reminder2hSentAt: new Date() },
@@ -189,13 +242,32 @@ export async function handleReminderJob(payload: Record<string, unknown>): Promi
 
 // ───────────────────────── Enqueue helpers (inside business transactions) ─────────────────────────
 
-export async function enqueueConfirmation(tx: Tx, a: { id: string; startsAt: Date }, opts: { notifyClinic?: boolean; event?: string } = {}) {
+export async function enqueueConfirmation(
+  tx: Tx,
+  a: { id: string; startsAt: Date },
+  opts: { notifyClinic?: boolean; event?: string } = {},
+) {
   const key = a.startsAt.toISOString();
   await enqueue(tx, [
-    { type: "email.send", payload: { kind: "BOOKING_CONFIRMATION", appointmentId: a.id, key: `confirm:${a.id}:${key}` }, idempotencyKey: `confirm:${a.id}:${key}` },
+    {
+      type: "email.send",
+      payload: { kind: "BOOKING_CONFIRMATION", appointmentId: a.id, key: `confirm:${a.id}:${key}` },
+      idempotencyKey: `confirm:${a.id}:${key}`,
+    },
     ...(opts.notifyClinic === false
       ? []
-      : [{ type: "email.send", payload: { kind: "CLINIC_NOTIFICATION", appointmentId: a.id, event: opts.event ?? "new online booking", key: `clinic:${a.id}:${key}` }, idempotencyKey: `clinic:${a.id}:${key}` }]),
+      : [
+          {
+            type: "email.send",
+            payload: {
+              kind: "CLINIC_NOTIFICATION",
+              appointmentId: a.id,
+              event: opts.event ?? "new online booking",
+              key: `clinic:${a.id}:${key}`,
+            },
+            idempotencyKey: `clinic:${a.id}:${key}`,
+          },
+        ]),
   ]);
   await enqueueReminders(tx, a);
 }
@@ -221,13 +293,26 @@ export async function cancelReminders(tx: Tx, appointmentId: string) {
   for (const off of [1440, 120, 180, 60, 2880]) await cancelByPrefix(tx, `reminder:${off}:${appointmentId}:`);
 }
 
-export async function enqueueAppointmentEmail(tx: Tx, kind: TemplateKind, a: { id: string; startsAt: Date }, extra: Record<string, unknown> = {}) {
+export async function enqueueAppointmentEmail(
+  tx: Tx,
+  kind: TemplateKind,
+  a: { id: string; startsAt: Date },
+  extra: Record<string, unknown> = {},
+) {
   const key = `${kind}:${a.id}:${a.startsAt.toISOString()}:${Date.now()}`;
-  await enqueue(tx, { type: "email.send", payload: { kind, appointmentId: a.id, key, ...extra }, idempotencyKey: key });
+  await enqueue(tx, {
+    type: "email.send",
+    payload: { kind, appointmentId: a.id, key, ...extra },
+    idempotencyKey: key,
+  });
 }
 
 /** Direct (non-queued) send for one-time codes and staff tokens: secrets never sit in the job table. */
-export async function sendDirect(kind: TemplateKind, to: string, values: Partial<Record<Placeholder, string>>) {
+export async function sendDirect(
+  kind: TemplateKind,
+  to: string,
+  values: Partial<Record<Placeholder, string>>,
+) {
   const r = await renderEmail(kind, values);
   await sendEmail({ kind, to, ...r });
 }

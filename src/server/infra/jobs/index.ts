@@ -39,7 +39,10 @@ export async function cancelByPrefix(tx: Tx | typeof db, prefix: string): Promis
   });
 }
 
-export type JobHandler = (payload: Record<string, unknown>, job: { id: string; attempts: number }) => Promise<void>;
+export type JobHandler = (
+  payload: Record<string, unknown>,
+  job: { id: string; attempts: number },
+) => Promise<void>;
 export type JobHandlers = Record<string, JobHandler>;
 
 const BACKOFF_MIN = [1, 2, 5, 15, 30, 60, 120, 240];
@@ -52,7 +55,10 @@ interface ClaimedJob {
   maxAttempts: number;
 }
 
-export async function runDue(handlers: JobHandlers, opts: { limit?: number } = {}): Promise<{ ran: number; failed: number }> {
+export async function runDue(
+  handlers: JobHandlers,
+  opts: { limit?: number } = {},
+): Promise<{ ran: number; failed: number }> {
   const limit = opts.limit ?? 10;
   const worker = randomUUID();
   // Re-queue jobs stuck in RUNNING (crashed worker) for > 5 minutes.
@@ -72,7 +78,10 @@ export async function runDue(handlers: JobHandlers, opts: { limit?: number } = {
     try {
       if (!handler) throw new Error(`No handler for job type ${job.type}`);
       await handler((job.payload ?? {}) as Record<string, unknown>, { id: job.id, attempts: job.attempts });
-      await db.job.update({ where: { id: job.id }, data: { status: "SUCCEEDED", completedAt: new Date(), lockedAt: null } });
+      await db.job.update({
+        where: { id: job.id },
+        data: { status: "SUCCEEDED", completedAt: new Date(), lockedAt: null },
+      });
     } catch (e) {
       failed++;
       const dead = job.attempts >= job.maxAttempts;

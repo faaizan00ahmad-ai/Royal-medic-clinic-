@@ -10,7 +10,12 @@ import { assertCan } from "../staff/permissions";
 export const EnquirySchema = z.object({
   name: z.string().trim().min(1, "Please enter your name").max(80),
   email: z.string().trim().toLowerCase().email("Please enter a valid email").max(200),
-  phone: z.string().trim().max(30).optional().transform((v) => v || undefined),
+  phone: z
+    .string()
+    .trim()
+    .max(30)
+    .optional()
+    .transform((v) => v || undefined),
   message: z.string().trim().min(5, "Please write a short message").max(2000),
   privacy: z.literal(true, { message: "Please confirm you have read the privacy notice" }),
   website: z.string().max(0).optional(), // honeypot: must stay empty
@@ -24,13 +29,29 @@ export async function createEnquiry(input: EnquiryInput): Promise<{ id: string |
   if (input.website || Date.now() - input.startedAt < 3000) return { id: null };
   const policies = await getSetting("policies");
   const id = await db.$transaction(async (tx) => {
-    const e = await tx.enquiry.create({ data: { name: input.name, email: input.email, phone: input.phone ?? null, message: input.message } });
+    const e = await tx.enquiry.create({
+      data: { name: input.name, email: input.email, phone: input.phone ?? null, message: input.message },
+    });
     await tx.consentRecord.create({
-      data: { type: "PRIVACY_NOTICE", granted: true, policyVersion: policies.privacyVersion, enquiryId: e.id, source: "contact" },
+      data: {
+        type: "PRIVACY_NOTICE",
+        granted: true,
+        policyVersion: policies.privacyVersion,
+        enquiryId: e.id,
+        source: "contact",
+      },
     });
     await enqueue(tx, [
-      { type: "email.send", payload: { kind: "ENQUIRY_AUTOREPLY", enquiryId: e.id, key: `enq-auto:${e.id}` }, idempotencyKey: `enq-auto:${e.id}` },
-      { type: "email.send", payload: { kind: "CLINIC_NOTIFICATION", enquiryId: e.id, key: `enq-clinic:${e.id}` }, idempotencyKey: `enq-clinic:${e.id}` },
+      {
+        type: "email.send",
+        payload: { kind: "ENQUIRY_AUTOREPLY", enquiryId: e.id, key: `enq-auto:${e.id}` },
+        idempotencyKey: `enq-auto:${e.id}`,
+      },
+      {
+        type: "email.send",
+        payload: { kind: "CLINIC_NOTIFICATION", enquiryId: e.id, key: `enq-clinic:${e.id}` },
+        idempotencyKey: `enq-clinic:${e.id}`,
+      },
     ]);
     return e.id;
   });
@@ -49,8 +70,14 @@ export async function countNewEnquiries(): Promise<number> {
 export async function setEnquiryStatus(actor: Actor, id: string, status: "NEW" | "REPLIED" | "CLOSED") {
   const user = assertCan(actor, "enquiries.manage");
   await db.$transaction(async (tx) => {
-    const e = await tx.enquiry.update({ where: { id }, data: { status, handledById: user.id } }).catch(() => null);
+    const e = await tx.enquiry
+      .update({ where: { id }, data: { status, handledById: user.id } })
+      .catch(() => null);
     if (!e) throw new DomainError("NOT_FOUND");
-    await audit(tx, actor, "enquiry.status", { entityType: "Enquiry", entityId: id, summary: `Enquiry marked ${status.toLowerCase()}` });
+    await audit(tx, actor, "enquiry.status", {
+      entityType: "Enquiry",
+      entityId: id,
+      summary: `Enquiry marked ${status.toLowerCase()}`,
+    });
   });
 }

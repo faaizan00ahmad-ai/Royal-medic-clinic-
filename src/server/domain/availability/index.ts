@@ -25,7 +25,10 @@ export interface AvailabilityQuery {
   staff?: boolean;
 }
 
-export async function buildEngineInput(q: AvailabilityQuery, client: Tx | typeof db = db): Promise<EngineInput | null> {
+export async function buildEngineInput(
+  q: AvailabilityQuery,
+  client: Tx | typeof db = db,
+): Promise<EngineInput | null> {
   const now = q.now ?? new Date();
   const service = await client.service.findUnique({
     where: { id: q.serviceId },
@@ -49,15 +52,31 @@ export async function buildEngineInput(q: AvailabilityQuery, client: Tx | typeof
 
   if (!doctorIds.length)
     return {
-      tz, now, fromDate, days, durationMin: service.durationMin, bufferAfterMin: service.bufferAfterMin,
-      slotIntervalMin: booking.slotIntervalMin, minNoticeMin: booking.minNoticeMin, maxDaysAhead: booking.maxDaysAhead,
-      doctorIds: [], weekly: [], extras: [], timeOff: [], busy: [],
+      tz,
+      now,
+      fromDate,
+      days,
+      durationMin: service.durationMin,
+      bufferAfterMin: service.bufferAfterMin,
+      slotIntervalMin: booking.slotIntervalMin,
+      minNoticeMin: booking.minNoticeMin,
+      maxDaysAhead: booking.maxDaysAhead,
+      doctorIds: [],
+      weekly: [],
+      extras: [],
+      timeOff: [],
+      busy: [],
     };
 
   const [weekly, extras, timeOff, busy] = await Promise.all([
-    client.weeklyHours.findMany({ where: { doctorId: { in: doctorIds }, ...(location ? { locationId: location.id } : {}) } }),
+    client.weeklyHours.findMany({
+      where: { doctorId: { in: doctorIds }, ...(location ? { locationId: location.id } : {}) },
+    }),
     client.extraSession.findMany({
-      where: { doctorId: { in: doctorIds }, date: { gte: dateStrToDb(fromDate), lte: dateStrToDb(lastDate) } },
+      where: {
+        doctorId: { in: doctorIds },
+        date: { gte: dateStrToDb(fromDate), lte: dateStrToDb(lastDate) },
+      },
     }),
     client.timeOff.findMany({
       where: {
@@ -94,8 +113,18 @@ export async function buildEngineInput(q: AvailabilityQuery, client: Tx | typeof
     maxDaysAhead: q.staff ? Math.max(booking.maxDaysAhead, 365) : booking.maxDaysAhead,
     ignoreMinNotice: q.ignoreMinNotice ?? false,
     doctorIds,
-    weekly: weekly.map((w) => ({ doctorId: w.doctorId!, weekday: w.weekday, startMin: w.startMin, endMin: w.endMin })),
-    extras: extras.map((e) => ({ doctorId: e.doctorId, date: dbDateToStr(e.date), startMin: e.startMin, endMin: e.endMin })),
+    weekly: weekly.map((w) => ({
+      doctorId: w.doctorId!,
+      weekday: w.weekday,
+      startMin: w.startMin,
+      endMin: w.endMin,
+    })),
+    extras: extras.map((e) => ({
+      doctorId: e.doctorId,
+      date: dbDateToStr(e.date),
+      startMin: e.startMin,
+      endMin: e.endMin,
+    })),
     timeOff: timeOff.map((t) => ({
       doctorId: t.doctorId,
       startDate: dbDateToStr(t.startDate),
@@ -117,12 +146,22 @@ export async function getNextAvailable(serviceId: string, now = new Date()) {
   const res = await getAvailability({ serviceId, days: 21, now });
   if (!res) return null;
   const f = firstSlot(res);
-  return f ? { date: f.date, t: f.slot.t, start: f.slot.start, days: res.days.slice(0, 7) } : { date: null, t: null, start: null, days: res.days.slice(0, 7) };
+  return f
+    ? { date: f.date, t: f.slot.t, start: f.slot.start, days: res.days.slice(0, 7) }
+    : { date: null, t: null, start: null, days: res.days.slice(0, 7) };
 }
 
 export async function serviceBySlug(slug: string) {
   return db.service.findUnique({
     where: { slug },
-    select: { id: true, slug: true, name: true, durationMin: true, priceCents: true, bookableOnline: true, active: true },
+    select: {
+      id: true,
+      slug: true,
+      name: true,
+      durationMin: true,
+      priceCents: true,
+      bookableOnline: true,
+      active: true,
+    },
   });
 }

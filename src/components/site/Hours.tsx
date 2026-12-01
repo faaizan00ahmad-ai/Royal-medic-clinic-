@@ -19,7 +19,11 @@ export function HoursBlock({ hours, note }: { hours: HoursDay[]; note?: string }
           </div>
         );
       })}
-      {note ? <p className="small mut" style={{ margin: "10px 0 0" }}>{note}</p> : null}
+      {note ? (
+        <p className="small mut" style={{ margin: "10px 0 0" }}>
+          {note}
+        </p>
+      ) : null}
     </div>
   );
 }

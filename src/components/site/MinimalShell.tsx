@@ -10,7 +10,9 @@ export async function MinimalShell({ children }: { children: React.ReactNode }) 
   const phone = location.phones[0] ?? "";
   return (
     <>
-      {paymentsAreMocked() ? <div className="testbar">TEST MODE: payments are simulated and no money is taken.</div> : null}
+      {paymentsAreMocked() ? (
+        <div className="testbar">TEST MODE: payments are simulated and no money is taken.</div>
+      ) : null}
       <a className="skip" href="#main">
         Skip to content
       </a>
@@ -28,10 +30,12 @@ export async function MinimalShell({ children }: { children: React.ReactNode }) 
         </main>
         <footer className="site">
           <p className="fine">
-            {location.name}, {location.addressLine1}, {location.addressLine2}, {location.town} {location.eircode}
+            {location.name}, {location.addressLine1}, {location.addressLine2}, {location.town}{" "}
+            {location.eircode}
           </p>
           <p className="fine">
-            <b style={{ color: "var(--ink)" }}>This service is not for emergencies.</b> In an emergency call 112 or 999.
+            <b style={{ color: "var(--ink)" }}>This service is not for emergencies.</b> In an emergency call
+            112 or 999.
           </p>
         </footer>
       </div>

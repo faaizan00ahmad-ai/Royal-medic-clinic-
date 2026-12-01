@@ -40,7 +40,9 @@ const nextConfig: NextConfig = {
     serverActions: { allowedOrigins: [appHost], bodySizeLimit: "1mb" },
     authInterrupts: true,
     // Local PGlite serves one query at a time: build with fewer workers when BUILD_CPUS is set.
-    ...(process.env.BUILD_CPUS ? { cpus: Number(process.env.BUILD_CPUS), staticGenerationMaxConcurrency: 2 } : {}),
+    ...(process.env.BUILD_CPUS
+      ? { cpus: Number(process.env.BUILD_CPUS), staticGenerationMaxConcurrency: 2 }
+      : {}),
   },
   images: {
     formats: ["image/avif", "image/webp"],

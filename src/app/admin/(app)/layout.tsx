@@ -12,7 +12,10 @@ import { logoutAction } from "../login/actions";
 import { DiaryPoller } from "../_lib/DiaryPoller";
 import { devRelaxedSecurity } from "@/server/infra/devflags";
 
-export const metadata: Metadata = { title: { default: "Clinic admin", template: "%s · Admin · Royal Medics" }, robots: { index: false, follow: false } };
+export const metadata: Metadata = {
+  title: { default: "Clinic admin", template: "%s · Admin · Royal Medics" },
+  robots: { index: false, follow: false },
+};
 export const dynamic = "force-dynamic";
 
 const NAV: (NavItem & { perm: Permission })[] = [
@@ -39,7 +42,9 @@ const NAV: (NavItem & { perm: Permission })[] = [
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const { user } = await requireStaff();
   const newEnq = can(user, "enquiries.manage") ? await countNewEnquiries() : 0;
-  const items = NAV.filter((n) => can(user, n.perm)).map(({ perm: _p, ...n }) => (n.href === "/admin/enquiries" ? { ...n, badge: newEnq } : n));
+  const items = NAV.filter((n) => can(user, n.perm)).map(({ perm: _p, ...n }) =>
+    n.href === "/admin/enquiries" ? { ...n, badge: newEnq } : n,
+  );
   return (
     <>
       {devRelaxedSecurity() ? (
@@ -47,7 +52,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           DEV MODE: 2FA and password policy relaxed (local development only)
         </div>
       ) : null}
-      {paymentsAreMocked() ? <div className="testbar">TEST MODE: payments are simulated (no Stripe keys configured).</div> : null}
+      {paymentsAreMocked() ? (
+        <div className="testbar">TEST MODE: payments are simulated (no Stripe keys configured).</div>
+      ) : null}
       <a className="skip" href="#main">
         Skip to content
       </a>
@@ -69,7 +76,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
               </button>
             </form>
             {can(user, "enquiries.manage") ? (
-              <Link className="circ" href="/admin/enquiries" aria-label={`Enquiries${newEnq ? `, ${newEnq} new` : ""}`}>
+              <Link
+                className="circ"
+                href="/admin/enquiries"
+                aria-label={`Enquiries${newEnq ? `, ${newEnq} new` : ""}`}
+              >
                 <Icon name="bell" size={20} />
                 {newEnq ? <i /> : null}
               </Link>

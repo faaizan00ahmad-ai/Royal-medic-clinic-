@@ -20,7 +20,10 @@ export default async function Settings() {
   ]);
   return (
     <>
-      <AdminHead title="Settings" intro="Clinic details are used on the Contact page, footer, emails and Google structured data." />
+      <AdminHead
+        title="Settings"
+        intro="Clinic details are used on the Contact page, footer, emails and Google structured data."
+      />
       <div className="dash2">
         <div className="col">
           <ActionForm action={saveLocationAction} className="card">
@@ -67,7 +70,10 @@ export default async function Settings() {
           </ActionForm>
           <ActionForm action={savePoliciesAction} className="card">
             <h2 style={{ fontSize: "1.05rem" }}>Policies, reviews and SEO</h2>
-            <p className="small mut">Bump a policy version when the solicitor-approved text changes; new consents record the new version.</p>
+            <p className="small mut">
+              Bump a policy version when the solicitor-approved text changes; new consents record the new
+              version.
+            </p>
             <div className="formgrid">
               <label className="field">
                 Privacy version
@@ -96,18 +102,34 @@ export default async function Settings() {
             </label>
             <label className="field">
               Home page description
-              <textarea name="defaultDescription" rows={2} defaultValue={seo.defaultDescription} maxLength={170} />
+              <textarea
+                name="defaultDescription"
+                rows={2}
+                defaultValue={seo.defaultDescription}
+                maxLength={170}
+              />
             </label>
             <Submit>Save</Submit>
           </ActionForm>
         </div>
         <div className="col">
-          <ActionForm action={saveBookingAction} className="card" success="Saved. Booking uses these rules now.">
+          <ActionForm
+            action={saveBookingAction}
+            className="card"
+            success="Saved. Booking uses these rules now."
+          >
             <h2 style={{ fontSize: "1.05rem" }}>Booking rules</h2>
             <div className="formgrid">
               <label className="field">
                 Slot grid (minutes)
-                <input name="slotIntervalMin" type="number" min={5} max={60} step={5} defaultValue={booking.slotIntervalMin} />
+                <input
+                  name="slotIntervalMin"
+                  type="number"
+                  min={5}
+                  max={60}
+                  step={5}
+                  defaultValue={booking.slotIntervalMin}
+                />
               </label>
               <label className="field">
                 Minimum notice (minutes)
@@ -115,7 +137,13 @@ export default async function Settings() {
               </label>
               <label className="field">
                 Book up to (days ahead)
-                <input name="maxDaysAhead" type="number" min={1} max={365} defaultValue={booking.maxDaysAhead} />
+                <input
+                  name="maxDaysAhead"
+                  type="number"
+                  min={1}
+                  max={365}
+                  defaultValue={booking.maxDaysAhead}
+                />
               </label>
               <label className="field">
                 Hold length (minutes)
@@ -123,15 +151,30 @@ export default async function Settings() {
               </label>
               <label className="field">
                 Free changes until (hours before)
-                <input name="cancelWindowHours" type="number" min={0} max={168} defaultValue={booking.cancelWindowHours} />
+                <input
+                  name="cancelWindowHours"
+                  type="number"
+                  min={0}
+                  max={168}
+                  defaultValue={booking.cancelWindowHours}
+                />
               </label>
               <label className="field">
                 Max upcoming bookings per patient
-                <input name="maxActiveBookingsPerPatient" type="number" min={1} max={20} defaultValue={booking.maxActiveBookingsPerPatient} />
+                <input
+                  name="maxActiveBookingsPerPatient"
+                  type="number"
+                  min={1}
+                  max={20}
+                  defaultValue={booking.maxActiveBookingsPerPatient}
+                />
               </label>
               <label className="field">
                 Reminders (hours before, comma separated)
-                <input name="reminders" defaultValue={booking.reminderOffsetsMin.map((m) => m / 60).join(", ")} />
+                <input
+                  name="reminders"
+                  defaultValue={booking.reminderOffsetsMin.map((m) => m / 60).join(", ")}
+                />
               </label>
               <label className="field">
                 Medical card holders
@@ -154,17 +197,31 @@ export default async function Settings() {
           <ActionForm action={saveSecurityAction} className="card">
             <h2 style={{ fontSize: "1.05rem" }}>Security and clinical data</h2>
             <label className="chk">
-              <input type="checkbox" name="require2fa" defaultChecked={security.require2fa} /> Require 2-step verification for all staff (recommended)
+              <input type="checkbox" name="require2fa" defaultChecked={security.require2fa} /> Require 2-step
+              verification for all staff (recommended)
             </label>
             <label className="field">
               Sign out after inactivity (minutes)
-              <input name="sessionIdleMin" type="number" min={5} max={240} defaultValue={security.sessionIdleMin} />
+              <input
+                name="sessionIdleMin"
+                type="number"
+                min={5}
+                max={240}
+                defaultValue={security.sessionIdleMin}
+              />
             </label>
             <label className="chk">
-              <input type="checkbox" name="adminCanViewClinical" defaultChecked={clinical.adminCanViewClinical} disabled={user.role !== "OWNER"} /> Admin role may view health answers (owner only)
+              <input
+                type="checkbox"
+                name="adminCanViewClinical"
+                defaultChecked={clinical.adminCanViewClinical}
+                disabled={user.role !== "OWNER"}
+              />{" "}
+              Admin role may view health answers (owner only)
             </label>
             <label className="chk">
-              <input type="checkbox" name="uploadsEnabled" defaultChecked={clinical.uploadsEnabled} /> Patients may upload documents
+              <input type="checkbox" name="uploadsEnabled" defaultChecked={clinical.uploadsEnabled} />{" "}
+              Patients may upload documents
             </label>
             <label className="field">
               Max upload size (MB)

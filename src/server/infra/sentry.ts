@@ -50,13 +50,18 @@ export function reportToSentry(event: string, level: "error" | "warning", detail
     platform: "node",
     environment: process.env.VERCEL_ENV ?? process.env.NODE_ENV ?? "development",
     message: { formatted: event },
-    exception: err ? { values: [{ type: err.error ?? "Error", value: scrub(String(err.message ?? "")) }] } : undefined,
+    exception: err
+      ? { values: [{ type: err.error ?? "Error", value: scrub(String(err.message ?? "")) }] }
+      : undefined,
     tags: { event, route: typeof detail.route === "string" ? detail.route : undefined },
   };
   const envelope = `${JSON.stringify({ event_id: id, sent_at: new Date().toISOString() })}\n${JSON.stringify({ type: "event" })}\n${JSON.stringify(body)}\n`;
   void fetch(dsn.url, {
     method: "POST",
-    headers: { "Content-Type": "application/x-sentry-envelope", "X-Sentry-Auth": `Sentry sentry_version=7, sentry_key=${dsn.key}, sentry_client=royal-medics/1.0` },
+    headers: {
+      "Content-Type": "application/x-sentry-envelope",
+      "X-Sentry-Auth": `Sentry sentry_version=7, sentry_key=${dsn.key}, sentry_client=royal-medics/1.0`,
+    },
     body: envelope,
   }).catch(() => undefined);
 }

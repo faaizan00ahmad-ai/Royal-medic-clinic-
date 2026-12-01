@@ -8,7 +8,11 @@ import { StatusButtons } from "./[id]/Buttons";
 
 export const metadata = { title: "Appointments" };
 
-export default async function Appointments({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+export default async function Appointments({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | undefined>>;
+}) {
   const { actor } = await requireStaff("appointments.view");
   const sp = await searchParams;
   const view = sp.view === "week" ? "week" : "day";
@@ -18,7 +22,14 @@ export default async function Appointments({ searchParams }: { searchParams: Pro
   const to = view === "week" ? addDays(weekStart, 6) : date;
   const list = await listAppointments(actor, { from, to, status: sp.status, search: sp.q });
   const step = view === "week" ? 7 : 1;
-  const qs = (o: Record<string, string>) => new URLSearchParams({ view, date, ...(sp.status ? { status: sp.status } : {}), ...(sp.q ? { q: sp.q } : {}), ...o }).toString();
+  const qs = (o: Record<string, string>) =>
+    new URLSearchParams({
+      view,
+      date,
+      ...(sp.status ? { status: sp.status } : {}),
+      ...(sp.q ? { q: sp.q } : {}),
+      ...o,
+    }).toString();
 
   return (
     <>
@@ -29,26 +40,50 @@ export default async function Appointments({ searchParams }: { searchParams: Pro
       </AdminHead>
       <div className="toolbar" style={{ marginTop: 0 }}>
         <div className="chipbar" role="group" aria-label="View">
-          <Link className={`fchip${view === "day" ? " on" : ""}`} href={`?${qs({ view: "day" })}`} style={{ display: "inline-flex", alignItems: "center", textDecoration: "none" }}>
+          <Link
+            className={`fchip${view === "day" ? " on" : ""}`}
+            href={`?${qs({ view: "day" })}`}
+            style={{ display: "inline-flex", alignItems: "center", textDecoration: "none" }}
+          >
             Day
           </Link>
-          <Link className={`fchip${view === "week" ? " on" : ""}`} href={`?${qs({ view: "week" })}`} style={{ display: "inline-flex", alignItems: "center", textDecoration: "none" }}>
+          <Link
+            className={`fchip${view === "week" ? " on" : ""}`}
+            href={`?${qs({ view: "week" })}`}
+            style={{ display: "inline-flex", alignItems: "center", textDecoration: "none" }}
+          >
             Week
           </Link>
-          <Link className="fchip" href={`?${qs({ date: addDays(date, -step) })}`} style={{ display: "inline-flex", alignItems: "center", textDecoration: "none" }} aria-label="Previous">
+          <Link
+            className="fchip"
+            href={`?${qs({ date: addDays(date, -step) })}`}
+            style={{ display: "inline-flex", alignItems: "center", textDecoration: "none" }}
+            aria-label="Previous"
+          >
             ‹
           </Link>
-          <Link className="fchip" href={`?${qs({ date: todayLocal(new Date()) })}`} style={{ display: "inline-flex", alignItems: "center", textDecoration: "none" }}>
+          <Link
+            className="fchip"
+            href={`?${qs({ date: todayLocal(new Date()) })}`}
+            style={{ display: "inline-flex", alignItems: "center", textDecoration: "none" }}
+          >
             Today
           </Link>
-          <Link className="fchip" href={`?${qs({ date: addDays(date, step) })}`} style={{ display: "inline-flex", alignItems: "center", textDecoration: "none" }} aria-label="Next">
+          <Link
+            className="fchip"
+            href={`?${qs({ date: addDays(date, step) })}`}
+            style={{ display: "inline-flex", alignItems: "center", textDecoration: "none" }}
+            aria-label="Next"
+          >
             ›
           </Link>
         </div>
         <form className="row" method="get">
           <input type="hidden" name="view" value={view} />
           <input type="hidden" name="date" value={date} />
-          <label className="sr-only" htmlFor="st">Status</label>
+          <label className="sr-only" htmlFor="st">
+            Status
+          </label>
           <select id="st" name="status" className="sel2" defaultValue={sp.status ?? ""}>
             <option value="">All statuses</option>
             {DIARY_STATUSES.map((s) => (
@@ -67,7 +102,9 @@ export default async function Appointments({ searchParams }: { searchParams: Pro
         </form>
       </div>
       <h2 style={{ margin: "8px 0 12px" }}>
-        {view === "week" ? `Week of ${fmtDateStr(from)}` : fmtDateStr(date, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
+        {view === "week"
+          ? `Week of ${fmtDateStr(from)}`
+          : fmtDateStr(date, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
       </h2>
       {view === "week" ? (
         <div className="wk">
@@ -79,7 +116,12 @@ export default async function Appointments({ searchParams }: { searchParams: Pro
                   <b>{fmtDateStr(d)}</b>
                 </Link>
                 {items.map((a) => (
-                  <Link key={a.id} className="card" href={`/admin/appointments/${a.id}`} style={{ textDecoration: "none", color: "inherit" }}>
+                  <Link
+                    key={a.id}
+                    className="card"
+                    href={`/admin/appointments/${a.id}`}
+                    style={{ textDecoration: "none", color: "inherit" }}
+                  >
                     <b>{fmtTime(a.startsAt)}</b> {a.patient?.firstName} {a.patient?.lastName?.[0]}.
                     <br />
                     <small className="mut">{a.serviceName}</small>
@@ -104,10 +146,15 @@ export default async function Appointments({ searchParams }: { searchParams: Pro
                   <Link href={`/admin/appointments/${a.id}`} style={{ color: "inherit" }}>
                     {a.patient?.preferredName || a.patient?.firstName} {a.patient?.lastName}
                   </Link>{" "}
-                  {a.source === "ONLINE" ? <span className="pill grey">online</span> : <span className="pill grey">{a.source.toLowerCase()}</span>}
+                  {a.source === "ONLINE" ? (
+                    <span className="pill grey">online</span>
+                  ) : (
+                    <span className="pill grey">{a.source.toLowerCase()}</span>
+                  )}
                 </b>
                 <small>
-                  {a.reference} · {a.serviceName} · {a.doctor.name} · Health questions {a.responses.length ? "✓" : "not completed"}
+                  {a.reference} · {a.serviceName} · {a.doctor.name} · Health questions{" "}
+                  {a.responses.length ? "✓" : "not completed"}
                 </small>
               </div>
               <div className="awhen">

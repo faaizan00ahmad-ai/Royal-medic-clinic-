@@ -8,11 +8,21 @@ import { deleteServiceAction, saveServiceAction } from "../actions";
 
 export const metadata = { title: "Edit service" };
 
-export default async function EditService({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ created?: string }> }) {
+export default async function EditService({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ created?: string }>;
+}) {
   const { id } = await params;
   const { created } = await searchParams;
   const { actor } = await requireStaff("services.manage");
-  const [services, categories, doctors] = await Promise.all([listServicesForAdmin(actor), listCategories(), listDoctorsForAdmin(actor, true)]);
+  const [services, categories, doctors] = await Promise.all([
+    listServicesForAdmin(actor),
+    listCategories(),
+    listDoctorsForAdmin(actor, true),
+  ]);
   const s = id === "new" ? null : services.find((x) => x.id === id);
   if (id !== "new" && !s) notFound();
   const docIds = new Set(s?.doctors.map((d) => d.doctorId) ?? doctors.map((d) => d.id));
@@ -27,7 +37,10 @@ export default async function EditService({ params, searchParams }: { params: Pr
   );
   return (
     <>
-      <AdminHead title={s ? s.name : "New service"} intro="Content rules: no outcome claims, no specialist titles unless on the Specialist Register, no discounts that pressure patients.">
+      <AdminHead
+        title={s ? s.name : "New service"}
+        intro="Content rules: no outcome claims, no specialist titles unless on the Specialist Register, no discounts that pressure patients."
+      >
         <Link className="btn ghost" href="/admin/services">
           ← All services
         </Link>
@@ -48,7 +61,9 @@ export default async function EditService({ params, searchParams }: { params: Pr
             </label>
             <label className="field">
               Web address (slug)
-              <span className="hint">Leave blank to create from the name. Changing it changes the page URL.</span>
+              <span className="hint">
+                Leave blank to create from the name. Changing it changes the page URL.
+              </span>
               <input name="slug" defaultValue={s?.slug ?? ""} />
             </label>
             <label className="field">
@@ -64,7 +79,12 @@ export default async function EditService({ params, searchParams }: { params: Pr
             </label>
             <label className="field">
               Short description
-              <textarea name="shortDescription" rows={2} defaultValue={s?.shortDescription ?? ""} maxLength={300} />
+              <textarea
+                name="shortDescription"
+                rows={2}
+                defaultValue={s?.shortDescription ?? ""}
+                maxLength={300}
+              />
             </label>
             <label className="field">
               Page content (Markdown: ### headings, **bold**, - lists)
@@ -90,7 +110,13 @@ export default async function EditService({ params, searchParams }: { params: Pr
               <label className="field">
                 Price (€)
                 <span className="hint">Leave blank for “not priced online”</span>
-                <input name="priceEuro" inputMode="decimal" defaultValue={s?.priceCents != null ? (s.priceCents / 100).toFixed(2).replace(/\.00$/, "") : ""} />
+                <input
+                  name="priceEuro"
+                  inputMode="decimal"
+                  defaultValue={
+                    s?.priceCents != null ? (s.priceCents / 100).toFixed(2).replace(/\.00$/, "") : ""
+                  }
+                />
               </label>
               <label className="field">
                 Price text override
@@ -99,11 +125,24 @@ export default async function EditService({ params, searchParams }: { params: Pr
               </label>
               <label className="field">
                 Length (minutes)
-                <input name="durationMin" type="number" min={5} step={5} defaultValue={s?.durationMin ?? 15} required />
+                <input
+                  name="durationMin"
+                  type="number"
+                  min={5}
+                  step={5}
+                  defaultValue={s?.durationMin ?? 15}
+                  required
+                />
               </label>
               <label className="field">
                 Buffer after (minutes)
-                <input name="bufferAfterMin" type="number" min={0} step={5} defaultValue={s?.bufferAfterMin ?? 0} />
+                <input
+                  name="bufferAfterMin"
+                  type="number"
+                  min={0}
+                  step={5}
+                  defaultValue={s?.bufferAfterMin ?? 0}
+                />
               </label>
               <label className="field">
                 Payment
@@ -119,16 +158,26 @@ export default async function EditService({ params, searchParams }: { params: Pr
               </label>
             </div>
             {check("bookableOnline", "Bookable online", s?.bookableOnline ?? false)}
-            {check("active", "Show on website", s?.active ?? true, "Untick to hide everywhere (page returns 404)")}
+            {check(
+              "active",
+              "Show on website",
+              s?.active ?? true,
+              "Untick to hide everywhere (page returns 404)",
+            )}
             {check("showOnPrices", "Show on the prices page", s?.showOnPrices ?? true)}
             {check("inPerson", "In person", s?.channels.includes("IN_PERSON") ?? true)}
             {check("phone", "By phone", s?.channels.includes("PHONE") ?? false)}
-            {check("requiresGeneralQuestionnaire", "Ask the general health questionnaire", s?.requiresGeneralQuestionnaire ?? true)}
+            {check(
+              "requiresGeneralQuestionnaire",
+              "Ask the general health questionnaire",
+              s?.requiresGeneralQuestionnaire ?? true,
+            )}
             <fieldset>
               <legend>Doctors who offer it</legend>
               {doctors.map((d) => (
                 <label className="chk" key={d.id}>
-                  <input type="checkbox" name="doctorIds" value={d.id} defaultChecked={docIds.has(d.id)} /> {d.name}
+                  <input type="checkbox" name="doctorIds" value={d.id} defaultChecked={docIds.has(d.id)} />{" "}
+                  {d.name}
                 </label>
               ))}
             </fieldset>
@@ -136,7 +185,11 @@ export default async function EditService({ params, searchParams }: { params: Pr
           <div className="card">
             <label className="field">
               Image URL (optional)
-              <input name="imageUrl" defaultValue={s?.imageUrl ?? ""} placeholder="/images/steth.jpg or https://…" />
+              <input
+                name="imageUrl"
+                defaultValue={s?.imageUrl ?? ""}
+                placeholder="/images/steth.jpg or https://…"
+              />
             </label>
             <label className="field">
               SEO title
@@ -144,14 +197,24 @@ export default async function EditService({ params, searchParams }: { params: Pr
             </label>
             <label className="field">
               SEO description
-              <textarea name="seoDescription" rows={2} defaultValue={s?.seoDescription ?? ""} maxLength={170} />
+              <textarea
+                name="seoDescription"
+                rows={2}
+                defaultValue={s?.seoDescription ?? ""}
+                maxLength={170}
+              />
             </label>
           </div>
           <Submit>{s ? "Save service" : "Create service"}</Submit>
         </div>
       </ActionForm>
       {s ? (
-        <ActionForm action={deleteServiceAction} confirm="Delete this service permanently?" success="Deleted." style={{ marginTop: 18 }}>
+        <ActionForm
+          action={deleteServiceAction}
+          confirm="Delete this service permanently?"
+          success="Deleted."
+          style={{ marginTop: 18 }}
+        >
           <input type="hidden" name="id" value={s.id} />
           <Submit className="btn ghost sm danger">Delete service</Submit>
         </ActionForm>

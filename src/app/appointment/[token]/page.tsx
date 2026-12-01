@@ -20,7 +20,13 @@ const STATUS: Record<string, [string, string]> = {
   CANCELLED: ["Cancelled", "bad"],
 };
 
-export default async function ManagePage({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ booked?: string }> }) {
+export default async function ManagePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ token: string }>;
+  searchParams: Promise<{ booked?: string }>;
+}) {
   const { token } = await params;
   const { booked } = await searchParams;
   if (!(await checkRate("manageIp"))) notFound();
@@ -30,8 +36,11 @@ export default async function ManagePage({ params, searchParams }: { params: Pro
   const devMail = await devEmailMode();
   const tz = a.location.timezone;
   const phones = a.location.phones;
-  const changeable = ["CONFIRMED", "PENDING_PAYMENT"].includes(a.status) && canChangeOnline(a.startsAt, booking.cancelWindowHours);
-  const upcoming = ["CONFIRMED", "PENDING_PAYMENT", "CHECKED_IN"].includes(a.status) && a.startsAt > new Date();
+  const changeable =
+    ["CONFIRMED", "PENDING_PAYMENT"].includes(a.status) &&
+    canChangeOnline(a.startsAt, booking.cancelWindowHours);
+  const upcoming =
+    ["CONFIRMED", "PENDING_PAYMENT", "CHECKED_IN"].includes(a.status) && a.startsAt > new Date();
   const [label, tone] = STATUS[a.status] ?? [a.status, "grey"];
   const paidOnline = a.payments.some((p) => p.status === "SUCCEEDED" && p.provider !== "CLINIC");
   const directions = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${a.location.addressLine2 ?? a.location.addressLine1}, ${a.location.town}, ${a.location.eircode}, Ireland`)}`;
@@ -55,12 +64,17 @@ export default async function ManagePage({ params, searchParams }: { params: Pro
         <div className="wrap" style={{ maxWidth: 620 }}>
           {booked && a.status === "CONFIRMED" ? (
             <div className="card ok-box" style={{ marginBottom: 16 }}>
-              <div className="tick" aria-hidden="true">✓</div>
+              <div className="tick" aria-hidden="true">
+                ✓
+              </div>
               <h1>Your appointment is booked</h1>
-              <p className="mut">A confirmation email is on its way. Reminders are sent 24 hours and 2 hours before.</p>
+              <p className="mut">
+                A confirmation email is on its way. Reminders are sent 24 hours and 2 hours before.
+              </p>
               {devMail ? (
                 <p className="testbar" style={{ borderRadius: 12 }}>
-                  Development mode: no email was sent. This page is the manage link from the confirmation email (bookmark it to test cancel/reschedule); the email text is in Admin → Emails.
+                  Development mode: no email was sent. This page is the manage link from the confirmation
+                  email (bookmark it to test cancel/reschedule); the email text is in Admin → Emails.
                 </p>
               ) : null}
             </div>
@@ -85,12 +99,16 @@ export default async function ManagePage({ params, searchParams }: { params: Pro
               <dd>{a.doctor.name}</dd>
               <dt>Where</dt>
               <dd>
-                {a.channel === "PHONE" ? "By phone: the doctor will call your mobile" : `${a.location.addressLine1}, ${a.location.addressLine2 ?? ""}, ${a.location.town} ${a.location.eircode}`}
+                {a.channel === "PHONE"
+                  ? "By phone: the doctor will call your mobile"
+                  : `${a.location.addressLine1}, ${a.location.addressLine2 ?? ""}, ${a.location.town} ${a.location.eircode}`}
               </dd>
               <dt>Payment</dt>
               <dd>{payment}</dd>
               <dt>Health questions</dt>
-              <dd>{a.responses.length ? "Completed ✓" : "Not completed (the doctor will ask at your visit)"}</dd>
+              <dd>
+                {a.responses.length ? "Completed ✓" : "Not completed (the doctor will ask at your visit)"}
+              </dd>
             </dl>
             {a.service.preVisitInstructions && upcoming ? (
               <p className="note" style={{ marginTop: 14, marginBottom: 0 }}>
@@ -116,7 +134,8 @@ export default async function ManagePage({ params, searchParams }: { params: Pro
               <ManageActions token={token} serviceSlug={a.service.slug} paidOnline={paidOnline} />
             ) : upcoming ? (
               <div className="note" style={{ marginTop: 16, marginBottom: 0 }}>
-                Online changes close {booking.cancelWindowHours} hours before your appointment. To change or cancel, please phone{" "}
+                Online changes close {booking.cancelWindowHours} hours before your appointment. To change or
+                cancel, please phone{" "}
                 {phones.map((p, i) => (
                   <span key={p}>
                     {i ? " or " : ""}
@@ -128,8 +147,9 @@ export default async function ManagePage({ params, searchParams }: { params: Pro
             ) : null}
           </div>
           <p className="small mut" style={{ marginTop: 14 }}>
-            What to bring: photo ID, your medical card and PPS number if you have one, a list of your medications and any letters or results.
-            Running late? Call <a href={telHref(phones[0] ?? "")}>{phones[0]}</a>.
+            What to bring: photo ID, your medical card and PPS number if you have one, a list of your
+            medications and any letters or results. Running late? Call{" "}
+            <a href={telHref(phones[0] ?? "")}>{phones[0]}</a>.
           </p>
           {a.status === "CANCELLED" ? (
             <p>

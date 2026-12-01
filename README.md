@@ -41,14 +41,14 @@ For quick local testing `.env.local` may set `DEV_SKIP_2FA=true` and `DEV_ALLOW_
 
 ### Running without third-party keys
 
-| Missing key | What happens locally |
-|---|---|
-| `STRIPE_SECRET_KEY` | Mock payments: "Pay online" opens `/book/mock-checkout/<id>` with Pay (test) / Cancel. A TEST MODE banner is shown. |
-| `RESEND_API_KEY` and `SMTP_*` | Emails are not sent; each one is stored in the MessageLog with its text (Admin → Emails → Email log). Invite/reset links are also shown on screen (dev only). |
-| `SUPABASE_URL` / `SUPABASE_SECRET_KEY` | Encrypted patient uploads are stored under `./.storage`. |
-| `GOOGLE_MAPS_EMBED_KEY` | Contact page shows the address and a directions link instead of the map. |
-| `GOOGLE_PLACES_API_KEY` | Reviews block shows "Read our reviews on Google" instead of live reviews. |
-| `NEXT_PUBLIC_GA4_ID` | Google Analytics never loads (it only ever loads after cookie consent, and never on booking/admin pages). |
+| Missing key                            | What happens locally                                                                                                                                          |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `STRIPE_SECRET_KEY`                    | Mock payments: "Pay online" opens `/book/mock-checkout/<id>` with Pay (test) / Cancel. A TEST MODE banner is shown.                                           |
+| `RESEND_API_KEY` and `SMTP_*`          | Emails are not sent; each one is stored in the MessageLog with its text (Admin → Emails → Email log). Invite/reset links are also shown on screen (dev only). |
+| `SUPABASE_URL` / `SUPABASE_SECRET_KEY` | Encrypted patient uploads are stored under `./.storage`.                                                                                                      |
+| `GOOGLE_MAPS_EMBED_KEY`                | Contact page shows the address and a directions link instead of the map.                                                                                      |
+| `GOOGLE_PLACES_API_KEY`                | Reviews block shows "Read our reviews on Google" instead of live reviews.                                                                                     |
+| `NEXT_PUBLIC_GA4_ID`                   | Google Analytics never loads (it only ever loads after cookie consent, and never on booking/admin pages).                                                     |
 
 Questionnaires imported from `docs/questionnaires-draft.json` are **not clinically approved**. Locally `DEV_SHOW_UNAPPROVED_QUESTIONNAIRES=true` shows them in booking. In production a doctor approves each version in Admin → Questionnaires before patients see it.
 
@@ -79,16 +79,16 @@ Gmail limits sending (about 500 messages/day for a personal account). The transp
 
 ## Scripts
 
-| Script | Purpose |
-|---|---|
-| `npm run dev` | Development server |
-| `npm run db` | Local PGlite Postgres (keep running) |
-| `npm run db:setup` / `db:deploy` / `db:seed` / `db:wipe` / `db:studio` | Database helpers |
-| `npm run typecheck` / `lint` / `format` | Quality checks |
-| `npm test` | Unit tests (Vitest): availability engine incl. DST, questionnaire logic, crypto, tokens, permissions, env guards, email provider |
-| `npm run test:int` | Integration tests against an in-memory PGlite (or `INTEGRATION_DATABASE_URL`): hold concurrency, booking submit, payments, refunds, patient matching, device tokens, staff auth + TOTP, audit trigger |
-| `npm run test:e2e` | Playwright: full booking journeys (targets `E2E_BASE_URL`, else `APP_URL` from `.env.local`, reusing a running server; otherwise starts `next start` on that port) |
-| `npm run build` / `start` | Production build and server |
+| Script                                                                 | Purpose                                                                                                                                                                                               |
+| ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run dev`                                                          | Development server                                                                                                                                                                                    |
+| `npm run db`                                                           | Local PGlite Postgres (keep running)                                                                                                                                                                  |
+| `npm run db:setup` / `db:deploy` / `db:seed` / `db:wipe` / `db:studio` | Database helpers                                                                                                                                                                                      |
+| `npm run typecheck` / `lint` / `format`                                | Quality checks                                                                                                                                                                                        |
+| `npm test`                                                             | Unit tests (Vitest): availability engine incl. DST, questionnaire logic, crypto, tokens, permissions, env guards, email provider                                                                      |
+| `npm run test:int`                                                     | Integration tests against an in-memory PGlite (or `INTEGRATION_DATABASE_URL`): hold concurrency, booking submit, payments, refunds, patient matching, device tokens, staff auth + TOTP, audit trigger |
+| `npm run test:e2e`                                                     | Playwright: full booking journeys (targets `E2E_BASE_URL`, else `APP_URL` from `.env.local`, reusing a running server; otherwise starts `next start` on that port)                                    |
+| `npm run build` / `start`                                              | Production build and server                                                                                                                                                                           |
 
 ## Deployment (Vercel + Supabase)
 

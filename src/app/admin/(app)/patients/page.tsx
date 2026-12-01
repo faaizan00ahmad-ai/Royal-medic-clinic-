@@ -11,10 +11,14 @@ export const metadata = { title: "Patients" };
 export default async function Patients({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const { actor } = await requireStaff("patients.view");
   const { q = "" } = await searchParams;
-  const list = q.trim().length >= 2 ? await searchPatients(actor, q.slice(0, 100)) : await listRecentPatients(actor);
+  const list =
+    q.trim().length >= 2 ? await searchPatients(actor, q.slice(0, 100)) : await listRecentPatients(actor);
   return (
     <>
-      <AdminHead title="Patients" intro="Registration details. Health answers are only in the clinician view of each appointment." />
+      <AdminHead
+        title="Patients"
+        intro="Registration details. Health answers are only in the clinician view of each appointment."
+      />
       <form method="get" className="row" style={{ marginBottom: 12 }}>
         <label className="search" style={{ maxWidth: 420 }}>
           <span className="sr-only">Search patients</span>

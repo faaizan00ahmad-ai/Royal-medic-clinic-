@@ -1,7 +1,16 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { runAdmin, str } from "../../_lib/action";
-import { addClosure, addExtraSession, ClosureSchema, deleteClosure, deleteExtraSession, DoctorSchema, saveDoctor, saveWeeklyHours } from "@/server/domain/admin-catalogue";
+import {
+  addClosure,
+  addExtraSession,
+  ClosureSchema,
+  deleteClosure,
+  deleteExtraSession,
+  DoctorSchema,
+  saveDoctor,
+  saveWeeklyHours,
+} from "@/server/domain/admin-catalogue";
 import { DomainError } from "@/server/domain/errors";
 import { cancelBookingsInClosure } from "@/server/domain/booking/staff";
 import { after } from "next/server";
@@ -13,7 +22,11 @@ function parseRanges(text: string, weekday: number) {
   if (!text.trim()) return [];
   return text.split(",").map((part) => {
     const [a, b] = part.split("-").map((x) => hhmmToMinutes(x.trim()));
-    if (a === null || a === undefined || b === null || b === undefined || b <= a) throw new DomainError("VALIDATION", `Check the hours for ${["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][weekday]}: use 18:00-22:00`);
+    if (a === null || a === undefined || b === null || b === undefined || b <= a)
+      throw new DomainError(
+        "VALIDATION",
+        `Check the hours for ${["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][weekday]}: use 18:00-22:00`,
+      );
     return { weekday, startMin: a, endMin: b };
   });
 }
@@ -33,7 +46,13 @@ export async function addExtraAction(_p: unknown, f: FormData) {
     const s = hhmmToMinutes(str(f, "start"));
     const e = hhmmToMinutes(str(f, "end"));
     if (s === null || e === null) throw new DomainError("VALIDATION", "Enter start and end times.");
-    await addExtraSession(actor, { doctorId: str(f, "doctorId"), date: str(f, "date"), startMin: s, endMin: e, note: str(f, "note") || undefined });
+    await addExtraSession(actor, {
+      doctorId: str(f, "doctorId"),
+      date: str(f, "date"),
+      startMin: s,
+      endMin: e,
+      note: str(f, "note") || undefined,
+    });
     revalidatePath("/admin/hours");
     return "Extra session added. Those times are bookable now.";
   });
@@ -107,6 +126,8 @@ export async function bulkCancelAction(_p: unknown, f: FormData) {
     const r = await cancelBookingsInClosure(actor, str(f, "closureId"), str(f, "reason"));
     after(kickJobs);
     revalidatePath("/admin", "layout");
-    return r.failed.length ? `Cancelled ${r.cancelled}. Could not cancel: ${r.failed.join(", ")}.` : `Cancelled ${r.cancelled} booking(s). Patients are being emailed and online payments refunded.`;
+    return r.failed.length
+      ? `Cancelled ${r.cancelled}. Could not cancel: ${r.failed.join(", ")}.`
+      : `Cancelled ${r.cancelled} booking(s). Patients are being emailed and online payments refunded.`;
   });
 }

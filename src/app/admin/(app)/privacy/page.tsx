@@ -3,7 +3,13 @@ import { requireStaff } from "../../_lib/auth";
 import { AdminHead } from "../../_lib/ui";
 import { ActionForm, Submit } from "../../_lib/ActionForm";
 import { runAdmin, str } from "../../_lib/action";
-import { anonymisePatient, findPeople, listPrivacyRequests, logPrivacyRequest, setPrivacyRequestStatus } from "@/server/domain/privacy/admin";
+import {
+  anonymisePatient,
+  findPeople,
+  listPrivacyRequests,
+  logPrivacyRequest,
+  setPrivacyRequestStatus,
+} from "@/server/domain/privacy/admin";
 import { retentionReviewList } from "@/server/domain/privacy";
 import { dbDateToStr, fmtWhen } from "@/lib/time";
 
@@ -14,7 +20,12 @@ async function logAction(_p: unknown, f: FormData) {
   "use server";
   return runAdmin("privacy.manage", async ({ actor }) => {
     const type = str(f, "type") as "ACCESS" | "ERASURE" | "RECTIFICATION" | "RESTRICTION" | "OBJECTION";
-    await logPrivacyRequest(actor, { type, requesterName: str(f, "name"), requesterEmail: str(f, "email"), notes: str(f, "notes") });
+    await logPrivacyRequest(actor, {
+      type,
+      requesterName: str(f, "name"),
+      requesterEmail: str(f, "email"),
+      notes: str(f, "notes"),
+    });
     revalidatePath("/admin/privacy");
     return "Request logged. Reply within one month.";
   });
@@ -22,7 +33,11 @@ async function logAction(_p: unknown, f: FormData) {
 async function statusAction(_p: unknown, f: FormData) {
   "use server";
   return runAdmin("privacy.manage", async ({ actor }) => {
-    await setPrivacyRequestStatus(actor, str(f, "id"), str(f, "status") as "IN_PROGRESS" | "COMPLETED" | "REJECTED");
+    await setPrivacyRequestStatus(
+      actor,
+      str(f, "id"),
+      str(f, "status") as "IN_PROGRESS" | "COMPLETED" | "REJECTED",
+    );
     revalidatePath("/admin/privacy");
     return "Updated.";
   });
@@ -40,12 +55,21 @@ async function anonAction(_p: unknown, f: FormData) {
 export default async function Privacy({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const { actor } = await requireStaff("privacy.manage");
   const { q = "" } = await searchParams;
-  const [requests, found, review] = await Promise.all([listPrivacyRequests(actor), findPeople(actor, q), retentionReviewList()]);
+  const [requests, found, review] = await Promise.all([
+    listPrivacyRequests(actor),
+    findPeople(actor, q),
+    retentionReviewList(),
+  ]);
   return (
     <>
-      <AdminHead title="Privacy requests" intro="Find everything held about a person, export it, or anonymise it. Every action is recorded in the audit log." />
+      <AdminHead
+        title="Privacy requests"
+        intro="Find everything held about a person, export it, or anonymise it. Every action is recorded in the audit log."
+      />
       <p className="note">
-        Medical records: the clinic may have to keep clinical records (Medical Council and indemnifier guidance). For erasure requests the data protection lead decides; you can restrict processing (log a Restriction request) instead of anonymising.
+        Medical records: the clinic may have to keep clinical records (Medical Council and indemnifier
+        guidance). For erasure requests the data protection lead decides; you can restrict processing (log a
+        Restriction request) instead of anonymising.
       </p>
       <div className="dash2">
         <div className="col">
@@ -60,7 +84,11 @@ export default async function Privacy({ searchParams }: { searchParams: Promise<
               </button>
             </form>
             {found.patients.map((p) => (
-              <div className="card" key={p.id} style={{ background: "#f7f8fb", boxShadow: "none", marginTop: 10 }}>
+              <div
+                className="card"
+                key={p.id}
+                style={{ background: "#f7f8fb", boxShadow: "none", marginTop: 10 }}
+              >
                 <b>
                   {p.firstName} {p.lastName}
                 </b>{" "}
@@ -92,18 +120,25 @@ export default async function Privacy({ searchParams }: { searchParams: Promise<
             ))}
             {found.enquiries.length ? (
               <p className="small mut" style={{ marginTop: 10 }}>
-                Contact form messages: {found.enquiries.map((e) => `${e.name} (${e.email}, ${fmtWhen(e.createdAt)})`).join("; ")}. These are deleted automatically after 2 years.
+                Contact form messages:{" "}
+                {found.enquiries.map((e) => `${e.name} (${e.email}, ${fmtWhen(e.createdAt)})`).join("; ")}.
+                These are deleted automatically after 2 years.
               </p>
             ) : null}
-            {q && !found.patients.length && !found.enquiries.length ? <p className="mut">Nothing found.</p> : null}
+            {q && !found.patients.length && !found.enquiries.length ? (
+              <p className="mut">Nothing found.</p>
+            ) : null}
           </div>
           {review.length ? (
             <div className="card">
               <h2 style={{ fontSize: "1.05rem" }}>Due for retention review</h2>
-              <p className="small mut">Records with no clinical contact for 8 years. Never deleted automatically: a doctor decides.</p>
+              <p className="small mut">
+                Records with no clinical contact for 8 years. Never deleted automatically: a doctor decides.
+              </p>
               {review.map((p) => (
                 <p key={p.id} className="small">
-                  {p.firstName} {p.lastName} · last contact {p.lastClinicalContactAt ? dbDateToStr(p.lastClinicalContactAt) : "unknown"}
+                  {p.firstName} {p.lastName} · last contact{" "}
+                  {p.lastClinicalContactAt ? dbDateToStr(p.lastClinicalContactAt) : "unknown"}
                 </p>
               ))}
             </div>
@@ -145,7 +180,8 @@ export default async function Privacy({ searchParams }: { searchParams: Promise<
                     {r.type.toLowerCase()} · {r.requesterName}
                   </b>
                   <small>
-                    Received {fmtWhen(r.receivedAt)} · due {dbDateToStr(r.dueAt)} · {r.status.toLowerCase().replace("_", " ")}
+                    Received {fmtWhen(r.receivedAt)} · due {dbDateToStr(r.dueAt)} ·{" "}
+                    {r.status.toLowerCase().replace("_", " ")}
                   </small>
                 </span>
                 {r.status === "RECEIVED" || r.status === "IN_PROGRESS" ? (

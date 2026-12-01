@@ -9,7 +9,9 @@ import { hmac, safeEqual } from "./crypto";
 const b64u = (s: string) => Buffer.from(s, "utf8").toString("base64url");
 
 function manageSig(appointmentId: string, version: number): string {
-  return hmac(process.env.MANAGE_TOKEN_SECRET ?? "", `${appointmentId}:${version}`).toString("base64url").slice(0, 32);
+  return hmac(process.env.MANAGE_TOKEN_SECRET ?? "", `${appointmentId}:${version}`)
+    .toString("base64url")
+    .slice(0, 32);
 }
 
 export function signManageToken(appointmentId: string, version: number): string {

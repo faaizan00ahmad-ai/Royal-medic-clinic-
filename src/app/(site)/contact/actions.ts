@@ -16,8 +16,15 @@ export async function sendEnquiry(_prev: ActionResult | null, form: FormData): P
     website: form.get("website") ?? "",
     startedAt: form.get("startedAt"),
   });
-  if (!parsed.success) return { ok: false, error: "VALIDATION", message: errorCopy("VALIDATION"), fields: fieldErrors(parsed.error) };
-  if (!(await checkRate("contactIp"))) return { ok: false, error: "RATE_LIMITED", message: errorCopy("RATE_LIMITED") };
+  if (!parsed.success)
+    return {
+      ok: false,
+      error: "VALIDATION",
+      message: errorCopy("VALIDATION"),
+      fields: fieldErrors(parsed.error),
+    };
+  if (!(await checkRate("contactIp")))
+    return { ok: false, error: "RATE_LIMITED", message: errorCopy("RATE_LIMITED") };
   await createEnquiry(parsed.data);
   after(kickJobs);
   return { ok: true, data: null };

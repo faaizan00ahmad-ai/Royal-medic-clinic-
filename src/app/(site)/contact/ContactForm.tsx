@@ -13,7 +13,9 @@ export function ContactForm() {
     return (
       <div role="status">
         <h3>Thank you, your message has been sent</h3>
-        <p className="mut small">We reply within one working day. If you need to see a doctor sooner, please book online or call us.</p>
+        <p className="mut small">
+          We reply within one working day. If you need to see a doctor sooner, please book online or call us.
+        </p>
       </div>
     );
 
@@ -26,13 +28,34 @@ export function ContactForm() {
       ) : null}
       <label className="field">
         Name
-        <input name="name" autoComplete="name" required aria-invalid={!!err("name")} aria-describedby={err("name") ? "e-name" : undefined} />
-        {err("name") ? <span className="ferr" id="e-name">{err("name")}</span> : null}
+        <input
+          name="name"
+          autoComplete="name"
+          required
+          aria-invalid={!!err("name")}
+          aria-describedby={err("name") ? "e-name" : undefined}
+        />
+        {err("name") ? (
+          <span className="ferr" id="e-name">
+            {err("name")}
+          </span>
+        ) : null}
       </label>
       <label className="field">
         Email
-        <input name="email" type="email" autoComplete="email" required aria-invalid={!!err("email")} aria-describedby={err("email") ? "e-email" : undefined} />
-        {err("email") ? <span className="ferr" id="e-email">{err("email")}</span> : null}
+        <input
+          name="email"
+          type="email"
+          autoComplete="email"
+          required
+          aria-invalid={!!err("email")}
+          aria-describedby={err("email") ? "e-email" : undefined}
+        />
+        {err("email") ? (
+          <span className="ferr" id="e-email">
+            {err("email")}
+          </span>
+        ) : null}
       </label>
       <label className="field">
         Phone <span className="hint">Optional</span>
@@ -41,7 +64,9 @@ export function ContactForm() {
       <label className="field">
         Message
         <textarea name="message" rows={4} required aria-invalid={!!err("message")} aria-describedby="h-msg" />
-        <span className="hint" id="h-msg">Please do not include health details in this form.</span>
+        <span className="hint" id="h-msg">
+          Please do not include health details in this form.
+        </span>
         {err("message") ? <span className="ferr">{err("message")}</span> : null}
       </label>
       <div style={{ position: "absolute", left: -10000 }} aria-hidden="true">

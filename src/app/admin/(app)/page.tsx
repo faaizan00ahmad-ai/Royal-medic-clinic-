@@ -15,9 +15,14 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const { user, actor } = await requireStaff("dashboard.view");
   const data = await dashboard(actor);
   const days = Array.from({ length: 7 }, (_, i) => addDays(data.today, i));
-  const counts = days.map((d) => data.week.filter((a) => localParts(a.startsAt).date === d && a.status !== "NO_SHOW").length);
+  const counts = days.map(
+    (d) => data.week.filter((a) => localParts(a.startsAt).date === d && a.status !== "NO_SHOW").length,
+  );
   const sp = await searchParams;
-  const sel = sp.d && days.includes(sp.d) ? sp.d : (days.find((d) => data.week.some((a) => localParts(a.startsAt).date === d)) ?? data.today);
+  const sel =
+    sp.d && days.includes(sp.d)
+      ? sp.d
+      : (days.find((d) => data.week.some((a) => localParts(a.startsAt).date === d)) ?? data.today);
   const dayList = data.week.filter((a) => localParts(a.startsAt).date === sel);
   const first = user.name.replace(/^Dr\.?\s+/i, "").split(" ")[0];
   const clinical = can(user, "clinical.view");
@@ -36,7 +41,13 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       <div className="dash3">
         <div className="col">
           <div className="hello">
-            <h1>Hello, {user.role === "DOCTOR" || user.name.startsWith("Dr") ? `Dr ${user.name.replace(/^Dr\.?\s+/i, "").split(" ")[0]}` : first}!</h1>
+            <h1>
+              Hello,{" "}
+              {user.role === "DOCTOR" || user.name.startsWith("Dr")
+                ? `Dr ${user.name.replace(/^Dr\.?\s+/i, "").split(" ")[0]}`
+                : first}
+              !
+            </h1>
             <p>Here is the clinic today.</p>
           </div>
           <div className="mini stat">
@@ -79,7 +90,9 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             {data.collect.length ? (
               data.collect.slice(0, 5).map((a) => (
                 <div className="li" style={{ cursor: "default" }} key={a.id}>
-                  <span className="ico">{initials(`${a.patient?.firstName ?? ""} ${a.patient?.lastName ?? ""}`)}</span>
+                  <span className="ico">
+                    {initials(`${a.patient?.firstName ?? ""} ${a.patient?.lastName ?? ""}`)}
+                  </span>
                   <span>
                     <b>
                       <Link href={`/admin/appointments/${a.id}`} style={{ color: "inherit" }}>
@@ -87,7 +100,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                       </Link>
                     </b>
                     <small>
-                      {a.serviceName} · {fmtDateStr(localParts(a.startsAt).date)} {fmtTime(a.startsAt)} · {formatEuro(a.priceCents)}
+                      {a.serviceName} · {fmtDateStr(localParts(a.startsAt).date)} {fmtTime(a.startsAt)} ·{" "}
+                      {formatEuro(a.priceCents)}
                     </small>
                   </span>
                   {can(user, "payments.markPaid") ? <MarkPaidButton id={a.id} compact /> : null}
@@ -103,12 +117,20 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <div className="col">
           <div className="card">
             <div className="cardhead">
-              <h2 style={{ fontSize: "1.05rem" }}>{user.role === "DOCTOR" ? "My next patients" : "Schedule"}</h2>
+              <h2 style={{ fontSize: "1.05rem" }}>
+                {user.role === "DOCTOR" ? "My next patients" : "Schedule"}
+              </h2>
               <span className="sel">{fmtDateStr(sel, { month: "short" })}</span>
             </div>
             <div className="chips">
               {days.slice(0, 5).map((d) => (
-                <Link key={d} className={`chip${d === sel ? " on" : ""}`} href={`/admin?d=${d}`} style={{ textDecoration: "none" }} aria-current={d === sel ? "date" : undefined}>
+                <Link
+                  key={d}
+                  className={`chip${d === sel ? " on" : ""}`}
+                  href={`/admin?d=${d}`}
+                  style={{ textDecoration: "none" }}
+                  aria-current={d === sel ? "date" : undefined}
+                >
                   {N[weekdayOf(d)]}
                   <span>{Number(d.slice(8))}</span>
                 </Link>
@@ -118,11 +140,25 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
               dayList.map((a) => {
                 const flag = clinical ? a.responses.find((r) => r.flagSeverity)?.flagSeverity : null;
                 return (
-                  <Link className="appt" key={a.id} href={`/admin/appointments/${a.id}`} style={{ textDecoration: "none", color: "inherit" }}>
-                    <span className="avatar">{initials(`${a.patient?.firstName ?? "?"} ${a.patient?.lastName ?? ""}`)}</span>
+                  <Link
+                    className="appt"
+                    key={a.id}
+                    href={`/admin/appointments/${a.id}`}
+                    style={{ textDecoration: "none", color: "inherit" }}
+                  >
+                    <span className="avatar">
+                      {initials(`${a.patient?.firstName ?? "?"} ${a.patient?.lastName ?? ""}`)}
+                    </span>
                     <b>
                       {a.patient?.preferredName || a.patient?.firstName} {a.patient?.lastName}
-                      {flag ? <span className={`pill ${flag === "emergency" ? "bad" : "warn"}`} style={{ marginLeft: 6 }}>Safety flag</span> : null}
+                      {flag ? (
+                        <span
+                          className={`pill ${flag === "emergency" ? "bad" : "warn"}`}
+                          style={{ marginLeft: 6 }}
+                        >
+                          Safety flag
+                        </span>
+                      ) : null}
                     </b>
                     <small>{a.serviceName}</small>
                     <div className="foot">

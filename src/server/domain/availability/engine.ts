@@ -100,8 +100,12 @@ export function windowsFor(
 ): Range[] {
   const wd = weekdayOf(date);
   let win: Range[] = [
-    ...weekly.filter((w) => w.doctorId === doctorId && w.weekday === wd).map((w): Range => [w.startMin, w.endMin]),
-    ...extras.filter((e) => e.doctorId === doctorId && e.date === date).map((e): Range => [e.startMin, e.endMin]),
+    ...weekly
+      .filter((w) => w.doctorId === doctorId && w.weekday === wd)
+      .map((w): Range => [w.startMin, w.endMin]),
+    ...extras
+      .filter((e) => e.doctorId === doctorId && e.date === date)
+      .map((e): Range => [e.startMin, e.endMin]),
   ];
   win = mergeRanges(win);
   for (const t of timeOff) {
@@ -162,7 +166,12 @@ export function computeAvailability(input: EngineInput): AvailabilityResult {
 }
 
 /** Is `start` a valid free slot for `doctorId`? Used to re-check inside the hold transaction. */
-export function isSlotFree(input: Omit<EngineInput, "fromDate" | "days">, doctorId: string, start: Date, date: string): boolean {
+export function isSlotFree(
+  input: Omit<EngineInput, "fromDate" | "days">,
+  doctorId: string,
+  start: Date,
+  date: string,
+): boolean {
   const res = computeAvailability({ ...input, doctorIds: [doctorId], fromDate: date, days: 1 });
   return (res.slots[date] ?? []).some((s) => s.start === start.toISOString());
 }

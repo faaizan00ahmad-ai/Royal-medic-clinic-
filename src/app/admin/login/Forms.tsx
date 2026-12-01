@@ -1,6 +1,12 @@
 "use client";
 import { useActionState, useState } from "react";
-import { confirmEnrolAction, loginAction, setPasswordAction, startEnrolAction, twoFactorAction } from "./actions";
+import {
+  confirmEnrolAction,
+  loginAction,
+  setPasswordAction,
+  startEnrolAction,
+  twoFactorAction,
+} from "./actions";
 
 export function LoginForm() {
   const [state, action, pending] = useActionState(loginAction, null);
@@ -8,13 +14,22 @@ export function LoginForm() {
     <form action={action}>
       <label className="field">
         Email or username
-        <input name="email" type="text" autoComplete="username" autoCapitalize="none" spellCheck={false} required />
+        <input
+          name="email"
+          type="text"
+          autoComplete="username"
+          autoCapitalize="none"
+          spellCheck={false}
+          required
+        />
       </label>
       <label className="field">
         Password
         <input name="password" type="password" autoComplete="current-password" required />
       </label>
-      <p className="err" role="alert">{state?.error ?? ""}</p>
+      <p className="err" role="alert">
+        {state?.error ?? ""}
+      </p>
       <button className="btn" type="submit" disabled={pending} style={{ width: "100%" }}>
         {pending ? "Signing in…" : "Sign in"}
       </button>
@@ -30,7 +45,9 @@ export function TwoFactorForm() {
         6-digit code from your authenticator app (or a recovery code)
         <input name="code" inputMode="numeric" autoComplete="one-time-code" required maxLength={12} />
       </label>
-      <p className="err" role="alert">{state?.error ?? ""}</p>
+      <p className="err" role="alert">
+        {state?.error ?? ""}
+      </p>
       <button className="btn" type="submit" disabled={pending} style={{ width: "100%" }}>
         {pending ? "Checking…" : "Verify"}
       </button>
@@ -46,9 +63,16 @@ export function EnrolForm() {
   if (codes)
     return (
       <div>
-        <p className="alert">Save these recovery codes somewhere safe. Each works once if you lose your phone. They will not be shown again.</p>
-        <pre style={{ background: "var(--page)", padding: 12, borderRadius: 12, columns: 2 }}>{codes.join("\n")}</pre>
-        <a className="btn" href="/admin">Continue to the admin</a>
+        <p className="alert">
+          Save these recovery codes somewhere safe. Each works once if you lose your phone. They will not be
+          shown again.
+        </p>
+        <pre style={{ background: "var(--page)", padding: 12, borderRadius: 12, columns: 2 }}>
+          {codes.join("\n")}
+        </pre>
+        <a className="btn" href="/admin">
+          Continue to the admin
+        </a>
       </div>
     );
   if (!data)
@@ -59,7 +83,10 @@ export function EnrolForm() {
     );
   return (
     <div>
-      <p className="small mut">Scan this QR code with an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password…), then enter the 6-digit code.</p>
+      <p className="small mut">
+        Scan this QR code with an authenticator app (Google Authenticator, Microsoft Authenticator,
+        1Password…), then enter the 6-digit code.
+      </p>
       {/* eslint-disable-next-line @next/next/no-img-element -- data URL QR code */}
       <img src={data.qr} alt="QR code for your authenticator app" width={220} height={220} />
       <p className="small mut">
@@ -69,7 +96,9 @@ export function EnrolForm() {
         6-digit code
         <input inputMode="numeric" value={code} onChange={(e) => setCode(e.target.value)} maxLength={6} />
       </label>
-      <p className="err" role="alert">{err}</p>
+      <p className="err" role="alert">
+        {err}
+      </p>
       <button
         className="btn"
         type="button"
@@ -99,7 +128,9 @@ export function SetPasswordForm({ token }: { token: string }) {
         Repeat the password
         <input name="confirm" type="password" autoComplete="new-password" required minLength={12} />
       </label>
-      <p className="err" role="alert">{state?.error ?? ""}</p>
+      <p className="err" role="alert">
+        {state?.error ?? ""}
+      </p>
       <button className="btn" type="submit" disabled={pending}>
         Set password
       </button>

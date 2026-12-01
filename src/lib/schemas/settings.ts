@@ -3,12 +3,26 @@ import { z } from "zod";
 
 export const BookingSettingsSchema = z.object({
   slotIntervalMin: z.number().int().min(5).max(60).default(15),
-  minNoticeMin: z.number().int().min(0).max(7 * 24 * 60).default(60),
+  minNoticeMin: z
+    .number()
+    .int()
+    .min(0)
+    .max(7 * 24 * 60)
+    .default(60),
   maxDaysAhead: z.number().int().min(1).max(365).default(60),
   holdMinutes: z.number().int().min(5).max(30).default(15),
   checkoutHoldMinutes: z.number().int().min(31).max(60).default(35),
   cancelWindowHours: z.number().int().min(0).max(168).default(24),
-  reminderOffsetsMin: z.array(z.number().int().min(15).max(7 * 24 * 60)).max(4).default([1440, 120]),
+  reminderOffsetsMin: z
+    .array(
+      z
+        .number()
+        .int()
+        .min(15)
+        .max(7 * 24 * 60),
+    )
+    .max(4)
+    .default([1440, 120]),
   allowAnyDoctor: z.boolean().default(true),
   maxActiveBookingsPerPatient: z.number().int().min(1).max(20).default(3),
   /** Medical card / GP visit card holders: never charged online; "FREE" books at €0. */
@@ -16,7 +30,9 @@ export const BookingSettingsSchema = z.object({
   medicalCardNote: z
     .string()
     .max(600)
-    .default("Medical card and GP visit card holders: please phone the clinic before booking so we can confirm the correct fee. You will not be charged online."),
+    .default(
+      "Medical card and GP visit card holders: please phone the clinic before booking so we can confirm the correct fee. You will not be charged online.",
+    ),
   eveningStartNote: z.string().max(200).default("Friday and Saturday evening clinics until 10pm"),
 });
 export type BookingSettings = z.infer<typeof BookingSettingsSchema>;
@@ -27,7 +43,9 @@ export const PoliciesSettingsSchema = z.object({
   cancellationVersion: z.string().default("cancellation-2026-11-29"),
   cancellationText: z
     .string()
-    .default("Free cancellation or changes up to 24 hours before your appointment. Inside 24 hours, please phone the clinic."),
+    .default(
+      "Free cancellation or changes up to 24 hours before your appointment. Inside 24 hours, please phone the clinic.",
+    ),
   noShowText: z.string().default(""),
 });
 export type PoliciesSettings = z.infer<typeof PoliciesSettingsSchema>;

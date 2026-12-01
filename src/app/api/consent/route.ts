@@ -5,7 +5,12 @@ import { sameOrigin } from "@/server/domain/security";
 
 export const dynamic = "force-dynamic";
 
-const Body = z.object({ id: z.string().min(8).max(64), v: z.string().max(20), analytics: z.boolean(), maps: z.boolean() });
+const Body = z.object({
+  id: z.string().min(8).max(64),
+  v: z.string().max(20),
+  analytics: z.boolean(),
+  maps: z.boolean(),
+});
 
 /** Anonymous cookie-consent log (choice, banner version, timestamp). */
 export async function POST(req: Request) {

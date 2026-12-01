@@ -11,7 +11,10 @@ export default async function Services() {
   const services = await listServicesForAdmin(actor);
   return (
     <>
-      <AdminHead title="Services and prices" intro="Add, rename, re-price or hide any service. Changes appear on the website and in booking within seconds.">
+      <AdminHead
+        title="Services and prices"
+        intro="Add, rename, re-price or hide any service. Changes appear on the website and in booking within seconds."
+      >
         <Link className="btn" href="/admin/services/new">
           Add a service
         </Link>
@@ -40,7 +43,13 @@ export default async function Services() {
                 <td>{s.category?.name ?? "—"}</td>
                 <td>{s.priceCents !== null || s.priceText ? priceLabel(s) : "—"}</td>
                 <td>{s.durationMin} min</td>
-                <td>{s.bookableOnline ? <span className="pill ok">Bookable</span> : <span className="pill grey">Enquire</span>}</td>
+                <td>
+                  {s.bookableOnline ? (
+                    <span className="pill ok">Bookable</span>
+                  ) : (
+                    <span className="pill grey">Enquire</span>
+                  )}
+                </td>
                 <td>{s.active ? "Yes" : <span className="pill warn">Hidden</span>}</td>
                 <td>
                   <Link className="btn ghost sm" href={`/admin/services/${s.id}`}>

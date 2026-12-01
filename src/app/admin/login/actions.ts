@@ -2,7 +2,16 @@
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { beginEnrolment, confirmEnrolment, loadSession, SESSION_COOKIE, setPasswordWithToken, signIn, signOut, verifySecondFactor } from "@/server/domain/staff/auth";
+import {
+  beginEnrolment,
+  confirmEnrolment,
+  loadSession,
+  SESSION_COOKIE,
+  setPasswordWithToken,
+  signIn,
+  signOut,
+  verifySecondFactor,
+} from "@/server/domain/staff/auth";
 import { isDomainError } from "@/server/domain/errors";
 import { clientIpHash } from "@/server/domain/security";
 import { setSessionCookie } from "../_lib/auth";
@@ -16,11 +25,16 @@ const fstr = (f: FormData, k: string) => {
 export type FormState = { error?: string } | null;
 
 export async function loginAction(_s: FormState, form: FormData): Promise<FormState> {
-  const p = z.object({ email: z.string().trim().min(1).max(200), password: z.string().min(1).max(200) }).safeParse({ email: form.get("email"), password: form.get("password") });
+  const p = z
+    .object({ email: z.string().trim().min(1).max(200), password: z.string().min(1).max(200) })
+    .safeParse({ email: form.get("email"), password: form.get("password") });
   if (!p.success) return { error: "Email, username or password is incorrect." };
   let needs2fa = false;
   try {
-    const r = await signIn(p.data.email, p.data.password, { ipHash: await clientIpHash(), userAgent: (await headers()).get("user-agent") ?? "" });
+    const r = await signIn(p.data.email, p.data.password, {
+      ipHash: await clientIpHash(),
+      userAgent: (await headers()).get("user-agent") ?? "",
+    });
     await setSessionCookie(r.token);
     needs2fa = r.needs2fa;
   } catch (e) {
@@ -38,7 +52,12 @@ export async function twoFactorAction(_s: FormState, form: FormData): Promise<Fo
     const fresh = await verifySecondFactor(token, code, await clientIpHash());
     await setSessionCookie(fresh);
   } catch (e) {
-    return { error: isDomainError(e) && e.code === "RATE_LIMITED" ? errorCopy("RATE_LIMITED") : "That code is not right. Try again, or use a recovery code." };
+    return {
+      error:
+        isDomainError(e) && e.code === "RATE_LIMITED"
+          ? errorCopy("RATE_LIMITED")
+          : "That code is not right. Try again, or use a recovery code.",
+    };
   }
   redirect("/admin");
 }
@@ -50,12 +69,20 @@ export async function startEnrolAction(): Promise<{ secret: string; qr: string }
   return { secret: r.secret, qr: r.qr };
 }
 
-export async function confirmEnrolAction(secret: string, code: string): Promise<{ codes?: string[]; error?: string }> {
+export async function confirmEnrolAction(
+  secret: string,
+  code: string,
+): Promise<{ codes?: string[]; error?: string }> {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   const s = await loadSession(token);
   if (!s || !token || s.needs2fa) return { error: "Please sign in again." };
   try {
-    const r = await confirmEnrolment({ type: "USER", user: s.user, ipHash: await clientIpHash() }, token, secret, code);
+    const r = await confirmEnrolment(
+      { type: "USER", user: s.user, ipHash: await clientIpHash() },
+      token,
+      secret,
+      code,
+    );
     await setSessionCookie(r.newToken);
     return { codes: r.recoveryCodes };
   } catch {

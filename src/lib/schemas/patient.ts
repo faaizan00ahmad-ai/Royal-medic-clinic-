@@ -46,7 +46,10 @@ const optPhone = z
 export const dobField = z
   .string()
   .refine(isDateStr, "Enter a valid date of birth")
-  .refine((d) => d >= "1900-01-01" && d <= new Date().toISOString().slice(0, 10), "Enter a valid date of birth");
+  .refine(
+    (d) => d >= "1900-01-01" && d <= new Date().toISOString().slice(0, 10),
+    "Enter a valid date of birth",
+  );
 
 export const PatientBaseSchema = z.object({
   firstName: name,
@@ -95,10 +98,16 @@ export const PatientBaseSchema = z.object({
 export const PatientInputSchema = PatientBaseSchema.superRefine((p, ctx) => {
   const today = new Date().toISOString().slice(0, 10);
   if (ageOn(p.dateOfBirth, today) < GUARDIAN_AGE) {
-    if (!p.guardianName) ctx.addIssue({ code: "custom", path: ["guardianName"], message: "Required for patients under 18" });
+    if (!p.guardianName)
+      ctx.addIssue({ code: "custom", path: ["guardianName"], message: "Required for patients under 18" });
     if (!p.guardianRelationship)
-      ctx.addIssue({ code: "custom", path: ["guardianRelationship"], message: "Required for patients under 18" });
-    if (!p.guardianPhone) ctx.addIssue({ code: "custom", path: ["guardianPhone"], message: "Required for patients under 18" });
+      ctx.addIssue({
+        code: "custom",
+        path: ["guardianRelationship"],
+        message: "Required for patients under 18",
+      });
+    if (!p.guardianPhone)
+      ctx.addIssue({ code: "custom", path: ["guardianPhone"], message: "Required for patients under 18" });
   }
 });
 export type PatientInput = z.output<typeof PatientInputSchema>;
@@ -111,7 +120,14 @@ export const StaffPatientSchema = z.object({
   dateOfBirth: dobField,
   sexAtBirth: z.enum(SEX_AT_BIRTH),
   mobile: phoneField,
-  email: z.string().trim().toLowerCase().email().max(200).optional().or(z.literal("").transform(() => undefined)),
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .email()
+    .max(200)
+    .optional()
+    .or(z.literal("").transform(() => undefined)),
 });
 export type StaffPatientInput = z.output<typeof StaffPatientSchema>;
 
@@ -122,7 +138,11 @@ export type StaffPatientInput = z.output<typeof StaffPatientSchema>;
  */
 export function friendlyMessage(issue: z.core.$ZodIssue): string {
   const m = issue.message;
-  if (!/^(Invalid|Expected|Too (small|big)|String must|Required$)/i.test(m) && !/expected .* received/i.test(m)) return m;
+  if (
+    !/^(Invalid|Expected|Too (small|big)|String must|Required$)/i.test(m) &&
+    !/expected .* received/i.test(m)
+  )
+    return m;
   if (issue.code === "invalid_value") return "Please choose an option.";
   if (issue.code === "too_small") return "Please fill in this field.";
   if (issue.code === "too_big") return "This is too long. Please shorten it.";

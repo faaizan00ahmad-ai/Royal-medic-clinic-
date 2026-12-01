@@ -39,10 +39,23 @@ const times = (r: ReturnType<typeof computeAvailability>, d = FRI) => (r.slots[d
 
 describe("range helpers", () => {
   it("merges overlapping and adjacent ranges", () => {
-    expect(mergeRanges([[60, 120], [100, 200], [200, 210], [300, 400]])).toEqual([[60, 210], [300, 400]]);
+    expect(
+      mergeRanges([
+        [60, 120],
+        [100, 200],
+        [200, 210],
+        [300, 400],
+      ]),
+    ).toEqual([
+      [60, 210],
+      [300, 400],
+    ]);
   });
   it("subtracts a middle cut", () => {
-    expect(subtractRange([[0, 100]], [40, 60])).toEqual([[0, 40], [60, 100]]);
+    expect(subtractRange([[0, 100]], [40, 60])).toEqual([
+      [0, 40],
+      [60, 100],
+    ]);
   });
 });
 
@@ -67,7 +80,9 @@ describe("computeAvailability", () => {
   });
 
   it("aligns starts to the grid from local midnight", () => {
-    const r = computeAvailability(base({ weekly: [{ doctorId: "d1", weekday: 5, startMin: 18 * 60 + 5, endMin: 19 * 60 }] }));
+    const r = computeAvailability(
+      base({ weekly: [{ doctorId: "d1", weekday: 5, startMin: 18 * 60 + 5, endMin: 19 * 60 }] }),
+    );
     expect(times(r)).toEqual(["18:15", "18:30", "18:45"]);
   });
 
@@ -85,7 +100,10 @@ describe("computeAvailability", () => {
 
   it("adds one-off extra sessions on other days", () => {
     const r = computeAvailability(
-      base({ fromDate: "2026-12-02", extras: [{ doctorId: "d1", date: "2026-12-02", startMin: 600, endMin: 630 }] }),
+      base({
+        fromDate: "2026-12-02",
+        extras: [{ doctorId: "d1", date: "2026-12-02", startMin: 600, endMin: 630 }],
+      }),
     );
     expect(times(r, "2026-12-02")).toEqual(["10:00", "10:15"]);
   });
@@ -117,14 +135,18 @@ describe("computeAvailability", () => {
   });
 
   it("removes slots overlapping busy intervals (incl. different durations)", () => {
-    const busy = [{ doctorId: "d1", start: new Date("2026-12-04T18:30:00Z"), end: new Date("2026-12-04T19:00:00Z") }];
+    const busy = [
+      { doctorId: "d1", start: new Date("2026-12-04T18:30:00Z"), end: new Date("2026-12-04T19:00:00Z") },
+    ];
     const r = computeAvailability(base({ busy, durationMin: 30 }));
     // 18:00 (18:00-18:30) ok; 18:15 overlaps; 18:30 & 18:45 overlap; 19:00 ok
     expect(times(r).slice(0, 2)).toEqual(["18:00", "19:00"]);
   });
 
   it("buffer after the appointment blocks the next slot but may run past closing", () => {
-    const busy = [{ doctorId: "d1", start: new Date("2026-12-04T18:00:00Z"), end: new Date("2026-12-04T18:15:00Z") }];
+    const busy = [
+      { doctorId: "d1", start: new Date("2026-12-04T18:00:00Z"), end: new Date("2026-12-04T18:15:00Z") },
+    ];
     const r = computeAvailability(base({ busy, bufferAfterMin: 15 }));
     expect(times(r)).not.toContain("18:00");
     expect(times(r)).toContain("21:45"); // 21:45-22:00 + buffer to 22:15 is allowed
@@ -133,7 +155,9 @@ describe("computeAvailability", () => {
   });
 
   it("a slot immediately before a busy one with buffer is blocked", () => {
-    const busy = [{ doctorId: "d1", start: new Date("2026-12-04T18:30:00Z"), end: new Date("2026-12-04T18:45:00Z") }];
+    const busy = [
+      { doctorId: "d1", start: new Date("2026-12-04T18:30:00Z"), end: new Date("2026-12-04T18:45:00Z") },
+    ];
     const r = computeAvailability(base({ busy, bufferAfterMin: 15 }));
     // 18:15 + 15 min + 15 buffer = 18:45 > 18:30 -> blocked
     expect(times(r)).not.toContain("18:15");
@@ -166,7 +190,9 @@ describe("computeAvailability", () => {
           { doctorId: "d1", weekday: 5, startMin: 18 * 60, endMin: 18 * 60 + 30 },
           { doctorId: "d2", weekday: 5, startMin: 18 * 60 + 15, endMin: 18 * 60 + 45 },
         ],
-        busy: [{ doctorId: "d1", start: new Date("2026-12-04T18:15:00Z"), end: new Date("2026-12-04T18:30:00Z") }],
+        busy: [
+          { doctorId: "d1", start: new Date("2026-12-04T18:15:00Z"), end: new Date("2026-12-04T18:30:00Z") },
+        ],
       }),
     );
     expect(r.slots[FRI]).toEqual([

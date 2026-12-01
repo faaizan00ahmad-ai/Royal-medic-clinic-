@@ -54,7 +54,11 @@ export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
   const sensitive = /^\/(book|appointment|admin)(\/|$)/.test(pathname);
 
-  if (pathname.startsWith("/admin") && !/^\/admin\/(login|invite|reset)(\/|$)/.test(pathname) && !req.cookies.get(SESSION_COOKIE)) {
+  if (
+    pathname.startsWith("/admin") &&
+    !/^\/admin\/(login|invite|reset)(\/|$)/.test(pathname) &&
+    !req.cookies.get(SESSION_COOKIE)
+  ) {
     const url = req.nextUrl.clone();
     url.pathname = "/admin/login";
     url.search = "";

@@ -37,12 +37,18 @@ export async function saveBookingAction(_p: unknown, f: FormData) {
       holdMinutes: int(f, "holdMinutes"),
       cancelWindowHours: int(f, "cancelWindowHours"),
       maxActiveBookingsPerPatient: int(f, "maxActiveBookingsPerPatient"),
-      reminderOffsetsMin: str(f, "reminders").split(",").map((x) => Math.round(Number(x.trim()) * 60)).filter((n) => n > 0),
+      reminderOffsetsMin: str(f, "reminders")
+        .split(",")
+        .map((x) => Math.round(Number(x.trim()) * 60))
+        .filter((n) => n > 0),
       medicalCardMode: str(f, "medicalCardMode") === "FREE" ? "FREE" : "CLINIC_ONLY",
       medicalCardNote: str(f, "medicalCardNote"),
     });
     const pol = await getSetting("policies");
-    await saveSettings(actor, "policies", { ...pol, cancellationText: str(f, "cancellationText") || pol.cancellationText });
+    await saveSettings(actor, "policies", {
+      ...pol,
+      cancellationText: str(f, "cancellationText") || pol.cancellationText,
+    });
     revalidatePath("/admin/settings");
     return null;
   });
@@ -51,10 +57,20 @@ export async function saveBookingAction(_p: unknown, f: FormData) {
 export async function saveSecurityAction(_p: unknown, f: FormData) {
   return runAdmin("settings.manage", async ({ actor }) => {
     const sec = await getSetting("security");
-    await saveSettings(actor, "security", { ...sec, require2fa: bool(f, "require2fa"), sessionIdleMin: int(f, "sessionIdleMin") });
+    await saveSettings(actor, "security", {
+      ...sec,
+      require2fa: bool(f, "require2fa"),
+      sessionIdleMin: int(f, "sessionIdleMin"),
+    });
     const clin = await getSetting("clinical");
-    const canAdmin = actor.user.role === "OWNER" ? bool(f, "adminCanViewClinical") : clin.adminCanViewClinical;
-    await saveSettings(actor, "clinical", { ...clin, adminCanViewClinical: canAdmin, uploadsEnabled: bool(f, "uploadsEnabled"), maxUploadMB: int(f, "maxUploadMB") });
+    const canAdmin =
+      actor.user.role === "OWNER" ? bool(f, "adminCanViewClinical") : clin.adminCanViewClinical;
+    await saveSettings(actor, "clinical", {
+      ...clin,
+      adminCanViewClinical: canAdmin,
+      uploadsEnabled: bool(f, "uploadsEnabled"),
+      maxUploadMB: int(f, "maxUploadMB"),
+    });
     revalidatePath("/admin/settings");
     return null;
   });
@@ -63,11 +79,23 @@ export async function saveSecurityAction(_p: unknown, f: FormData) {
 export async function savePoliciesAction(_p: unknown, f: FormData) {
   return runAdmin("settings.manage", async ({ actor }) => {
     const pol = await getSetting("policies");
-    await saveSettings(actor, "policies", { ...pol, privacyVersion: str(f, "privacyVersion"), termsVersion: str(f, "termsVersion"), cancellationVersion: str(f, "cancellationVersion") });
+    await saveSettings(actor, "policies", {
+      ...pol,
+      privacyVersion: str(f, "privacyVersion"),
+      termsVersion: str(f, "termsVersion"),
+      cancellationVersion: str(f, "cancellationVersion"),
+    });
     const reviews = await getSetting("reviews");
-    await saveSettings(actor, "reviews", { ...reviews, placeId: str(f, "placeId"), profileUrl: str(f, "profileUrl") });
+    await saveSettings(actor, "reviews", {
+      ...reviews,
+      placeId: str(f, "placeId"),
+      profileUrl: str(f, "profileUrl"),
+    });
     const seo = await getSetting("seo");
-    await saveSettings(actor, "seo", { defaultTitle: str(f, "defaultTitle") || seo.defaultTitle, defaultDescription: str(f, "defaultDescription") || seo.defaultDescription });
+    await saveSettings(actor, "seo", {
+      defaultTitle: str(f, "defaultTitle") || seo.defaultTitle,
+      defaultDescription: str(f, "defaultDescription") || seo.defaultDescription,
+    });
     revalidatePath("/admin/settings");
     return null;
   });

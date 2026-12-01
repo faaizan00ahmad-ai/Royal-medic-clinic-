@@ -138,7 +138,10 @@ function toServiceDTO(s: ServiceRow): ServiceDTO {
   const faqs = Array.isArray(s.faqs)
     ? (s.faqs as unknown[]).filter(
         (f): f is { q: string; a: string } =>
-          typeof f === "object" && f !== null && typeof (f as { q?: unknown }).q === "string" && typeof (f as { a?: unknown }).a === "string",
+          typeof f === "object" &&
+          f !== null &&
+          typeof (f as { q?: unknown }).q === "string" &&
+          typeof (f as { a?: unknown }).a === "string",
       )
     : [];
   return {
@@ -168,10 +171,11 @@ function toServiceDTO(s: ServiceRow): ServiceDTO {
   };
 }
 
-export const getServices = cached(async (): Promise<ServiceDTO[]> => (await queryServices()).map(toServiceDTO), ["services"], [
-  TAGS.services,
-  TAGS.prices,
-]);
+export const getServices = cached(
+  async (): Promise<ServiceDTO[]> => (await queryServices()).map(toServiceDTO),
+  ["services"],
+  [TAGS.services, TAGS.prices],
+);
 
 export async function getService(slug: string): Promise<ServiceDTO | null> {
   return (await getServices()).find((s) => s.slug === slug) ?? null;
@@ -182,14 +186,21 @@ export async function getBookableServices(): Promise<ServiceDTO[]> {
 }
 
 export const getCategories = cached(
-  async () => (await db.serviceCategory.findMany({ orderBy: { sort: "asc" } })).map((c) => ({ slug: c.slug, name: c.name, blurb: c.blurb })),
+  async () =>
+    (await db.serviceCategory.findMany({ orderBy: { sort: "asc" } })).map((c) => ({
+      slug: c.slug,
+      name: c.name,
+      blurb: c.blurb,
+    })),
   ["categories"],
   [TAGS.services],
 );
 
 export const getDoctors = cached(
   async (): Promise<DoctorDTO[]> =>
-    (await db.doctor.findMany({ where: { showOnSite: true }, orderBy: [{ sort: "asc" }, { name: "asc" }] })).map((d) => ({
+    (
+      await db.doctor.findMany({ where: { showOnSite: true }, orderBy: [{ sort: "asc" }, { name: "asc" }] })
+    ).map((d) => ({
       id: d.id,
       slug: d.slug,
       name: d.name,
@@ -219,7 +230,12 @@ export const getFaqs = cached(
 );
 
 export const getGallery = cached(
-  async () => (await db.galleryImage.findMany({ orderBy: { sort: "asc" } })).map((g) => ({ id: g.id, url: g.url, caption: g.caption })),
+  async () =>
+    (await db.galleryImage.findMany({ orderBy: { sort: "asc" } })).map((g) => ({
+      id: g.id,
+      url: g.url,
+      caption: g.caption,
+    })),
   ["gallery"],
   [TAGS.gallery],
 );
@@ -247,7 +263,10 @@ export interface HoursDay {
 /** Public opening hours (WeeklyHours rows with doctorId = null). */
 export const getClinicHours = cached(
   async (): Promise<HoursDay[]> => {
-    const rows = await db.weeklyHours.findMany({ where: { doctorId: null }, orderBy: [{ weekday: "asc" }, { startMin: "asc" }] });
+    const rows = await db.weeklyHours.findMany({
+      where: { doctorId: null },
+      orderBy: [{ weekday: "asc" }, { startMin: "asc" }],
+    });
     return [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({
       weekday,
       ranges: rows.filter((r) => r.weekday === weekday).map((r): [number, number] => [r.startMin, r.endMin]),
@@ -266,7 +285,12 @@ export const getPublicClosures = cached(
         orderBy: { startDate: "asc" },
         take: 6,
       })
-    ).map((t) => ({ startDate: dbDateToStr(t.startDate), endDate: dbDateToStr(t.endDate), reason: t.reason, partial: t.startMin !== null })),
+    ).map((t) => ({
+      startDate: dbDateToStr(t.startDate),
+      endDate: dbDateToStr(t.endDate),
+      reason: t.reason,
+      partial: t.startMin !== null,
+    })),
   ["closures"],
   [TAGS.closures],
 );
@@ -287,10 +311,21 @@ export const getReviews = cached(
   async (): Promise<ReviewsView> => {
     const r = await getSetting("reviews");
     const placeId = r.placeId || env().GOOGLE_PLACE_ID || "";
-    const profileUrl = r.profileUrl || (placeId ? `https://www.google.com/maps/place/?q=place_id:${placeId}` : "https://www.google.com/maps/search/?api=1&query=Royal+Medics+Clinic+Waterford");
+    const profileUrl =
+      r.profileUrl ||
+      (placeId
+        ? `https://www.google.com/maps/place/?q=place_id:${placeId}`
+        : "https://www.google.com/maps/search/?api=1&query=Royal+Medics+Clinic+Waterford");
     const fresh = r.fetchedAt && Date.now() - new Date(r.fetchedAt).getTime() < 30 * 86_400_000;
     if (env().GOOGLE_PLACES_API_KEY && r.cache && fresh)
-      return { mode: "live", rating: r.cache.rating, count: r.cache.count, mapsUri: r.cache.mapsUri, reviews: r.cache.reviews, profileUrl };
+      return {
+        mode: "live",
+        rating: r.cache.rating,
+        count: r.cache.count,
+        mapsUri: r.cache.mapsUri,
+        reviews: r.cache.reviews,
+        profileUrl,
+      };
     return { mode: "link", profileUrl };
   },
   ["reviews"],
@@ -300,7 +335,9 @@ export const getReviews = cached(
 export function mapsEmbedUrl(l: LocationDTO): string | null {
   const key = env().GOOGLE_MAPS_EMBED_KEY;
   if (!key) return null;
-  const q = l.googlePlaceId ? `place_id:${l.googlePlaceId}` : `${l.addressLine2 ?? ""} ${l.town} ${l.eircode}`;
+  const q = l.googlePlaceId
+    ? `place_id:${l.googlePlaceId}`
+    : `${l.addressLine2 ?? ""} ${l.town} ${l.eircode}`;
   return `https://www.google.com/maps/embed/v1/place?key=${encodeURIComponent(key)}&q=${encodeURIComponent(q)}`;
 }
 

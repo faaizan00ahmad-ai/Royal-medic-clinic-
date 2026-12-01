@@ -40,7 +40,13 @@ export function clinicJsonLd(l: LocationDTO, hours: HoursDay[], reviews: Reviews
     medicalSpecialty: "PrimaryCare",
     isAcceptingNewPatients: true,
     ...(reviews.mode === "live" && reviews.rating && reviews.count
-      ? { aggregateRating: { "@type": "AggregateRating", ratingValue: reviews.rating, reviewCount: reviews.count } }
+      ? {
+          aggregateRating: {
+            "@type": "AggregateRating",
+            ratingValue: reviews.rating,
+            reviewCount: reviews.count,
+          },
+        }
       : {}),
   };
 }
@@ -52,7 +58,15 @@ export function physicianJsonLd(d: DoctorDTO) {
     name: d.name,
     medicalSpecialty: "PrimaryCare",
     description: d.bio,
-    ...(d.imcNumber ? { identifier: { "@type": "PropertyValue", propertyID: "Medical Council of Ireland registration", value: d.imcNumber } } : {}),
+    ...(d.imcNumber
+      ? {
+          identifier: {
+            "@type": "PropertyValue",
+            propertyID: "Medical Council of Ireland registration",
+            value: d.imcNumber,
+          },
+        }
+      : {}),
     hasCredential: d.qualifications
       .split("·")
       .map((q) => q.trim())
@@ -89,7 +103,12 @@ export function breadcrumbJsonLd(items: { name: string; path: string }[]) {
   return {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
-    itemListElement: items.map((it, i) => ({ "@type": "ListItem", position: i + 1, name: it.name, item: `${APP_URL}${it.path}` })),
+    itemListElement: items.map((it, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      name: it.name,
+      item: `${APP_URL}${it.path}`,
+    })),
   };
 }
 
@@ -97,6 +116,10 @@ export function faqJsonLd(faqs: { q: string; a: string }[]) {
   return {
     "@context": "https://schema.org",
     "@type": "FAQPage",
-    mainEntity: faqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+    mainEntity: faqs.map((f) => ({
+      "@type": "Question",
+      name: f.q,
+      acceptedAnswer: { "@type": "Answer", text: f.a },
+    })),
   };
 }

@@ -13,19 +13,70 @@ import type { Actor, StaffUser } from "@/server/domain/audit";
 let serviceId = "";
 let doctorId = "";
 let day = "";
-const consents = { emergency: true as const, privacy: true as const, terms: true as const, comms: true as const, health: true as const, marketing: false };
-const raw = { firstName: "Siobhan", lastName: "Kelly", dateOfBirth: "1985-02-02", sexAtBirth: "FEMALE", mobile: "086 111 2222", email: "siobhan@example.test", addressLine1: "2 Quay", town: "Waterford", eircode: "X91 W68E" };
-const staff = (role: StaffUser["role"]): Actor => ({ type: "USER", user: { id: `u-${role}`, name: role, email: `${role}@x.test`, role, doctorId: null } });
+const consents = {
+  emergency: true as const,
+  privacy: true as const,
+  terms: true as const,
+  comms: true as const,
+  health: true as const,
+  marketing: false,
+};
+const raw = {
+  firstName: "Siobhan",
+  lastName: "Kelly",
+  dateOfBirth: "1985-02-02",
+  sexAtBirth: "FEMALE",
+  mobile: "086 111 2222",
+  email: "siobhan@example.test",
+  addressLine1: "2 Quay",
+  town: "Waterford",
+  eircode: "X91 W68E",
+};
+const staff = (role: StaffUser["role"]): Actor => ({
+  type: "USER",
+  user: { id: `u-${role}`, name: role, email: `${role}@x.test`, role, doctorId: null },
+});
 
 beforeAll(async () => {
-  for (const role of ["ADMIN", "OWNER", "RECEPTION"] as const) await db.user.create({ data: { id: `u-${role}`, email: `${role.toLowerCase()}@rb.test`, name: role, role } });
-  const loc = (await db.location.findFirst()) ?? (await db.location.create({ data: { slug: "rb", name: "RB clinic", addressLine1: "x", town: "Waterford", eircode: "X91 W68E", email: "rb@example.test" } }));
+  for (const role of ["ADMIN", "OWNER", "RECEPTION"] as const)
+    await db.user.create({
+      data: { id: `u-${role}`, email: `${role.toLowerCase()}@rb.test`, name: role, role },
+    });
+  const loc =
+    (await db.location.findFirst()) ??
+    (await db.location.create({
+      data: {
+        slug: "rb",
+        name: "RB clinic",
+        addressLine1: "x",
+        town: "Waterford",
+        eircode: "X91 W68E",
+        email: "rb@example.test",
+      },
+    }));
   const d = await db.doctor.create({ data: { slug: "dr-rb", name: "Dr RB" } });
   doctorId = d.id;
-  const s = await db.service.create({ data: { slug: "rb-gp", name: "RB GP", durationMin: 15, priceCents: 6000, bookableOnline: true, requiresGeneralQuestionnaire: false } });
+  const s = await db.service.create({
+    data: {
+      slug: "rb-gp",
+      name: "RB GP",
+      durationMin: 15,
+      priceCents: 6000,
+      bookableOnline: true,
+      requiresGeneralQuestionnaire: false,
+    },
+  });
   serviceId = s.id;
   await db.doctorService.create({ data: { doctorId, serviceId } });
-  await db.weeklyHours.createMany({ data: [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({ locationId: loc.id, doctorId, weekday, startMin: 8 * 60, endMin: 22 * 60 })) });
+  await db.weeklyHours.createMany({
+    data: [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({
+      locationId: loc.id,
+      doctorId,
+      weekday,
+      startMin: 8 * 60,
+      endMin: 22 * 60,
+    })),
+  });
   day = addDays(todayLocal(new Date()), 5);
   while (weekdayOf(day) !== 3) day = addDays(day, 1);
 });
@@ -34,13 +85,34 @@ const at = (m: number) => localToUtc(day, m)!;
 describe("B1: no remember-device token after a silent match", () => {
   it("issues a token for a newly created patient, but not when the details silently matched an existing record", async () => {
     const h1 = await createHold({ serviceId, doctorId, start: at(9 * 60) });
-    const first = await submitBooking({ relationship: "SELF", useKnown: false, patient: PatientInputSchema.parse(raw), answers: {}, uploadIds: [], consents, paymentChoice: "CLINIC", remember: true }, { holdToken: h1.token, actor: { type: "PATIENT" } });
+    const first = await submitBooking(
+      {
+        relationship: "SELF",
+        useKnown: false,
+        patient: PatientInputSchema.parse(raw),
+        answers: {},
+        uploadIds: [],
+        consents,
+        paymentChoice: "CLINIC",
+        remember: true,
+      },
+      { holdToken: h1.token, actor: { type: "PATIENT" } },
+    );
     expect(first.deviceToken).toBeTruthy(); // new record created by this booker
 
     // An attacker who knows email + DOB + surname books with "remember me" ticked.
     const h2 = await createHold({ serviceId, doctorId, start: at(10 * 60) });
     const attacker = await submitBooking(
-      { relationship: "SELF", useKnown: false, patient: PatientInputSchema.parse({ ...raw, mobile: "087 999 9999", addressLine1: "Elsewhere" }), answers: {}, uploadIds: [], consents, paymentChoice: "CLINIC", remember: true },
+      {
+        relationship: "SELF",
+        useKnown: false,
+        patient: PatientInputSchema.parse({ ...raw, mobile: "087 999 9999", addressLine1: "Elsewhere" }),
+        answers: {},
+        uploadIds: [],
+        consents,
+        paymentChoice: "CLINIC",
+        remember: true,
+      },
       { holdToken: h2.token, actor: { type: "PATIENT" } },
     );
     expect(attacker.deviceToken).toBeUndefined();
@@ -56,9 +128,24 @@ describe("B2: subject-access export respects clinical permission", () => {
     const p = await db.patient.findFirstOrThrow({ where: { emailNormalized: "siobhan@example.test" } });
     const appt = await db.appointment.findFirstOrThrow({ where: { patientId: p.id } });
     const q = await db.questionnaire.create({ data: { key: "rb-q", title: "RB questions" } });
-    const v = await db.questionnaireVersion.create({ data: { questionnaireId: q.id, version: 1, status: "PUBLISHED" } });
-    const enc = encryptJson({ items: [{ label: "Main reason", value: "SECRET-HEALTH-ANSWER", valueLabel: "SECRET-HEALTH-ANSWER" }] }, `QuestionnaireResponse:${appt.id}:${v.id}`);
-    await db.questionnaireResponse.create({ data: { appointmentId: appt.id, patientId: p.id, versionId: v.id, answersEnc: enc.data, keyId: enc.keyId } });
+    const v = await db.questionnaireVersion.create({
+      data: { questionnaireId: q.id, version: 1, status: "PUBLISHED" },
+    });
+    const enc = encryptJson(
+      {
+        items: [{ label: "Main reason", value: "SECRET-HEALTH-ANSWER", valueLabel: "SECRET-HEALTH-ANSWER" }],
+      },
+      `QuestionnaireResponse:${appt.id}:${v.id}`,
+    );
+    await db.questionnaireResponse.create({
+      data: {
+        appointmentId: appt.id,
+        patientId: p.id,
+        versionId: v.id,
+        answersEnc: enc.data,
+        keyId: enc.keyId,
+      },
+    });
 
     const asAdmin = await subjectAccessZip(staff("ADMIN"), p.id);
     const adminJson = strFromU8(unzipSync(asAdmin.zip)["patient-data.json"]!);

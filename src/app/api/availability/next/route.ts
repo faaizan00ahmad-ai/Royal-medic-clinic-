@@ -6,11 +6,14 @@ export const dynamic = "force-dynamic";
 const noStore = { "Cache-Control": "no-store" };
 
 export async function GET(req: Request) {
-  if (!(await checkRate("availabilityIp"))) return NextResponse.json({ error: "RATE_LIMITED" }, { status: 429, headers: noStore });
+  if (!(await checkRate("availabilityIp")))
+    return NextResponse.json({ error: "RATE_LIMITED" }, { status: 429, headers: noStore });
   const slug = new URL(req.url).searchParams.get("service") ?? "gp-consultation";
-  if (!/^[a-z0-9-]{1,80}$/.test(slug)) return NextResponse.json({ error: "VALIDATION" }, { status: 400, headers: noStore });
+  if (!/^[a-z0-9-]{1,80}$/.test(slug))
+    return NextResponse.json({ error: "VALIDATION" }, { status: 400, headers: noStore });
   const svc = await serviceBySlug(slug);
-  if (!svc || !svc.active || !svc.bookableOnline) return NextResponse.json({ error: "NOT_FOUND" }, { status: 404, headers: noStore });
+  if (!svc || !svc.active || !svc.bookableOnline)
+    return NextResponse.json({ error: "NOT_FOUND" }, { status: 404, headers: noStore });
   const next = await getNextAvailable(svc.id);
   return NextResponse.json(next, { headers: noStore });
 }

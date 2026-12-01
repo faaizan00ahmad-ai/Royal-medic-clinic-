@@ -38,7 +38,8 @@ async function answerQuestions(page: Page) {
   await expect(emergency.getByRole("alert")).toContainText(/112|999/);
   await emergency.locator('input[type="checkbox"]').last().check(); // "None of these" (exclusive)
   for (let pass = 0; pass < 4; pass++) {
-    for (const ta of await page.locator(".qsec textarea:visible, .qsec input[type=text]:visible").all()) if (!(await ta.inputValue())) await ta.fill("Test answer");
+    for (const ta of await page.locator(".qsec textarea:visible, .qsec input[type=text]:visible").all())
+      if (!(await ta.inputValue())) await ta.fill("Test answer");
     for (const fs of await page.locator(".qsec fieldset.q:visible").all()) {
       const radios = fs.locator('input[type="radio"]');
       const boxes = fs.locator('input[type="checkbox"]');
@@ -46,7 +47,8 @@ async function answerQuestions(page: Page) {
         const no = fs.getByRole("radio", { name: /^No$/ });
         if (await no.count()) await no.first().check();
         else await fs.locator("label:has(input[type=radio])").first().click();
-      } else if ((await boxes.count()) && !(await fs.locator('input[type="checkbox"]:checked').count())) await boxes.last().check();
+      } else if ((await boxes.count()) && !(await fs.locator('input[type="checkbox"]:checked').count()))
+        await boxes.last().check();
     }
   }
   await page.getByRole("button", { name: "Continue", exact: true }).click();
@@ -54,10 +56,19 @@ async function answerQuestions(page: Page) {
 
 async function consent(page: Page) {
   await expect(page.getByRole("heading", { name: "Confirm and pay" })).toBeVisible();
-  for (const name of [/not for emergencies/, /privacy notice/, /booking terms/, /receive emails about this appointment/, /health answers are used/]) await page.getByRole("checkbox", { name }).check();
+  for (const name of [
+    /not for emergencies/,
+    /privacy notice/,
+    /booking terms/,
+    /receive emails about this appointment/,
+    /health answers are used/,
+  ])
+    await page.getByRole("checkbox", { name }).check();
 }
 
-test("new patient books (pay at clinic), changes the time on the way, and can manage the booking", async ({ page }) => {
+test("new patient books (pay at clinic), changes the time on the way, and can manage the booking", async ({
+  page,
+}) => {
   await page.goto("/book");
   await page.getByRole("radio", { name: /^GP Consultation, 15 minutes/ }).click();
   await pickFirstSlot(page);
@@ -76,7 +87,9 @@ test("new patient books (pay at clinic), changes the time on the way, and can ma
   await page.getByRole("radio", { name: /Pay at the clinic/ }).click();
   await page.getByRole("button", { name: "Confirm booking" }).click();
 
-  await expect(page.getByRole("heading", { name: "Your appointment is booked" })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: "Your appointment is booked" })).toBeVisible({
+    timeout: 30_000,
+  });
   await expect(page.getByText(/Reference/)).toBeVisible();
   const manageUrl = page.url().replace(/\?booked=1$/, "");
 
@@ -99,7 +112,9 @@ test("online payment via the mock checkout confirms the booking", async ({ page 
   await page.getByRole("button", { name: "Continue to secure payment" }).click();
   await expect(page.getByRole("heading", { name: "Secure payment" })).toBeVisible({ timeout: 30_000 });
   await page.getByRole("button", { name: "Pay (test)" }).click();
-  await expect(page.getByRole("heading", { name: "Your appointment is booked" })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: "Your appointment is booked" })).toBeVisible({
+    timeout: 30_000,
+  });
   await expect(page.getByText(/paid online/)).toBeVisible();
 });
 
@@ -107,7 +122,9 @@ test("public pages render with no horizontal scroll on a phone @mobile", async (
   await page.setViewportSize({ width: 375, height: 800 });
   for (const path of ["/", "/services", "/prices", "/contact", "/book"]) {
     await page.goto(path);
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
     expect(overflow, path).toBeLessThanOrEqual(1);
   }
 });

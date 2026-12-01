@@ -8,7 +8,16 @@ import type { BookingSubmit } from "@/lib/schemas/booking";
 import { ageOn, todayLocal } from "@/lib/time";
 import { DomainError } from "../errors";
 import { audit, type Actor } from "../audit";
-import { changedFields, findMatchingPatient, issueDeviceToken, linkContact, mergeIntoMatched, normEmail, storedPatientPrefill, upsertPatient } from "../patients";
+import {
+  changedFields,
+  findMatchingPatient,
+  issueDeviceToken,
+  linkContact,
+  mergeIntoMatched,
+  normEmail,
+  storedPatientPrefill,
+  upsertPatient,
+} from "../patients";
 import { PatientInputSchema, type PatientInput } from "@/lib/schemas/patient";
 import { audit as auditLog } from "../audit";
 import { resolveForService } from "../questionnaires/resolve";
@@ -24,7 +33,9 @@ export interface SubmitContext {
 }
 
 /** deviceToken is set only when the patient opted in to "remember my details on this device". */
-export type SubmitResult = ({ kind: "confirmed"; manageUrl: string } | { kind: "checkout"; url: string }) & { deviceToken?: string };
+export type SubmitResult = ({ kind: "confirmed"; manageUrl: string } | { kind: "checkout"; url: string }) & {
+  deviceToken?: string;
+};
 
 export async function submitBooking(input: BookingSubmit, ctx: SubmitContext): Promise<SubmitResult> {
   const now = new Date();
@@ -39,30 +50,53 @@ export async function submitBooking(input: BookingSubmit, ctx: SubmitContext): P
   if (input.patient) patient = input.patient;
   else if (ctx.knownPatientId) {
     const stored = PatientInputSchema.safeParse(await storedPatientPrefill(ctx.knownPatientId));
-    if (!stored.success) throw new DomainError("VALIDATION", "Some of your saved details are incomplete. Please choose “Update my details” and check them.");
+    if (!stored.success)
+      throw new DomainError(
+        "VALIDATION",
+        "Some of your saved details are incomplete. Please choose “Update my details” and check them.",
+      );
     patient = stored.data;
   } else throw new DomainError("VALIDATION", "Please enter the patient's details.");
 
   // The booking contact receives the emails: the patient, or for someone else the guardian email if given.
-  const email = normEmail(input.relationship !== "SELF" && patient.guardianEmail ? patient.guardianEmail : patient.email);
+  const email = normEmail(
+    input.relationship !== "SELF" && patient.guardianEmail ? patient.guardianEmail : patient.email,
+  );
 
   // Server-authoritative questionnaire validation against the resolved published versions.
   const ctxValues = { sexAtBirth: patient.sexAtBirth, ageYears: ageOn(patient.dateOfBirth, todayLocal(now)) };
   const questionnaires = await resolveForService(hold.serviceId);
-  const validated = questionnaires.map((q) => ({ q, res: validateAnswers(q.sections, input.answers[q.versionId] ?? {}, ctxValues) }));
-  const errors = Object.fromEntries(validated.flatMap(({ q, res }) => Object.entries(res.errors).map(([k, v]) => [`${q.versionId}.${k}`, v])));
-  if (Object.keys(errors).length) throw new DomainError("VALIDATION", "Please answer the required health questions", errors);
+  const validated = questionnaires.map((q) => ({
+    q,
+    res: validateAnswers(q.sections, input.answers[q.versionId] ?? {}, ctxValues),
+  }));
+  const errors = Object.fromEntries(
+    validated.flatMap(({ q, res }) => Object.entries(res.errors).map(([k, v]) => [`${q.versionId}.${k}`, v])),
+  );
+  if (Object.keys(errors).length)
+    throw new DomainError("VALIDATION", "Please answer the required health questions", errors);
 
   // Uploads referenced by FILE answers must belong to this hold and be clean.
   // Only FILE answers hold upload ids (MULTI answers are arrays too).
   const fileIds = validated.flatMap(({ q, res }) => {
-    const fileKeys = new Set(q.sections.flatMap((s) => s.questions).filter((x) => x.type === "FILE").map((x) => x.key));
+    const fileKeys = new Set(
+      q.sections
+        .flatMap((s) => s.questions)
+        .filter((x) => x.type === "FILE")
+        .map((x) => x.key),
+    );
     return Object.entries(res.clean).flatMap(([k, v]) => (fileKeys.has(k) && Array.isArray(v) ? v : []));
   });
   const wantedUploads = [...new Set([...input.uploadIds, ...fileIds])];
   if (wantedUploads.length) {
-    const ok = await db.patientUpload.count({ where: { id: { in: wantedUploads }, appointmentId: hold.id, status: "CLEAN", deletedAt: null } });
-    if (ok !== wantedUploads.length) throw new DomainError("VALIDATION", "One of the uploaded files could not be found. Please upload it again.");
+    const ok = await db.patientUpload.count({
+      where: { id: { in: wantedUploads }, appointmentId: hold.id, status: "CLEAN", deletedAt: null },
+    });
+    if (ok !== wantedUploads.length)
+      throw new DomainError(
+        "VALIDATION",
+        "One of the uploaded files could not be found. Please upload it again.",
+      );
   }
 
   const [booking, policies] = await Promise.all([getSetting("booking"), getSetting("policies")]);
@@ -78,7 +112,8 @@ export async function submitBooking(input: BookingSubmit, ctx: SubmitContext): P
   const appointmentId = await db.$transaction(async (tx) => {
     // Re-check the hold inside the transaction (it may have expired or been reused meanwhile).
     const fresh = await tx.appointment.findUnique({ where: { id: hold.id } });
-    if (!fresh || fresh.status !== "HELD" || !fresh.holdExpiresAt || fresh.holdExpiresAt <= new Date()) throw new DomainError("HOLD_EXPIRED");
+    if (!fresh || fresh.status !== "HELD" || !fresh.holdExpiresAt || fresh.holdExpiresAt <= new Date())
+      throw new DomainError("HOLD_EXPIRED");
 
     // Who is the patient?
     //  - recognised (device cookie / book-again link): use that record; apply edits only if they opened "Update my details";
@@ -96,7 +131,13 @@ export async function submitBooking(input: BookingSubmit, ctx: SubmitContext): P
       if (input.patient) {
         const changed = await changedFields(tx, patientId, patient);
         await upsertPatient(tx, patient, patientId);
-        if (changed.length) await auditLog(tx, ctx.actor, "patient.updated_by_booking", { entityType: "Patient", entityId: patientId, summary: "Returning patient updated their details while booking", meta: { changed } });
+        if (changed.length)
+          await auditLog(tx, ctx.actor, "patient.updated_by_booking", {
+            entityType: "Patient",
+            entityId: patientId,
+            summary: "Returning patient updated their details while booking",
+            meta: { changed },
+          });
       }
     } else if (fresh.patientId) {
       patientId = await upsertPatient(tx, patient, fresh.patientId);
@@ -105,18 +146,21 @@ export async function submitBooking(input: BookingSubmit, ctx: SubmitContext): P
       if (matchedId) {
         patientId = matchedId;
         const differs = await mergeIntoMatched(tx, matchedId, patient);
-        if (differs.length) receptionNote = `Patient entered different ${differs.join(", ")} when booking online: please confirm at reception.`;
+        if (differs.length)
+          receptionNote = `Patient entered different ${differs.join(", ")} when booking online: please confirm at reception.`;
       } else {
         patientId = await upsertPatient(tx, patient);
         mayRemember = true;
       }
     }
-    if (receptionNote) await tx.appointment.update({ where: { id: hold.id }, data: { staffNote: receptionNote } });
+    if (receptionNote)
+      await tx.appointment.update({ where: { id: hold.id }, data: { staffNote: receptionNote } });
     deviceToken = input.remember && mayRemember ? await issueDeviceToken(tx, patientId) : undefined;
     await tx.questionnaireResponse.deleteMany({ where: { appointmentId: hold.id } });
     await tx.consentRecord.deleteMany({ where: { appointmentId: hold.id } });
     const relationship = input.relationship;
-    const contactName = relationship === "SELF" ? `${patient.firstName} ${patient.lastName}` : (patient.guardianName ?? email);
+    const contactName =
+      relationship === "SELF" ? `${patient.firstName} ${patient.lastName}` : (patient.guardianName ?? email);
     const contactId = await linkContact(tx, email, contactName, patientId, relationship);
 
     const active = await tx.appointment.count({
@@ -124,16 +168,26 @@ export async function submitBooking(input: BookingSubmit, ctx: SubmitContext): P
     });
     if (active >= booking.maxActiveBookingsPerPatient) throw new DomainError("TOO_MANY_BOOKINGS");
 
-    const consentRows: Prisma.ConsentRecordCreateManyInput[] = ([
-      { type: "PRIVACY_NOTICE", granted: true, policyVersion: policies.privacyVersion },
-      { type: "BOOKING_TERMS", granted: true, policyVersion: `${policies.termsVersion}|${policies.cancellationVersion}` },
-      // Emergency-notice acknowledgement (D-01). Stored as its own BOOKING_TERMS row with a marked
-      // version until a dedicated ConsentType value is added in a future migration.
-      { type: "BOOKING_TERMS", granted: true, policyVersion: `emergency-notice-acknowledged|${policies.termsVersion}` },
-      { type: "APPOINTMENT_COMMS", granted: true, policyVersion: policies.privacyVersion },
-      { type: "HEALTH_DATA_PROCESSING", granted: true, policyVersion: policies.privacyVersion },
-      { type: "MARKETING", granted: input.consents.marketing, policyVersion: policies.privacyVersion },
-    ] as const).map((c) => ({ ...c, patientId, appointmentId: hold.id, contactId, source: "booking" }));
+    const consentRows: Prisma.ConsentRecordCreateManyInput[] = (
+      [
+        { type: "PRIVACY_NOTICE", granted: true, policyVersion: policies.privacyVersion },
+        {
+          type: "BOOKING_TERMS",
+          granted: true,
+          policyVersion: `${policies.termsVersion}|${policies.cancellationVersion}`,
+        },
+        // Emergency-notice acknowledgement (D-01). Stored as its own BOOKING_TERMS row with a marked
+        // version until a dedicated ConsentType value is added in a future migration.
+        {
+          type: "BOOKING_TERMS",
+          granted: true,
+          policyVersion: `emergency-notice-acknowledged|${policies.termsVersion}`,
+        },
+        { type: "APPOINTMENT_COMMS", granted: true, policyVersion: policies.privacyVersion },
+        { type: "HEALTH_DATA_PROCESSING", granted: true, policyVersion: policies.privacyVersion },
+        { type: "MARKETING", granted: input.consents.marketing, policyVersion: policies.privacyVersion },
+      ] as const
+    ).map((c) => ({ ...c, patientId, appointmentId: hold.id, contactId, source: "booking" }));
     await tx.consentRecord.createMany({ data: consentRows });
     await tx.patient.update({ where: { id: patientId }, data: { marketingOptIn: input.consents.marketing } });
     await tx.contact.update({ where: { id: contactId }, data: { marketingOptIn: input.consents.marketing } });
@@ -146,12 +200,23 @@ export async function submitBooking(input: BookingSubmit, ctx: SubmitContext): P
         return { key, label: def.label, type: def.type, value, valueLabel: answerLabel(def, value) };
       });
       const flags: FlagHit[] = res.flags;
-      const enc = encryptJson({ v: q.versionId, locale: "en", items, flags }, `QuestionnaireResponse:${hold.id}:${q.versionId}`);
+      const enc = encryptJson(
+        { v: q.versionId, locale: "en", items, flags },
+        `QuestionnaireResponse:${hold.id}:${q.versionId}`,
+      );
       await tx.questionnaireResponse.create({
-        data: { appointmentId: hold.id, patientId, versionId: q.versionId, answersEnc: enc.data, keyId: enc.keyId, flagSeverity: highestSeverity(flags) },
+        data: {
+          appointmentId: hold.id,
+          patientId,
+          versionId: q.versionId,
+          answersEnc: enc.data,
+          keyId: enc.keyId,
+          flagSeverity: highestSeverity(flags),
+        },
       });
     }
-    if (wantedUploads.length) await tx.patientUpload.updateMany({ where: { id: { in: wantedUploads } }, data: { patientId } });
+    if (wantedUploads.length)
+      await tx.patientUpload.updateMany({ where: { id: { in: wantedUploads } }, data: { patientId } });
 
     const base = {
       patientId,
@@ -164,13 +229,30 @@ export async function submitBooking(input: BookingSubmit, ctx: SubmitContext): P
     if (choice === "CLINIC") {
       await tx.appointment.update({
         where: { id: hold.id },
-        data: { ...base, status: "CONFIRMED", paymentStatus: price === 0 ? "NOT_REQUIRED" : "UNPAID", holdTokenHash: null, holdExpiresAt: null, confirmedAt: new Date() },
+        data: {
+          ...base,
+          status: "CONFIRMED",
+          paymentStatus: price === 0 ? "NOT_REQUIRED" : "UNPAID",
+          holdTokenHash: null,
+          holdExpiresAt: null,
+          confirmedAt: new Date(),
+        },
       });
       await tx.patient.update({ where: { id: patientId }, data: { lastClinicalContactAt: new Date() } });
       await enqueueConfirmation(tx, { id: hold.id, startsAt: hold.startsAt });
     } else {
-      await tx.appointment.update({ where: { id: hold.id }, data: { ...base, status: "PENDING_PAYMENT", paymentStatus: "PENDING" } });
-      await tx.payment.create({ data: { appointmentId: hold.id, provider: paymentProvider().name, status: "PENDING", amountCents: price } });
+      await tx.appointment.update({
+        where: { id: hold.id },
+        data: { ...base, status: "PENDING_PAYMENT", paymentStatus: "PENDING" },
+      });
+      await tx.payment.create({
+        data: {
+          appointmentId: hold.id,
+          provider: paymentProvider().name,
+          status: "PENDING",
+          amountCents: price,
+        },
+      });
     }
     await audit(tx, ctx.actor, "booking.created", {
       entityType: "Appointment",
@@ -187,12 +269,22 @@ export async function submitBooking(input: BookingSubmit, ctx: SubmitContext): P
       // Payment provider down: put the booking back to HELD so the patient can choose pay at clinic.
       await db.$transaction([
         db.payment.updateMany({ where: { appointmentId, status: "PENDING" }, data: { status: "FAILED" } }),
-        db.appointment.update({ where: { id: appointmentId }, data: { status: "HELD", paymentStatus: "UNPAID" } }),
+        db.appointment.update({
+          where: { id: appointmentId },
+          data: { status: "HELD", paymentStatus: "UNPAID" },
+        }),
       ]);
       if (e instanceof DomainError) throw e;
       throw new DomainError("PAYMENT_UNAVAILABLE");
     }
   }
-  const a = await db.appointment.findUniqueOrThrow({ where: { id: appointmentId }, select: { manageTokenVersion: true } });
-  return { kind: "confirmed", manageUrl: `${manageUrl(appointmentId, a.manageTokenVersion)}?booked=1`, deviceToken };
+  const a = await db.appointment.findUniqueOrThrow({
+    where: { id: appointmentId },
+    select: { manageTokenVersion: true },
+  });
+  return {
+    kind: "confirmed",
+    manageUrl: `${manageUrl(appointmentId, a.manageTokenVersion)}?booked=1`,
+    deviceToken,
+  };
 }

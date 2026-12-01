@@ -31,7 +31,12 @@ export interface PaymentProviderApi {
   name: "STRIPE" | "MOCK";
   createCheckout(input: CheckoutInput): Promise<CheckoutSession>;
   retrieveCheckout(id: string): Promise<CheckoutStatus>;
-  refund(input: { paymentIntentId: string; amountCents: number; reason: string; idempotencyKey: string }): Promise<{ id: string; status: "PENDING" | "SUCCEEDED" | "FAILED" }>;
+  refund(input: {
+    paymentIntentId: string;
+    amountCents: number;
+    reason: string;
+    idempotencyKey: string;
+  }): Promise<{ id: string; status: "PENDING" | "SUCCEEDED" | "FAILED" }>;
 }
 
 let stripeClient: Stripe | undefined;
@@ -55,11 +60,18 @@ const stripeProvider: PaymentProviderApi = {
         line_items: [
           {
             quantity: 1,
-            price_data: { currency: "eur", unit_amount: i.amountCents, product_data: { name: `GP appointment – ${i.reference}` } },
+            price_data: {
+              currency: "eur",
+              unit_amount: i.amountCents,
+              product_data: { name: `GP appointment – ${i.reference}` },
+            },
           },
         ],
         metadata: { appointmentId: i.appointmentId, paymentId: i.paymentId, reference: i.reference },
-        payment_intent_data: { metadata: { appointmentId: i.appointmentId, paymentId: i.paymentId, reference: i.reference }, description: `Royal Medics ${i.reference}` },
+        payment_intent_data: {
+          metadata: { appointmentId: i.appointmentId, paymentId: i.paymentId, reference: i.reference },
+          description: `Royal Medics ${i.reference}`,
+        },
         expires_at: Math.floor(i.expiresAt.getTime() / 1000),
         success_url: i.successUrl,
         cancel_url: i.cancelUrl,
@@ -86,10 +98,18 @@ const stripeProvider: PaymentProviderApi = {
   },
   async refund(i) {
     const r = await stripe().refunds.create(
-      { payment_intent: i.paymentIntentId, amount: i.amountCents, reason: "requested_by_customer", metadata: { reason: i.reason.slice(0, 200) } },
+      {
+        payment_intent: i.paymentIntentId,
+        amount: i.amountCents,
+        reason: "requested_by_customer",
+        metadata: { reason: i.reason.slice(0, 200) },
+      },
       { idempotencyKey: i.idempotencyKey },
     );
-    return { id: r.id, status: r.status === "succeeded" ? "SUCCEEDED" : r.status === "failed" ? "FAILED" : "PENDING" };
+    return {
+      id: r.id,
+      status: r.status === "succeeded" ? "SUCCEEDED" : r.status === "failed" ? "FAILED" : "PENDING",
+    };
   },
 };
 

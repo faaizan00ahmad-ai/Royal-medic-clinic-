@@ -10,7 +10,10 @@ export interface StaffUser {
   role: Role;
   doctorId: string | null;
 }
-export type Actor = { type: "USER"; user: StaffUser; ipHash?: string } | { type: "PATIENT"; ipHash?: string } | { type: "SYSTEM" };
+export type Actor =
+  | { type: "USER"; user: StaffUser; ipHash?: string }
+  | { type: "PATIENT"; ipHash?: string }
+  | { type: "SYSTEM" };
 
 export const SYSTEM: Actor = { type: "SYSTEM" };
 
@@ -49,7 +52,15 @@ export async function listAudit(q: AuditQuery) {
   const rows = await db.auditLog.findMany({
     where: {
       ...(q.action ? { action: { startsWith: q.action } } : {}),
-      ...(q.q ? { OR: [{ summary: { contains: q.q, mode: "insensitive" } }, { action: { contains: q.q } }, { entityId: q.q }] } : {}),
+      ...(q.q
+        ? {
+            OR: [
+              { summary: { contains: q.q, mode: "insensitive" } },
+              { action: { contains: q.q } },
+              { entityId: q.q },
+            ],
+          }
+        : {}),
       ...(q.before ? { id: { lt: q.before } } : {}),
     },
     orderBy: { id: "desc" },
@@ -60,7 +71,9 @@ export async function listAudit(q: AuditQuery) {
     id: r.id.toString(),
     at: r.at,
     actorType: r.actorType,
-    who: r.user?.name ?? (r.actorType === "PATIENT" ? "Patient" : r.actorType === "SYSTEM" ? "System" : "Unknown"),
+    who:
+      r.user?.name ??
+      (r.actorType === "PATIENT" ? "Patient" : r.actorType === "SYSTEM" ? "System" : "Unknown"),
     action: r.action,
     entityType: r.entityType,
     entityId: r.entityId,
@@ -71,7 +84,9 @@ export async function listAudit(q: AuditQuery) {
 /** Record a denied staff attempt (ADM-02 AC2). Never throws. */
 export async function auditDenied(actor: Actor, permission: string): Promise<void> {
   try {
-    await audit(db, actor, "auth.forbidden", { summary: `Access denied (${permission})${actor.type === "USER" ? ` for ${actor.user.role.toLowerCase()}` : ""}` });
+    await audit(db, actor, "auth.forbidden", {
+      summary: `Access denied (${permission})${actor.type === "USER" ? ` for ${actor.user.role.toLowerCase()}` : ""}`,
+    });
   } catch {
     /* the 403 must not depend on the audit write */
   }

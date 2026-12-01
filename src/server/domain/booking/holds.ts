@@ -28,14 +28,24 @@ export function newReference(): string {
 }
 
 /** Throws SLOT_TAKEN if any active appointment of this doctor overlaps [start, blockedUntil). */
-export async function assertNoOverlap(tx: Tx, doctorId: string, start: Date, blockedUntil: Date, excludeId?: string, now = new Date()) {
+export async function assertNoOverlap(
+  tx: Tx,
+  doctorId: string,
+  start: Date,
+  blockedUntil: Date,
+  excludeId?: string,
+  now = new Date(),
+) {
   const clash = await tx.appointment.findFirst({
     where: {
       doctorId,
       startsAt: { lt: blockedUntil },
       blockedUntil: { gt: start },
       ...(excludeId ? { id: { not: excludeId } } : {}),
-      OR: [{ status: { in: ["PENDING_PAYMENT", "CONFIRMED", "CHECKED_IN"] } }, { status: "HELD", holdExpiresAt: { gt: now } }],
+      OR: [
+        { status: { in: ["PENDING_PAYMENT", "CONFIRMED", "CHECKED_IN"] } },
+        { status: "HELD", holdExpiresAt: { gt: now } },
+      ],
     },
     select: { id: true },
   });
@@ -51,18 +61,30 @@ export async function expireDoctorHolds(tx: Tx, doctorId: string, now = new Date
 }
 
 /** Pick the doctor for "any available": fewest active appointments that local day, then sort. */
-async function pickDoctor(tx: Tx | typeof db, candidates: string[], start: Date, tz: string): Promise<string[]> {
+async function pickDoctor(
+  tx: Tx | typeof db,
+  candidates: string[],
+  start: Date,
+  tz: string,
+): Promise<string[]> {
   if (candidates.length <= 1) return candidates;
   const day = localParts(start, tz).date;
   const dayStart = new Date(start.getTime() - 24 * 3_600_000);
   const dayEnd = new Date(start.getTime() + 24 * 3_600_000);
   const rows = await tx.appointment.findMany({
-    where: { doctorId: { in: candidates }, status: { in: [...ACTIVE_STATUSES] }, startsAt: { gte: dayStart, lt: dayEnd } },
+    where: {
+      doctorId: { in: candidates },
+      status: { in: [...ACTIVE_STATUSES] },
+      startsAt: { gte: dayStart, lt: dayEnd },
+    },
     select: { doctorId: true, startsAt: true },
   });
   const counts = new Map(candidates.map((c) => [c, 0]));
-  for (const r of rows) if (localParts(r.startsAt, tz).date === day) counts.set(r.doctorId, (counts.get(r.doctorId) ?? 0) + 1);
-  return [...candidates].sort((a, b) => (counts.get(a) ?? 0) - (counts.get(b) ?? 0) || candidates.indexOf(a) - candidates.indexOf(b));
+  for (const r of rows)
+    if (localParts(r.startsAt, tz).date === day) counts.set(r.doctorId, (counts.get(r.doctorId) ?? 0) + 1);
+  return [...candidates].sort(
+    (a, b) => (counts.get(a) ?? 0) - (counts.get(b) ?? 0) || candidates.indexOf(a) - candidates.indexOf(b),
+  );
 }
 
 export interface HoldResult {
@@ -88,7 +110,13 @@ export async function createHold(input: {
 }): Promise<HoldResult> {
   const now = input.now ?? new Date();
   const booking = await getSetting("booking");
-  const engine = await buildEngineInput({ serviceId: input.serviceId, doctorId: input.doctorId, now, days: 1, fromDate: localParts(input.start).date });
+  const engine = await buildEngineInput({
+    serviceId: input.serviceId,
+    doctorId: input.doctorId,
+    now,
+    days: 1,
+    fromDate: localParts(input.start).date,
+  });
   if (!engine || !engine.doctorIds.length) throw new DomainError("NOT_BOOKABLE");
   const date = localParts(input.start, engine.tz).date;
   const service = await db.service.findUniqueOrThrow({ where: { id: input.serviceId } });
@@ -100,7 +128,8 @@ export async function createHold(input: {
 
   if (input.previousToken) await releaseHoldByToken(input.previousToken);
 
-  const ordered = input.doctorId === "any" ? engine.doctorIds : engine.doctorIds.filter((d) => d === input.doctorId);
+  const ordered =
+    input.doctorId === "any" ? engine.doctorIds : engine.doctorIds.filter((d) => d === input.doctorId);
   const candidates = ordered.filter((d) => isSlotFree({ ...engine, busy: [] }, d, input.start, date));
   if (!candidates.length) throw new DomainError("SLOT_INVALID");
   const order = await pickDoctor(db, candidates, input.start, engine.tz);
@@ -138,7 +167,9 @@ export async function createHold(input: {
       );
       return { appointmentId: id, token, expiresAt, doctorId, startsAt: input.start };
     } catch (e) {
-      const taken = (e instanceof DomainError && e.code === "SLOT_TAKEN") || (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002");
+      const taken =
+        (e instanceof DomainError && e.code === "SLOT_TAKEN") ||
+        (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002");
       if (!taken) throw e;
     }
   }

@@ -30,7 +30,7 @@ export function readConsent(): ConsentState | null {
 export function writeConsent(choice: { analytics: boolean; maps: boolean }): ConsentState {
   const prev = readConsent();
   const state: ConsentState = {
-    id: prev?.id ?? (crypto.randomUUID?.() ?? String(Math.random()).slice(2)),
+    id: prev?.id ?? crypto.randomUUID?.() ?? String(Math.random()).slice(2),
     v: CONSENT_VERSION,
     ...choice,
   };

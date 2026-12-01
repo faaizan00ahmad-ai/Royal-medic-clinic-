@@ -4,7 +4,8 @@ import { config as loadEnv } from "dotenv";
 
 loadEnv({ path: ".env.local", quiet: true });
 // Target: E2E_BASE_URL, else APP_URL (the running app), else a local next start on PORT/3100.
-const baseURL = process.env.E2E_BASE_URL ?? process.env.APP_URL ?? `http://localhost:${process.env.PORT ?? 3100}`;
+const baseURL =
+  process.env.E2E_BASE_URL ?? process.env.APP_URL ?? `http://localhost:${process.env.PORT ?? 3100}`;
 const PORT = Number(new URL(baseURL).port || 3100);
 
 export default defineConfig({

@@ -5,13 +5,24 @@ import { fmtWhen } from "@/lib/time";
 
 export const metadata = { title: "Audit log" };
 
-export default async function Audit({ searchParams }: { searchParams: Promise<{ q?: string; before?: string }> }) {
+export default async function Audit({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string; before?: string }>;
+}) {
   await requireStaff("audit.view");
   const sp = await searchParams;
-  const rows = await listAudit({ q: sp.q?.slice(0, 100), take: 100, before: sp.before && /^\d+$/.test(sp.before) ? BigInt(sp.before) : undefined });
+  const rows = await listAudit({
+    q: sp.q?.slice(0, 100),
+    take: 100,
+    before: sp.before && /^\d+$/.test(sp.before) ? BigInt(sp.before) : undefined,
+  });
   return (
     <>
-      <AdminHead title="Audit log" intro="Every change, sign-in, export and view of health information. Entries cannot be edited or deleted.">
+      <AdminHead
+        title="Audit log"
+        intro="Every change, sign-in, export and view of health information. Entries cannot be edited or deleted."
+      >
         <form method="post" action={`/api/admin/export/audit${sp.q ? `?q=${encodeURIComponent(sp.q)}` : ""}`}>
           <button className="btn ghost" type="submit">
             Download CSV
@@ -53,7 +64,10 @@ export default async function Audit({ searchParams }: { searchParams: Promise<{ 
       </div>
       {rows.length === 100 ? (
         <p>
-          <a className="btn ghost sm" href={`?${new URLSearchParams({ ...(sp.q ? { q: sp.q } : {}), before: rows[rows.length - 1]!.id }).toString()}`}>
+          <a
+            className="btn ghost sm"
+            href={`?${new URLSearchParams({ ...(sp.q ? { q: sp.q } : {}), before: rows[rows.length - 1]!.id }).toString()}`}
+          >
             Older entries
           </a>
         </p>

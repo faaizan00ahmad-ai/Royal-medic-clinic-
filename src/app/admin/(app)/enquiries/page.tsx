@@ -28,11 +28,20 @@ export default async function Enquiries() {
       <div className="card">
         {list.length ? (
           list.map((x) => (
-            <div className="li" style={{ cursor: "default", alignItems: "flex-start", borderRadius: 20 }} key={x.id}>
+            <div
+              className="li"
+              style={{ cursor: "default", alignItems: "flex-start", borderRadius: 20 }}
+              key={x.id}
+            >
               <span className="ico">{initials(x.name)}</span>
               <span style={{ flex: 1 }}>
                 <b>
-                  {x.name} <span className={`st ${x.status === "NEW" ? "new" : x.status === "REPLIED" ? "conf" : "done"}`}>{x.status.toLowerCase()}</span>
+                  {x.name}{" "}
+                  <span
+                    className={`st ${x.status === "NEW" ? "new" : x.status === "REPLIED" ? "conf" : "done"}`}
+                  >
+                    {x.status.toLowerCase()}
+                  </span>
                 </b>
                 <small>
                   {x.email}
@@ -40,7 +49,10 @@ export default async function Enquiries() {
                 </small>
                 <span style={{ display: "block", marginTop: 6, whiteSpace: "pre-wrap" }}>{x.message}</span>
                 <span className="actions" style={{ marginTop: 10 }}>
-                  <a className="btn ghost sm" href={`mailto:${x.email}?subject=${encodeURIComponent("Your message to Royal Medics")}`}>
+                  <a
+                    className="btn ghost sm"
+                    href={`mailto:${x.email}?subject=${encodeURIComponent("Your message to Royal Medics")}`}
+                  >
                     Reply by email
                   </a>
                   <ActionForm action={setStatus} className="inline">

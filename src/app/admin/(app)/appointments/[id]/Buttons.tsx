@@ -29,21 +29,37 @@ export function StatusButtons({ id, status }: { id: string; status: string }) {
     <span className="actions">
       {status === "CONFIRMED" ? (
         <>
-          <button className="btn sm" disabled={pending} onClick={() => run(() => statusAction(id, "CHECKED_IN"), "Checked in.")}>
+          <button
+            className="btn sm"
+            disabled={pending}
+            onClick={() => run(() => statusAction(id, "CHECKED_IN"), "Checked in.")}
+          >
             Check in
           </button>
-          <button className="btn ghost sm" disabled={pending} onClick={() => run(() => statusAction(id, "NO_SHOW"), "Marked as no-show.")}>
+          <button
+            className="btn ghost sm"
+            disabled={pending}
+            onClick={() => run(() => statusAction(id, "NO_SHOW"), "Marked as no-show.")}
+          >
             No-show
           </button>
         </>
       ) : null}
       {status === "CHECKED_IN" ? (
-        <button className="btn sm" disabled={pending} onClick={() => run(() => statusAction(id, "COMPLETED"), "Completed.")}>
+        <button
+          className="btn sm"
+          disabled={pending}
+          onClick={() => run(() => statusAction(id, "COMPLETED"), "Completed.")}
+        >
           Complete
         </button>
       ) : null}
       {status === "CHECKED_IN" || status === "NO_SHOW" ? (
-        <button className="btn ghost sm" disabled={pending} onClick={() => run(() => statusAction(id, "CONFIRMED"), "Undone.")}>
+        <button
+          className="btn ghost sm"
+          disabled={pending}
+          onClick={() => run(() => statusAction(id, "CONFIRMED"), "Undone.")}
+        >
           Undo
         </button>
       ) : null}
@@ -56,11 +72,19 @@ export function MarkPaidButton({ id, compact }: { id: string; compact?: boolean 
   const { run, pending, el } = useRun();
   return (
     <span className="actions" style={compact ? { marginLeft: "auto" } : undefined}>
-      <button className="btn ghost sm" disabled={pending} onClick={() => run(() => markPaidAction(id, "terminal"), "Marked paid.")}>
+      <button
+        className="btn ghost sm"
+        disabled={pending}
+        onClick={() => run(() => markPaidAction(id, "terminal"), "Marked paid.")}
+      >
         {compact ? "Mark paid" : "Paid by card terminal"}
       </button>
       {!compact ? (
-        <button className="btn ghost sm" disabled={pending} onClick={() => run(() => markPaidAction(id, "cash"), "Marked paid.")}>
+        <button
+          className="btn ghost sm"
+          disabled={pending}
+          onClick={() => run(() => markPaidAction(id, "cash"), "Marked paid.")}
+        >
           Paid cash
         </button>
       ) : null}
@@ -73,10 +97,18 @@ export function LinksButtons({ id }: { id: string }) {
   const { run, pending, el } = useRun();
   return (
     <span className="actions">
-      <button className="btn ghost sm" disabled={pending} onClick={() => run(() => linksAction(id, true), "Sent.")}>
+      <button
+        className="btn ghost sm"
+        disabled={pending}
+        onClick={() => run(() => linksAction(id, true), "Sent.")}
+      >
         Resend confirmation (new link)
       </button>
-      <button className="btn ghost sm" disabled={pending} onClick={() => run(() => linksAction(id, false), "Revoked.")}>
+      <button
+        className="btn ghost sm"
+        disabled={pending}
+        onClick={() => run(() => linksAction(id, false), "Revoked.")}
+      >
         Revoke links
       </button>
       {el}

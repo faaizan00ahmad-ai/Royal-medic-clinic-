@@ -4,7 +4,11 @@ import { COVER_TYPES, GUARDIAN_AGE, SEX_AT_BIRTH } from "@/lib/schemas/patient";
 
 export type PatientValues = Record<string, string | boolean>;
 
-const SEX_LABEL: Record<(typeof SEX_AT_BIRTH)[number], string> = { FEMALE: "Female", MALE: "Male", INTERSEX: "Intersex" };
+const SEX_LABEL: Record<(typeof SEX_AT_BIRTH)[number], string> = {
+  FEMALE: "Female",
+  MALE: "Male",
+  INTERSEX: "Intersex",
+};
 const COVER_LABEL: Record<(typeof COVER_TYPES)[number], string> = {
   NONE: "None / paying privately",
   MEDICAL_CARD: "Medical card",
@@ -26,16 +30,25 @@ export function PatientForm({
   medicalCardNote: string;
   lockEmail?: boolean;
 }) {
-  const s = (k: string) => (typeof values[k] === "string" ? (values[k]) : "");
+  const s = (k: string) => (typeof values[k] === "string" ? values[k] : "");
   const dob = s("dateOfBirth");
-  const minor = /^\d{4}-\d{2}-\d{2}$/.test(dob) && ageOn(dob, new Date().toISOString().slice(0, 10)) < GUARDIAN_AGE;
+  const minor =
+    /^\d{4}-\d{2}-\d{2}$/.test(dob) && ageOn(dob, new Date().toISOString().slice(0, 10)) < GUARDIAN_AGE;
   const under16 = minor && ageOn(dob, new Date().toISOString().slice(0, 10)) < 16;
   const cover = s("coverType") || "NONE";
 
-  const field = (k: string, label: string, opts: { type?: string; auto?: string; required?: boolean; hint?: string; disabled?: boolean } = {}) => (
+  const field = (
+    k: string,
+    label: string,
+    opts: { type?: string; auto?: string; required?: boolean; hint?: string; disabled?: boolean } = {},
+  ) => (
     <label className="field" htmlFor={`p-${k}`}>
       {label}
-      {opts.required === false ? <span className="hint" style={{ display: "inline", marginLeft: 6 }}>(optional)</span> : null}
+      {opts.required === false ? (
+        <span className="hint" style={{ display: "inline", marginLeft: 6 }}>
+          (optional)
+        </span>
+      ) : null}
       {opts.hint ? <span className="hint">{opts.hint}</span> : null}
       <input
         id={`p-${k}`}
@@ -63,21 +76,42 @@ export function PatientForm({
         {field("lastName", "Surname", { auto: "family-name" })}
         {field("dateOfBirth", "Date of birth", { type: "date", auto: "bday" })}
       </div>
-      <fieldset aria-invalid={!!errors.sexAtBirth} aria-describedby={errors.sexAtBirth ? "p-sex-e" : undefined}>
+      <fieldset
+        aria-invalid={!!errors.sexAtBirth}
+        aria-describedby={errors.sexAtBirth ? "p-sex-e" : undefined}
+      >
         <legend>Sex at birth</legend>
         <div className="radios">
           {SEX_AT_BIRTH.map((x) => (
             <label key={x}>
-              <input type="radio" name="sexAtBirth" checked={values.sexAtBirth === x} onChange={() => set("sexAtBirth", x)} />
+              <input
+                type="radio"
+                name="sexAtBirth"
+                checked={values.sexAtBirth === x}
+                onChange={() => set("sexAtBirth", x)}
+              />
               {SEX_LABEL[x]}
             </label>
           ))}
         </div>
-        {errors.sexAtBirth ? <span className="ferr" id="p-sex-e">{errors.sexAtBirth}</span> : null}
+        {errors.sexAtBirth ? (
+          <span className="ferr" id="p-sex-e">
+            {errors.sexAtBirth}
+          </span>
+        ) : null}
       </fieldset>
       <div className="edgrid">
-        {field("mobile", "Mobile number", { type: "tel", auto: "tel", hint: "For appointment questions only" })}
-        {field("email", "Email address", { type: "email", auto: "email", disabled: lockEmail, hint: lockEmail ? "Confirmed with your code" : undefined })}
+        {field("mobile", "Mobile number", {
+          type: "tel",
+          auto: "tel",
+          hint: "For appointment questions only",
+        })}
+        {field("email", "Email address", {
+          type: "email",
+          auto: "email",
+          disabled: lockEmail,
+          hint: lockEmail ? "Confirmed with your code" : undefined,
+        })}
       </div>
       <div className="edgrid">
         {field("addressLine1", "Address line 1", { auto: "address-line1" })}
@@ -90,11 +124,14 @@ export function PatientForm({
         <div className="card" style={{ background: "#f7f8fb", boxShadow: "none", margin: "8px 0 14px" }}>
           <h3 style={{ marginBottom: 6 }}>Parent or legal guardian</h3>
           <p className="small mut" style={{ marginTop: 0 }}>
-            Required because the patient is under 18.{under16 ? " A parent or guardian must attend with patients under 16." : ""}
+            Required because the patient is under 18.
+            {under16 ? " A parent or guardian must attend with patients under 16." : ""}
           </p>
           <div className="edgrid">
             {field("guardianName", "Guardian name")}
-            {field("guardianRelationship", "Relationship to patient", { hint: "e.g. mother, father, legal guardian" })}
+            {field("guardianRelationship", "Relationship to patient", {
+              hint: "e.g. mother, father, legal guardian",
+            })}
             {field("guardianPhone", "Guardian phone", { type: "tel" })}
             {field("guardianEmail", "Guardian email", { type: "email", required: false })}
           </div>
@@ -106,14 +143,26 @@ export function PatientForm({
         <div className="radios">
           {COVER_TYPES.map((c) => (
             <label key={c}>
-              <input type="radio" name="coverType" checked={cover === c} onChange={() => set("coverType", c)} />
+              <input
+                type="radio"
+                name="coverType"
+                checked={cover === c}
+                onChange={() => set("coverType", c)}
+              />
               {COVER_LABEL[c]}
             </label>
           ))}
         </div>
       </fieldset>
-      {cover === "MEDICAL_CARD" || cover === "GP_VISIT_CARD" ? <p className="alert">{medicalCardNote}</p> : null}
-      {cover !== "NONE" ? field("coverDetails", cover === "PRIVATE_INSURANCE" ? "Insurer and policy number" : "Card number", { required: false, hint: "Stored encrypted" }) : null}
+      {cover === "MEDICAL_CARD" || cover === "GP_VISIT_CARD" ? (
+        <p className="alert">{medicalCardNote}</p>
+      ) : null}
+      {cover !== "NONE"
+        ? field("coverDetails", cover === "PRIVATE_INSURANCE" ? "Insurer and policy number" : "Card number", {
+            required: false,
+            hint: "Stored encrypted",
+          })
+        : null}
 
       <details style={{ background: "#f7f8fb", boxShadow: "none" }}>
         <summary>More details (optional)</summary>
@@ -126,7 +175,11 @@ export function PatientForm({
           {field("preferredLanguage", "Preferred language", { required: false })}
         </div>
         <label className="chk">
-          <input type="checkbox" checked={values.interpreterRequired === true} onChange={(e) => set("interpreterRequired", e.target.checked)} />
+          <input
+            type="checkbox"
+            checked={values.interpreterRequired === true}
+            onChange={(e) => set("interpreterRequired", e.target.checked)}
+          />
           <span>I would like an interpreter</span>
         </label>
       </details>

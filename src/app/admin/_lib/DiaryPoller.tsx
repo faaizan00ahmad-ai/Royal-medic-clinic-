@@ -13,11 +13,20 @@ export function DiaryPoller() {
       try {
         const r = await fetch("/api/admin/diary-version", { cache: "no-store" });
         if (!r.ok) return;
-        const j = (await r.json()) as { v: string; latest?: { createdAt: string; startsAt: string; serviceName: string } | null };
+        const j = (await r.json()) as {
+          v: string;
+          latest?: { createdAt: string; startsAt: string; serviceName: string } | null;
+        };
         if (last.current && last.current !== j.v) {
           router.refresh();
           if (j.latest && Date.now() - Date.parse(j.latest.createdAt) < 60_000) {
-            const when = new Intl.DateTimeFormat("en-IE", { weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Europe/Dublin" }).format(new Date(j.latest.startsAt));
+            const when = new Intl.DateTimeFormat("en-IE", {
+              weekday: "short",
+              hour: "2-digit",
+              minute: "2-digit",
+              hourCycle: "h23",
+              timeZone: "Europe/Dublin",
+            }).format(new Date(j.latest.startsAt));
             setToast(`New online booking: ${when} ${j.latest.serviceName}`);
             setTimeout(() => setToast(""), 6000);
           }

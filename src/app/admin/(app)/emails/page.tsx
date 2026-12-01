@@ -15,9 +15,13 @@ export default async function Emails({ searchParams }: { searchParams: Promise<{
   const [templates, log] = await Promise.all([listTemplates(actor), messageLog(actor, 60)]);
   return (
     <>
-      <AdminHead title="Emails" intro="The automatic emails patients receive. Health answers are never included." />
+      <AdminHead
+        title="Emails"
+        intro="The automatic emails patients receive. Health answers are never included."
+      />
       <p className="note">
-        Placeholders you can use: {PLACEHOLDERS.map((p) => `{${p}}`).join(" ")}. There is deliberately no placeholder for health information.
+        Placeholders you can use: {PLACEHOLDERS.map((p) => `{${p}}`).join(" ")}. There is deliberately no
+        placeholder for health information.
       </p>
       <div className="dash2">
         <div className="col">
@@ -56,13 +60,20 @@ export default async function Emails({ searchParams }: { searchParams: Promise<{
         <div className="col">
           <div className="card">
             <h2 style={{ fontSize: "1.05rem", marginBottom: 8 }}>Email log</h2>
-            <p className="small mut">Last 60 emails. Without an email provider configured (local development), the message text is kept here so you can read it.</p>
+            <p className="small mut">
+              Last 60 emails. Without an email provider configured (local development), the message text is
+              kept here so you can read it.
+            </p>
             {log.map((m) => (
               <details key={m.id} style={{ boxShadow: "none", background: "#f7f8fb" }} open={sp.log === m.id}>
                 <summary>
                   <span className="small">
                     {fmtWhen(m.createdAt)} · {m.kind.replace(/_/g, " ").toLowerCase()} · {m.to} ·{" "}
-                    <span className={`pill ${m.status === "SENT" ? "ok" : m.status === "FAILED" ? "bad" : "grey"}`}>{m.status.toLowerCase()}</span>
+                    <span
+                      className={`pill ${m.status === "SENT" ? "ok" : m.status === "FAILED" ? "bad" : "grey"}`}
+                    >
+                      {m.status.toLowerCase()}
+                    </span>
                   </span>
                 </summary>
                 <p className="small">

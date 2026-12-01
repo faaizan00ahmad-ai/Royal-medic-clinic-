@@ -48,7 +48,13 @@ export async function sendEmail(msg: OutgoingEmail): Promise<{ status: "SENT" | 
         update: { status: "QUEUED", error: null },
       })
     : await db.messageLog.create({
-        data: { kind: msg.kind, to: msg.to, subject: msg.subject, appointmentId: msg.appointmentId ?? null, provider },
+        data: {
+          kind: msg.kind,
+          to: msg.to,
+          subject: msg.subject,
+          appointmentId: msg.appointmentId ?? null,
+          provider,
+        },
       });
 
   try {
@@ -63,7 +69,11 @@ export async function sendEmail(msg: OutgoingEmail): Promise<{ status: "SENT" | 
           text: msg.text,
           html: msg.html,
           replyTo: msg.replyTo,
-          attachments: msg.attachments?.map((a) => ({ filename: a.filename, content: Buffer.from(a.content), contentType: a.contentType })),
+          attachments: msg.attachments?.map((a) => ({
+            filename: a.filename,
+            content: Buffer.from(a.content),
+            contentType: a.contentType,
+          })),
         },
         msg.idempotencyKey ? { idempotencyKey: msg.idempotencyKey } : undefined,
       );
@@ -72,7 +82,13 @@ export async function sendEmail(msg: OutgoingEmail): Promise<{ status: "SENT" | 
     } else if (provider === "smtp") {
       let t;
       try {
-        t = await smtpTransport({ host: e.SMTP_HOST!, port: e.SMTP_PORT ?? 465, secure: e.SMTP_SECURE ?? (e.SMTP_PORT ?? 465) === 465, user: e.SMTP_USER!, pass: e.SMTP_PASS! });
+        t = await smtpTransport({
+          host: e.SMTP_HOST!,
+          port: e.SMTP_PORT ?? 465,
+          secure: e.SMTP_SECURE ?? (e.SMTP_PORT ?? 465) === 465,
+          user: e.SMTP_USER!,
+          pass: e.SMTP_PASS!,
+        });
         const info = (await t.sendMail({
           from: e.EMAIL_FROM,
           to: msg.to,
@@ -80,16 +96,26 @@ export async function sendEmail(msg: OutgoingEmail): Promise<{ status: "SENT" | 
           text: msg.text,
           html: msg.html,
           replyTo: msg.replyTo,
-          attachments: msg.attachments?.map((a) => ({ filename: a.filename, content: a.content, contentType: a.contentType })),
+          attachments: msg.attachments?.map((a) => ({
+            filename: a.filename,
+            content: a.content,
+            contentType: a.contentType,
+          })),
           headers: msg.idempotencyKey ? { "X-Entity-Ref-ID": msg.idempotencyKey } : undefined,
         })) as { messageId?: string };
         providerMessageId = info.messageId ?? null;
       } catch (smtpErr) {
-        throw new Error(smtpErr instanceof Error && smtpErr.message.startsWith("SMTP") ? smtpErr.message : describeSmtpError(smtpErr));
+        throw new Error(
+          smtpErr instanceof Error && smtpErr.message.startsWith("SMTP")
+            ? smtpErr.message
+            : describeSmtpError(smtpErr),
+        );
       }
     } else if (process.env.NODE_ENV !== "test") {
       // Dev console provider: show that an email was "sent" without printing personal data.
-      console.warn(`[email:console] ${msg.kind} -> MessageLog ${row.id} (subject: ${msg.subject.slice(0, 60)})`);
+      console.warn(
+        `[email:console] ${msg.kind} -> MessageLog ${row.id} (subject: ${msg.subject.slice(0, 60)})`,
+      );
     }
     await db.messageLog.update({
       where: { id: row.id },

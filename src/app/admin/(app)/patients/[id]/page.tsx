@@ -16,7 +16,20 @@ async function saveAction(_p: unknown, f: FormData) {
   "use server";
   return runAdmin("patients.edit", async ({ actor }) => {
     const id = str(f, "id");
-    await updateDemographics(actor, id, DemographicsSchema.parse({ mobile: str(f, "mobile"), email: str(f, "email"), addressLine1: str(f, "addressLine1"), addressLine2: str(f, "addressLine2"), town: str(f, "town"), eircode: str(f, "eircode"), gpName: str(f, "gpName"), gpPractice: str(f, "gpPractice") }));
+    await updateDemographics(
+      actor,
+      id,
+      DemographicsSchema.parse({
+        mobile: str(f, "mobile"),
+        email: str(f, "email"),
+        addressLine1: str(f, "addressLine1"),
+        addressLine2: str(f, "addressLine2"),
+        town: str(f, "town"),
+        eircode: str(f, "eircode"),
+        gpName: str(f, "gpName"),
+        gpPractice: str(f, "gpPractice"),
+      }),
+    );
     revalidatePath(`/admin/patients/${id}`);
     return "Saved.";
   });
@@ -31,7 +44,10 @@ export default async function PatientPage({ params }: { params: Promise<{ id: st
   });
   return (
     <>
-      <AdminHead title={`${p.firstName} ${p.lastName}`} intro={`Born ${dbDateToStr(p.dateOfBirth)} · ${p.sexAtBirth.toLowerCase()}${p.anonymisedAt ? " · anonymised" : ""}`}>
+      <AdminHead
+        title={`${p.firstName} ${p.lastName}`}
+        intro={`Born ${dbDateToStr(p.dateOfBirth)} · ${p.sexAtBirth.toLowerCase()}${p.anonymisedAt ? " · anonymised" : ""}`}
+      >
         <Link className="btn ghost" href="/admin/patients">
           ← Patients
         </Link>

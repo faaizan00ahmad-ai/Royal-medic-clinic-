@@ -29,7 +29,9 @@ export default tseslint.config(
   ...tseslint.configs.recommendedTypeChecked.map((c) => ({ ...c, files: ["**/*.ts", "**/*.tsx"] })),
   {
     files: ["**/*.ts", "**/*.tsx"],
-    languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: dirname(fileURLToPath(import.meta.url)) } },
+    languageOptions: {
+      parserOptions: { projectService: true, tsconfigRootDir: dirname(fileURLToPath(import.meta.url)) },
+    },
     rules: {
       "@typescript-eslint/no-explicit-any": "error",
       "@typescript-eslint/no-floating-promises": "error",
@@ -52,7 +54,10 @@ export default tseslint.config(
         "error",
         {
           patterns: [
-            { group: ["next", "next/*", "react", "react-dom", "@/app/*", "@/components/*"], message: "Domain code is framework-free (architecture.md §3.1)." },
+            {
+              group: ["next", "next/*", "react", "react-dom", "@/app/*", "@/components/*"],
+              message: "Domain code is framework-free (architecture.md §3.1).",
+            },
           ],
         },
       ],
@@ -63,7 +68,14 @@ export default tseslint.config(
     rules: {
       "no-restricted-imports": [
         "error",
-        { patterns: [{ group: ["@/server/*", "server-only"], message: "src/lib is isomorphic: no server-only imports." }] },
+        {
+          patterns: [
+            {
+              group: ["@/server/*", "server-only"],
+              message: "src/lib is isomorphic: no server-only imports.",
+            },
+          ],
+        },
       ],
     },
   },

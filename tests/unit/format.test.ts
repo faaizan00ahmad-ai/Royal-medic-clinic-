@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { csvCell, formatEuro, normaliseEircode, normalisePhone, parseEuroToCents, priceLabel, slugify } from "@/lib/format";
+import {
+  csvCell,
+  formatEuro,
+  normaliseEircode,
+  normalisePhone,
+  parseEuroToCents,
+  priceLabel,
+  slugify,
+} from "@/lib/format";
 import { DEFAULT_TEMPLATES, fillTemplate, PLACEHOLDERS, unknownPlaceholders } from "@/lib/emailTemplates";
 import { PatientInputSchema } from "@/lib/schemas/patient";
 import { addDays, ageOn, localToUtc, weekdayOf } from "@/lib/time";
@@ -41,7 +49,8 @@ describe("dates", () => {
 
 describe("email templates", () => {
   it("contain no placeholder for health data and only whitelisted placeholders", () => {
-    for (const t of Object.values(DEFAULT_TEMPLATES)) expect(unknownPlaceholders(`${t.subject} ${t.body}`)).toEqual([]);
+    for (const t of Object.values(DEFAULT_TEMPLATES))
+      expect(unknownPlaceholders(`${t.subject} ${t.body}`)).toEqual([]);
     expect(PLACEHOLDERS.some((p) => /answer|question|health|dob|birth|symptom/i.test(p))).toBe(false);
     expect(unknownPlaceholders("Hi {name} {answers}")).toEqual(["answers"]);
     expect(fillTemplate("Hi {name}", { name: "Aoife" })).toBe("Hi Aoife");
@@ -67,9 +76,14 @@ describe("patient registration schema", () => {
     expect(p.eircode).toBe("X91 W68E");
   });
   it("requires a guardian for under-18s", () => {
-    const r = PatientInputSchema.safeParse({ ...base, dateOfBirth: `${new Date().getFullYear() - 10}-01-01` });
+    const r = PatientInputSchema.safeParse({
+      ...base,
+      dateOfBirth: `${new Date().getFullYear() - 10}-01-01`,
+    });
     expect(r.success).toBe(false);
-    expect(r.error?.issues.map((i) => i.path[0])).toEqual(expect.arrayContaining(["guardianName", "guardianRelationship", "guardianPhone"]));
+    expect(r.error?.issues.map((i) => i.path[0])).toEqual(
+      expect.arrayContaining(["guardianName", "guardianRelationship", "guardianPhone"]),
+    );
   });
 });
 

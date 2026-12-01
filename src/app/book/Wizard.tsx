@@ -1,7 +1,15 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { extendMyHold, forgetDevice, holdSlot, loadMyDetails, loadQuestionnaires, submit, type HoldView } from "./actions";
+import {
+  extendMyHold,
+  forgetDevice,
+  holdSlot,
+  loadMyDetails,
+  loadQuestionnaires,
+  submit,
+  type HoldView,
+} from "./actions";
 import { QuestionnaireForm, type UploadedFile } from "@/components/booking/QuestionnaireForm";
 import { PatientForm, type PatientValues } from "@/components/booking/PatientForm";
 import { PatientInputSchema, fieldErrors } from "@/lib/schemas/patient";
@@ -47,10 +55,25 @@ interface Avail {
 type Relationship = "SELF" | "PARENT" | "GUARDIAN" | "CARER" | "SPOUSE_PARTNER" | "OTHER";
 const STEPS = ["Service", "Time", "Your details", "Health questions", "Confirm & pay"];
 const todayDublin = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Dublin" }).format(new Date());
-const fmtDay = (d: string) => new Intl.DateTimeFormat("en-IE", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${d}T12:00:00Z`));
+const fmtDay = (d: string) =>
+  new Intl.DateTimeFormat("en-IE", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  }).format(new Date(`${d}T12:00:00Z`));
 const fmtWhen = (iso: string) =>
-  new Intl.DateTimeFormat("en-IE", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Europe/Dublin" }).format(new Date(iso));
-const addDays = (d: string, n: number) => new Date(Date.parse(`${d}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+  new Intl.DateTimeFormat("en-IE", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    timeZone: "Europe/Dublin",
+  }).format(new Date(iso));
+const addDays = (d: string, n: number) =>
+  new Date(Date.parse(`${d}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 const blankPatient = (): PatientValues => ({ coverType: "NONE", interpreterRequired: false });
 
 async function compressImage(file: File): Promise<Blob> {
@@ -69,7 +92,9 @@ async function compressImage(file: File): Promise<Blob> {
 }
 
 export function Wizard(p: Props) {
-  const initialService = p.services.find((s) => s.slug === p.initial.service) ?? (p.restored ? p.services.find((s) => s.slug === p.restored?.serviceSlug) : undefined);
+  const initialService =
+    p.services.find((s) => s.slug === p.initial.service) ??
+    (p.restored ? p.services.find((s) => s.slug === p.restored?.serviceSlug) : undefined);
   const [step, setStep] = useState(p.restored ? 3 : initialService ? 2 : 1);
   const [maxStep, setMaxStep] = useState(p.restored ? 3 : initialService ? 2 : 1);
   const [service, setService] = useState<WizardService | undefined>(initialService);
@@ -97,7 +122,14 @@ export function Wizard(p: Props) {
   const [qErrors, setQErrors] = useState<Record<string, Record<string, string>>>({});
   const [uploads, setUploads] = useState<Record<string, UploadedFile>>({});
   // confirm
-  const [consents, setConsents] = useState({ emergency: false, privacy: false, terms: false, comms: false, health: false, marketing: false });
+  const [consents, setConsents] = useState({
+    emergency: false,
+    privacy: false,
+    terms: false,
+    comms: false,
+    health: false,
+    marketing: false,
+  });
   const [cErrors, setCErrors] = useState<Record<string, string>>({});
   const [payChoice, setPayChoice] = useState<"ONLINE" | "CLINIC">("ONLINE");
   const headRef = useRef<HTMLHeadingElement>(null);
@@ -106,7 +138,9 @@ export function Wizard(p: Props) {
   /** D-12: after validation, move focus to the first invalid field (after React re-renders). */
   const focusFirstError = () =>
     setTimeout(() => {
-      const el = document.querySelector<HTMLElement>('[aria-invalid="true"] input, input[aria-invalid="true"], textarea[aria-invalid="true"], select[aria-invalid="true"], fieldset[aria-invalid="true"] input');
+      const el = document.querySelector<HTMLElement>(
+        '[aria-invalid="true"] input, input[aria-invalid="true"], textarea[aria-invalid="true"], select[aria-invalid="true"], fieldset[aria-invalid="true"] input',
+      );
       el?.focus();
       el?.scrollIntoView({ block: "center" });
     }, 50);
@@ -128,7 +162,8 @@ export function Wizard(p: Props) {
   }, []);
   useEffect(() => {
     try {
-      if (Object.keys(patient).length > 2) sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ patient, relationship }));
+      if (Object.keys(patient).length > 2)
+        sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ patient, relationship }));
     } catch {
       /* storage unavailable */
     }
@@ -140,12 +175,29 @@ export function Wizard(p: Props) {
   };
   const usingKnownDetails = useKnown && !!known && !editingKnown;
   const multiDoctor = (service?.doctors.length ?? 0) >= 2;
-  const sex = usingKnownDetails ? known.sexAtBirth : typeof patient.sexAtBirth === "string" ? patient.sexAtBirth : undefined;
-  const dob = usingKnownDetails ? known.dateOfBirth : typeof patient.dateOfBirth === "string" ? patient.dateOfBirth : "";
-  const ctx = useMemo(() => ({ sexAtBirth: sex, ageYears: /^\d{4}-\d{2}-\d{2}$/.test(dob) ? ageOn(dob, todayDublin()) : undefined }), [sex, dob]);
-  const medicalCard = !usingKnownDetails && (patient.coverType === "MEDICAL_CARD" || patient.coverType === "GP_VISIT_CARD");
-  const canOnline = !!service && service.priceCents > 0 && service.paymentMode !== "CLINIC_ONLY" && !medicalCard;
-  const canClinic = !!service && (service.paymentMode !== "ONLINE_ONLY" || medicalCard || service.priceCents === 0);
+  const sex = usingKnownDetails
+    ? known.sexAtBirth
+    : typeof patient.sexAtBirth === "string"
+      ? patient.sexAtBirth
+      : undefined;
+  const dob = usingKnownDetails
+    ? known.dateOfBirth
+    : typeof patient.dateOfBirth === "string"
+      ? patient.dateOfBirth
+      : "";
+  const ctx = useMemo(
+    () => ({
+      sexAtBirth: sex,
+      ageYears: /^\d{4}-\d{2}-\d{2}$/.test(dob) ? ageOn(dob, todayDublin()) : undefined,
+    }),
+    [sex, dob],
+  );
+  const medicalCard =
+    !usingKnownDetails && (patient.coverType === "MEDICAL_CARD" || patient.coverType === "GP_VISIT_CARD");
+  const canOnline =
+    !!service && service.priceCents > 0 && service.paymentMode !== "CLINIC_ONLY" && !medicalCard;
+  const canClinic =
+    !!service && (service.paymentMode !== "ONLINE_ONLY" || medicalCard || service.priceCents === 0);
 
   useEffect(() => {
     if (!canOnline && canClinic) setPayChoice("CLINIC");
@@ -166,14 +218,20 @@ export function Wizard(p: Props) {
     let alive = true;
     setAvail(null);
     setAvailErr("");
-    fetch(`/api/availability?service=${service.slug}&doctor=${doctor}&from=${from}&days=10`, { cache: "no-store" })
+    fetch(`/api/availability?service=${service.slug}&doctor=${doctor}&from=${from}&days=10`, {
+      cache: "no-store",
+    })
       .then((r) => (r.ok ? (r.json() as Promise<Avail>) : Promise.reject(new Error())))
       .then((d) => {
         if (!alive) return;
         setAvail(d);
-        setDate((cur) => (cur && d.slots[cur]?.length ? cur : (d.days.find((x) => x.count > 0)?.date ?? null)));
+        setDate((cur) =>
+          cur && d.slots[cur]?.length ? cur : (d.days.find((x) => x.count > 0)?.date ?? null),
+        );
       })
-      .catch(() => alive && setAvailErr("Free times could not be loaded. Please try again or phone the clinic."));
+      .catch(
+        () => alive && setAvailErr("Free times could not be loaded. Please try again or phone the clinic."),
+      );
     return () => {
       alive = false;
     };
@@ -271,7 +329,12 @@ export function Wizard(p: Props) {
     body.set("questionKey", questionKey);
     body.set("file", await compressImage(file), file.name);
     const r = await fetch("/api/uploads", { method: "POST", body });
-    const j = (await r.json().catch(() => ({}))) as { id?: string; name?: string; size?: number; message?: string };
+    const j = (await r.json().catch(() => ({}))) as {
+      id?: string;
+      name?: string;
+      size?: number;
+      message?: string;
+    };
     if (!r.ok || !j.id) return j.message ?? "The file could not be uploaded.";
     const f = { id: j.id, name: j.name ?? file.name, size: j.size ?? 0 };
     setUploads((u) => ({ ...u, [f.id]: f }));
@@ -280,7 +343,8 @@ export function Wizard(p: Props) {
 
   async function confirm() {
     const errs: Record<string, string> = {};
-    if (!consents.emergency) errs.emergency = "Please confirm you understand this booking service is not for emergencies.";
+    if (!consents.emergency)
+      errs.emergency = "Please confirm you understand this booking service is not for emergencies.";
     if (!consents.privacy) errs.privacy = "Please confirm you have read the privacy notice.";
     if (!consents.terms) errs.terms = "Please accept the booking and cancellation terms.";
     if (!consents.comms) errs.comms = "We need to email you about this appointment.";
@@ -307,7 +371,11 @@ export function Wizard(p: Props) {
       setBusy(false);
       if (r.error === "HOLD_EXPIRED") return onHoldExpired();
       if (r.error === "VALIDATION" && r.fields) {
-        const pf = Object.fromEntries(Object.entries(r.fields).filter(([k]) => k.startsWith("patient.")).map(([k, v]) => [k.slice(8), v]));
+        const pf = Object.fromEntries(
+          Object.entries(r.fields)
+            .filter(([k]) => k.startsWith("patient."))
+            .map(([k, v]) => [k.slice(8), v]),
+        );
         if (Object.keys(pf).length) {
           setPErrors(pf);
           setStep(3);
@@ -343,8 +411,9 @@ export function Wizard(p: Props) {
         Book an appointment
       </h1>
       <p className="small" style={{ margin: "6px 0 14px" }}>
-        Not an emergency service: for severe chest pain, difficulty breathing, stroke symptoms or heavy bleeding call <a href="tel:112">112</a> or{" "}
-        <a href="tel:999">999</a>. Questions about booking? Call <a href={telHref(p.clinicPhone)}>{p.clinicPhone}</a>.
+        Not an emergency service: for severe chest pain, difficulty breathing, stroke symptoms or heavy
+        bleeding call <a href="tel:112">112</a> or <a href="tel:999">999</a>. Questions about booking? Call{" "}
+        <a href={telHref(p.clinicPhone)}>{p.clinicPhone}</a>.
       </p>
       <nav aria-label="Booking progress">
         <ol className="steps">
@@ -352,12 +421,24 @@ export function Wizard(p: Props) {
             const n = i + 1;
             const cls = n < step ? "done" : n === step ? "on" : undefined;
             return (
-              <li key={l} className={cls} aria-current={n === step ? "step" : undefined} style={{ padding: 0 }}>
+              <li
+                key={l}
+                className={cls}
+                aria-current={n === step ? "step" : undefined}
+                style={{ padding: 0 }}
+              >
                 <button
                   type="button"
                   disabled={!stepEnabled(n) || n === step}
                   onClick={() => setStep(n)}
-                  style={{ all: "unset", display: "block", width: "100%", padding: "9px 2px", cursor: stepEnabled(n) && n !== step ? "pointer" : "default", borderRadius: 999 }}
+                  style={{
+                    all: "unset",
+                    display: "block",
+                    width: "100%",
+                    padding: "9px 2px",
+                    cursor: stepEnabled(n) && n !== step ? "pointer" : "default",
+                    borderRadius: 999,
+                  }}
                   aria-label={`Step ${n}: ${l}${n < step ? " (completed, go back)" : ""}`}
                 >
                   {n}. {l}
@@ -367,7 +448,14 @@ export function Wizard(p: Props) {
           })}
         </ol>
       </nav>
-      {hold && step >= 3 ? <HoldTimer hold={hold} onExpire={onHoldExpired} onExtended={(e) => setHold({ ...hold, expiresAt: e })} onChangeTime={() => setStep(2)} /> : null}
+      {hold && step >= 3 ? (
+        <HoldTimer
+          hold={hold}
+          onExpire={onHoldExpired}
+          onExtended={(e) => setHold({ ...hold, expiresAt: e })}
+          onChangeTime={() => setStep(2)}
+        />
+      ) : null}
       {msg ? (
         <p className="alert" role="alert">
           {msg}
@@ -380,7 +468,12 @@ export function Wizard(p: Props) {
           <h2 id="st1">Choose a service</h2>
           <div role="radiogroup" aria-labelledby="st1">
             {p.services.map((s) => {
-              const pay = s.paymentMode === "CLINIC_ONLY" ? "pay at clinic" : s.paymentMode === "ONLINE_ONLY" ? "pay online" : "pay online or at clinic";
+              const pay =
+                s.paymentMode === "CLINIC_ONLY"
+                  ? "pay at clinic"
+                  : s.paymentMode === "ONLINE_ONLY"
+                    ? "pay online"
+                    : "pay online or at clinic";
               return (
                 <button
                   key={s.slug}
@@ -408,11 +501,15 @@ export function Wizard(p: Props) {
                     {s.eligibilityNote ? (
                       <>
                         <br />
-                        <span className="small" style={{ color: "#7a4a00" }}>{s.eligibilityNote}</span>
+                        <span className="small" style={{ color: "#7a4a00" }}>
+                          {s.eligibilityNote}
+                        </span>
                       </>
                     ) : null}
                   </span>
-                  <span className="price" aria-hidden="true">{s.priceLabel}</span>
+                  <span className="price" aria-hidden="true">
+                    {s.priceLabel}
+                  </span>
                 </button>
               );
             })}
@@ -434,7 +531,16 @@ export function Wizard(p: Props) {
           {multiDoctor ? (
             <div className="chipbar" role="group" aria-label="Doctor" style={{ marginBottom: 12 }}>
               {[{ id: "any", name: "Any available doctor" }, ...service.doctors].map((d) => (
-                <button key={d.id} type="button" className={`fchip${doctor === d.id ? " on" : ""}`} aria-pressed={doctor === d.id} onClick={() => { setDoctor(d.id); setSlot(null); }}>
+                <button
+                  key={d.id}
+                  type="button"
+                  className={`fchip${doctor === d.id ? " on" : ""}`}
+                  aria-pressed={doctor === d.id}
+                  onClick={() => {
+                    setDoctor(d.id);
+                    setSlot(null);
+                  }}
+                >
                   {d.name}
                 </button>
               ))}
@@ -443,13 +549,25 @@ export function Wizard(p: Props) {
             <p className="small mut">With {service.doctors[0].name}</p>
           ) : null}
           <h2 id="st2">Pick a time</h2>
-          <p className="small mut">All times are Irish time.{hold ? ` You are holding ${fmtWhen(hold.startsAt)}; choosing a new time releases it.` : ""}</p>
+          <p className="small mut">
+            All times are Irish time.
+            {hold ? ` You are holding ${fmtWhen(hold.startsAt)}; choosing a new time releases it.` : ""}
+          </p>
           {availErr ? <p className="alert">{availErr}</p> : null}
-          {!avail && !availErr ? <p className="mut" role="status">Loading free times…</p> : null}
+          {!avail && !availErr ? (
+            <p className="mut" role="status">
+              Loading free times…
+            </p>
+          ) : null}
           {avail ? (
             <>
               <div className="row" style={{ justifyContent: "space-between", marginBottom: 6 }}>
-                <button type="button" className="btn ghost sm" disabled={from <= todayDublin()} onClick={() => setFrom(addDays(from, -10))}>
+                <button
+                  type="button"
+                  className="btn ghost sm"
+                  disabled={from <= todayDublin()}
+                  onClick={() => setFrom(addDays(from, -10))}
+                >
                   ‹ Earlier
                 </button>
                 <button type="button" className="btn ghost sm" onClick={() => setFrom(addDays(from, 10))}>
@@ -458,20 +576,40 @@ export function Wizard(p: Props) {
               </div>
               <div className="days" role="group" aria-label="Days">
                 {avail.days.map((d) => (
-                  <button key={d.date} type="button" className={`day${date === d.date ? " sel" : ""}`} disabled={!d.count} aria-pressed={date === d.date} onClick={() => { setDate(d.date); setSlot(null); }}>
+                  <button
+                    key={d.date}
+                    type="button"
+                    className={`day${date === d.date ? " sel" : ""}`}
+                    disabled={!d.count}
+                    aria-pressed={date === d.date}
+                    onClick={() => {
+                      setDate(d.date);
+                      setSlot(null);
+                    }}
+                  >
                     {fmtDay(d.date)}
                     <br />
                     <span className="small">{d.count ? `${d.count} free` : "closed"}</span>
                   </button>
                 ))}
               </div>
-              {avail.days.every((d) => !d.count) ? <p className="mut">No free times in these days. Try “Later”, or phone the clinic on {p.clinicPhone}.</p> : null}
+              {avail.days.every((d) => !d.count) ? (
+                <p className="mut">
+                  No free times in these days. Try “Later”, or phone the clinic on {p.clinicPhone}.
+                </p>
+              ) : null}
               {groups.map(([label, list]) => (
                 <div className="slotgroup" key={label}>
                   <h3>{label}</h3>
                   <div className="slots">
                     {list.map((s) => (
-                      <button key={s.start} type="button" className={`slot${slot === s.start ? " sel" : ""}`} aria-pressed={slot === s.start} onClick={() => setSlot(s.start)}>
+                      <button
+                        key={s.start}
+                        type="button"
+                        className={`slot${slot === s.start ? " sel" : ""}`}
+                        aria-pressed={slot === s.start}
+                        onClick={() => setSlot(s.start)}
+                      >
                         {s.t}
                       </button>
                     ))}
@@ -511,10 +649,12 @@ export function Wizard(p: Props) {
                 <legend>Who is this appointment for?</legend>
                 <div className="radios">
                   <label>
-                    <input type="radio" name="who" checked={useKnown} onChange={() => setUseKnown(true)} /> {known.firstName}
+                    <input type="radio" name="who" checked={useKnown} onChange={() => setUseKnown(true)} />{" "}
+                    {known.firstName}
                   </label>
                   <label>
-                    <input type="radio" name="who" checked={!useKnown} onChange={() => setUseKnown(false)} /> Someone else
+                    <input type="radio" name="who" checked={!useKnown} onChange={() => setUseKnown(false)} />{" "}
+                    Someone else
                   </label>
                 </div>
               </fieldset>
@@ -523,7 +663,9 @@ export function Wizard(p: Props) {
                   Update my details
                 </button>
                 <button type="button" className="btn ghost sm" onClick={notMe}>
-                  {known.source === "device" ? "Not you? Forget this device" : "Not you? Enter different details"}
+                  {known.source === "device"
+                    ? "Not you? Forget this device"
+                    : "Not you? Enter different details"}
                 </button>
               </div>
             </div>
@@ -544,18 +686,34 @@ export function Wizard(p: Props) {
                       ] as const
                     ).map(([v, l]) => (
                       <label key={v}>
-                        <input type="radio" name="rel" checked={relationship === v} onChange={() => setRelationship(v)} />
+                        <input
+                          type="radio"
+                          name="rel"
+                          checked={relationship === v}
+                          onChange={() => setRelationship(v)}
+                        />
                         {l}
                       </label>
                     ))}
                   </div>
-                  {relationship !== "SELF" ? <p className="small mut">Enter the patient&apos;s details. Emails go to the guardian email if you give one, otherwise to the patient email.</p> : null}
+                  {relationship !== "SELF" ? (
+                    <p className="small mut">
+                      Enter the patient&apos;s details. Emails go to the guardian email if you give one,
+                      otherwise to the patient email.
+                    </p>
+                  ) : null}
                 </fieldset>
               )}
               <div className="card">
-                <PatientForm values={patient} set={(k, v) => setPatient((pp) => ({ ...pp, [k]: v }))} errors={pErrors} medicalCardNote={p.medicalCardNote} />
+                <PatientForm
+                  values={patient}
+                  set={(k, v) => setPatient((pp) => ({ ...pp, [k]: v }))}
+                  errors={pErrors}
+                  medicalCardNote={p.medicalCardNote}
+                />
                 <p className="small mut">
-                  We use these details to provide your care. See our <Link href="/privacy">privacy notice</Link>.
+                  We use these details to provide your care. See our{" "}
+                  <Link href="/privacy">privacy notice</Link>.
                 </p>
               </div>
             </>
@@ -564,7 +722,8 @@ export function Wizard(p: Props) {
             <label className="chk" style={{ marginTop: 12 }}>
               <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
               <span>
-                Remember my details on this device (optional, for 90 days; you can clear it at any time). Don&apos;t tick this on a shared computer.
+                Remember my details on this device (optional, for 90 days; you can clear it at any time).
+                Don&apos;t tick this on a shared computer.
               </span>
             </label>
           ) : null}
@@ -583,10 +742,15 @@ export function Wizard(p: Props) {
           <div className="note">
             <div dangerouslySetInnerHTML={{ __html: p.introHtml }} />
             <p style={{ margin: "8px 0 0" }}>
-              <b>Your answers are not reviewed in real time.</b> If you feel very unwell now, do not wait for your appointment: call 112 or 999.
+              <b>Your answers are not reviewed in real time.</b> If you feel very unwell now, do not wait for
+              your appointment: call 112 or 999.
             </p>
           </div>
-          {qs && qs.length === 0 ? <p className="mut">No questions for this appointment. The doctor will ask anything needed at your visit.</p> : null}
+          {qs && qs.length === 0 ? (
+            <p className="mut">
+              No questions for this appointment. The doctor will ask anything needed at your visit.
+            </p>
+          ) : null}
           {(qs ?? []).map((q) => (
             <div key={q.versionId}>
               {qs && qs.length > 1 ? <h3 style={{ margin: "14px 0 8px" }}>{q.title}</h3> : null}
@@ -606,7 +770,9 @@ export function Wizard(p: Props) {
                   })
                 }
                 onUpload={upload}
-                onRemoveUpload={(_k, id) => void fetch(`/api/uploads?id=${encodeURIComponent(id)}`, { method: "DELETE" })}
+                onRemoveUpload={(_k, id) =>
+                  void fetch(`/api/uploads?id=${encodeURIComponent(id)}`, { method: "DELETE" })
+                }
                 uploadedNames={uploads}
               />
             </div>
@@ -634,16 +800,30 @@ export function Wizard(p: Props) {
               <dt>Doctor</dt>
               <dd>{hold.doctorName}</dd>
               <dt>Patient</dt>
-              <dd>{usingKnownDetails ? `${known.firstName} ${known.lastName}` : `${String(patient.firstName ?? "")} ${String(patient.lastName ?? "")}`}</dd>
+              <dd>
+                {usingKnownDetails
+                  ? `${known.firstName} ${known.lastName}`
+                  : `${String(patient.firstName ?? "")} ${String(patient.lastName ?? "")}`}
+              </dd>
               <dt>Price</dt>
               <dd>{medicalCard ? "Confirmed by the clinic (not charged online)" : service.priceLabel}</dd>
             </dl>
           </div>
-          <div className="alert red" style={{ marginTop: 14 }} dangerouslySetInnerHTML={{ __html: p.emergencyHtml }} />
+          <div
+            className="alert red"
+            style={{ marginTop: 14 }}
+            dangerouslySetInnerHTML={{ __html: p.emergencyHtml }}
+          />
           <h3 style={{ margin: "16px 0 8px" }}>Payment</h3>
           <div role="radiogroup" aria-label="Payment">
             {canOnline ? (
-              <button type="button" role="radio" aria-checked={payChoice === "ONLINE"} className={`opt${payChoice === "ONLINE" ? " sel" : ""}`} onClick={() => setPayChoice("ONLINE")}>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={payChoice === "ONLINE"}
+                className={`opt${payChoice === "ONLINE" ? " sel" : ""}`}
+                onClick={() => setPayChoice("ONLINE")}
+              >
                 <span>
                   <b>Pay online now</b>
                   <br />
@@ -653,41 +833,106 @@ export function Wizard(p: Props) {
               </button>
             ) : null}
             {canClinic ? (
-              <button type="button" role="radio" aria-checked={payChoice === "CLINIC"} className={`opt${payChoice === "CLINIC" ? " sel" : ""}`} onClick={() => setPayChoice("CLINIC")}>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={payChoice === "CLINIC"}
+                className={`opt${payChoice === "CLINIC" ? " sel" : ""}`}
+                onClick={() => setPayChoice("CLINIC")}
+              >
                 <span>
                   <b>{medicalCard ? "Medical card / GP visit card" : "Pay at the clinic"}</b>
                   <br />
-                  <span className="mut small">{medicalCard ? "Nothing is charged online. The clinic confirms the fee." : "Pay at reception when you arrive"}</span>
+                  <span className="mut small">
+                    {medicalCard
+                      ? "Nothing is charged online. The clinic confirms the fee."
+                      : "Pay at reception when you arrive"}
+                  </span>
                 </span>
               </button>
             ) : null}
           </div>
-          {p.mocked && payChoice === "ONLINE" ? <p className="testbar">TEST MODE: no real payment will be taken.</p> : null}
+          {p.mocked && payChoice === "ONLINE" ? (
+            <p className="testbar">TEST MODE: no real payment will be taken.</p>
+          ) : null}
           <fieldset style={{ marginTop: 14 }}>
             <legend>Please confirm</legend>
             {(
               [
-                ["emergency", <>I understand this booking service is <b>not for emergencies</b>. If I have severe chest pain, difficulty breathing, stroke symptoms or heavy bleeding I will call 112 or 999</>],
-                ["privacy", <>I have read the <Link href="/privacy" target="_blank">privacy notice</Link></>],
-                ["terms", <>I accept the <Link href="/terms" target="_blank">booking terms</Link> and <Link href="/cancellation-policy" target="_blank">cancellation policy</Link>: {p.cancellationText}</>],
-                ["comms", <>I agree to receive emails about this appointment (confirmation, reminders and changes)</>],
-                ["health", <>I understand my health answers are used by the clinical team to prepare for and provide my care, and are never sent by email</>],
+                [
+                  "emergency",
+                  <>
+                    I understand this booking service is <b>not for emergencies</b>. If I have severe chest
+                    pain, difficulty breathing, stroke symptoms or heavy bleeding I will call 112 or 999
+                  </>,
+                ],
+                [
+                  "privacy",
+                  <>
+                    I have read the{" "}
+                    <Link href="/privacy" target="_blank">
+                      privacy notice
+                    </Link>
+                  </>,
+                ],
+                [
+                  "terms",
+                  <>
+                    I accept the{" "}
+                    <Link href="/terms" target="_blank">
+                      booking terms
+                    </Link>{" "}
+                    and{" "}
+                    <Link href="/cancellation-policy" target="_blank">
+                      cancellation policy
+                    </Link>
+                    : {p.cancellationText}
+                  </>,
+                ],
+                [
+                  "comms",
+                  <>I agree to receive emails about this appointment (confirmation, reminders and changes)</>,
+                ],
+                [
+                  "health",
+                  <>
+                    I understand my health answers are used by the clinical team to prepare for and provide my
+                    care, and are never sent by email
+                  </>,
+                ],
               ] as const
             ).map(([k, label]) => (
               <div key={k}>
                 <label className="chk">
-                  <input type="checkbox" checked={consents[k]} aria-invalid={!!cErrors[k]} aria-describedby={cErrors[k] ? `c-${k}-e` : undefined} onChange={(e) => setConsents((c) => ({ ...c, [k]: e.target.checked }))} />
+                  <input
+                    type="checkbox"
+                    checked={consents[k]}
+                    aria-invalid={!!cErrors[k]}
+                    aria-describedby={cErrors[k] ? `c-${k}-e` : undefined}
+                    onChange={(e) => setConsents((c) => ({ ...c, [k]: e.target.checked }))}
+                  />
                   <span>
                     {label} <span aria-hidden="true">*</span>
                   </span>
                 </label>
-                {cErrors[k] ? <span className="ferr" id={`c-${k}-e`}>{cErrors[k]}</span> : null}
+                {cErrors[k] ? (
+                  <span className="ferr" id={`c-${k}-e`}>
+                    {cErrors[k]}
+                  </span>
+                ) : null}
               </div>
             ))}
           </fieldset>
-          <div className="card" style={{ background: "#f7f8fb", boxShadow: "none", padding: "8px 16px", marginTop: 6 }}>
+          <div
+            className="card"
+            style={{ background: "#f7f8fb", boxShadow: "none", padding: "8px 16px", marginTop: 6 }}
+          >
             <label className="chk">
-              <input type="checkbox" checked={consents.marketing} onChange={(e) => setConsents((c) => ({ ...c, marketing: e.target.checked }))} />
+              <input
+                type="checkbox"
+                checked={consents.marketing}
+                onChange={(e) => setConsents((c) => ({ ...c, marketing: e.target.checked }))}
+              />
               <span>Optional: send me occasional clinic news by email. You can unsubscribe at any time.</span>
             </label>
           </div>
@@ -696,7 +941,11 @@ export function Wizard(p: Props) {
               Back
             </button>
             <button type="button" className="btn" disabled={busy} onClick={confirm}>
-              {busy ? "Please wait…" : payChoice === "ONLINE" ? "Continue to secure payment" : "Confirm booking"}
+              {busy
+                ? "Please wait…"
+                : payChoice === "ONLINE"
+                  ? "Continue to secure payment"
+                  : "Confirm booking"}
             </button>
           </div>
         </section>
@@ -706,7 +955,17 @@ export function Wizard(p: Props) {
 }
 
 /** Countdown from the server's expiresAt. Rendered only after mount (no hydration mismatch). */
-function HoldTimer({ hold, onExpire, onExtended, onChangeTime }: { hold: HoldView; onExpire: () => void; onExtended: (iso: string) => void; onChangeTime: () => void }) {
+function HoldTimer({
+  hold,
+  onExpire,
+  onExtended,
+  onChangeTime,
+}: {
+  hold: HoldView;
+  onExpire: () => void;
+  onExtended: (iso: string) => void;
+  onChangeTime: () => void;
+}) {
   const [left, setLeft] = useState<number | null>(null);
   const [extended, setExtended] = useState(false);
   useEffect(() => {
@@ -730,8 +989,14 @@ function HoldTimer({ hold, onExpire, onExtended, onChangeTime }: { hold: HoldVie
         We are holding <b>{fmtWhen(hold.startsAt)}</b> for you
         {left !== null ? (
           <>
-            {" "}for <b aria-hidden="true">{mm}:{ss}</b>
-            <span className="sr-only" aria-live="polite">{left % 60 === 0 ? `${mm} minutes left` : ""}</span>
+            {" "}
+            for{" "}
+            <b aria-hidden="true">
+              {mm}:{ss}
+            </b>
+            <span className="sr-only" aria-live="polite">
+              {left % 60 === 0 ? `${mm} minutes left` : ""}
+            </span>
           </>
         ) : null}
         .

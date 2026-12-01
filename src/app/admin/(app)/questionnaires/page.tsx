@@ -17,9 +17,13 @@ export default async function Questionnaires() {
   const manage = can(user, "questionnaires.manage");
   return (
     <>
-      <AdminHead title="Questionnaires" intro="The health questions patients answer when booking. Create, edit, activate or deactivate them without a developer." />
+      <AdminHead
+        title="Questionnaires"
+        intro="The health questions patients answer when booking. Create, edit, activate or deactivate them without a developer."
+      />
       <p className="note">
-        Patients see the latest <b>published and clinically approved</b> version. Published versions never change, so past answers keep the wording the patient saw.
+        Patients see the latest <b>published and clinically approved</b> version. Published versions never
+        change, so past answers keep the wording the patient saw.
         {showUnapproved() ? " (Development mode: unapproved draft wording is also shown to patients.)" : ""}
       </p>
       <div className="dash2">
@@ -34,7 +38,9 @@ export default async function Questionnaires() {
                     <b>{q.title}</b>
                     <br />
                     <small className="mut">
-                      {q.isGeneral ? "General (every service that asks it)" : q.services.map((s) => s.service.name).join(", ") || "Not assigned to a service"}
+                      {q.isGeneral
+                        ? "General (every service that asks it)"
+                        : q.services.map((s) => s.service.name).join(", ") || "Not assigned to a service"}
                     </small>
                   </div>
                   <span className="row" style={{ gap: 6 }}>
@@ -54,7 +60,11 @@ export default async function Questionnaires() {
                     {manage ? "Edit" : "Review"}
                   </Link>
                   {pub && !pub.clinicalApprovedAt && can(user, "questionnaires.approve") ? (
-                    <ActionForm action={approveAction} className="inline" confirm="Approve this wording as clinically appropriate?">
+                    <ActionForm
+                      action={approveAction}
+                      className="inline"
+                      confirm="Approve this wording as clinically appropriate?"
+                    >
                       <input type="hidden" name="versionId" value={pub.id} />
                       <Submit className="btn ghost sm">Approve wording</Submit>
                     </ActionForm>

@@ -34,7 +34,11 @@ export function Analytics({ id }: { id: string }) {
       });
       window.gtag("consent", "update", { analytics_storage: "granted" });
       window.gtag("js", new Date());
-      window.gtag("config", id, { anonymize_ip: true, allow_google_signals: false, allow_ad_personalization_signals: false });
+      window.gtag("config", id, {
+        anonymize_ip: true,
+        allow_google_signals: false,
+        allow_ad_personalization_signals: false,
+      });
       const s = document.createElement("script");
       s.id = "ga4";
       s.async = true;
@@ -59,6 +63,9 @@ export function Analytics({ id }: { id: string }) {
 }
 
 /** Fire a GA event from public CTAs only (no service names: avoids health inference). */
-export function track(event: "book_click" | "call_click" | "contact_submit", params: Record<string, string> = {}) {
+export function track(
+  event: "book_click" | "call_click" | "contact_submit",
+  params: Record<string, string> = {},
+) {
   window.gtag?.("event", event, params);
 }

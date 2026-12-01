@@ -3,7 +3,16 @@ import { requireStaff } from "../../_lib/auth";
 import { AdminHead } from "../../_lib/ui";
 import { ActionForm, Submit } from "../../_lib/ActionForm";
 import { runAdmin, str } from "../../_lib/action";
-import { changeRole, InviteSchema, inviteStaff, listStaff, reset2fa, sendPasswordReset, setActive, setUsername } from "@/server/domain/staff/users";
+import {
+  changeRole,
+  InviteSchema,
+  inviteStaff,
+  listStaff,
+  reset2fa,
+  sendPasswordReset,
+  setActive,
+  setUsername,
+} from "@/server/domain/staff/users";
 import { ROLE_LABELS, ROLE_SUMMARY } from "@/server/domain/staff/permissions";
 import { listDoctorsForAdmin } from "@/server/domain/admin-catalogue";
 import { fmtWhen } from "@/lib/time";
@@ -32,7 +41,9 @@ async function staffAction(_p: unknown, f: FormData) {
       msg = "2-step reset. They set it up again at next sign in.";
     } else if (op === "reset") {
       const r = await sendPasswordReset(actor, id);
-      msg = r.devLink ? `Development mode (no email sent, also under Emails): ${r.devLink}` : "Password link emailed.";
+      msg = r.devLink
+        ? `Development mode (no email sent, also under Emails): ${r.devLink}`
+        : "Password link emailed.";
     }
     revalidatePath("/admin/staff");
     return msg;
@@ -42,9 +53,19 @@ async function staffAction(_p: unknown, f: FormData) {
 async function inviteAction(_p: unknown, f: FormData) {
   "use server";
   return runAdmin("staff.manage", async ({ actor }) => {
-    const r = await inviteStaff(actor, InviteSchema.parse({ name: str(f, "name"), email: str(f, "email"), role: str(f, "role"), doctorId: str(f, "doctorId") }));
+    const r = await inviteStaff(
+      actor,
+      InviteSchema.parse({
+        name: str(f, "name"),
+        email: str(f, "email"),
+        role: str(f, "role"),
+        doctorId: str(f, "doctorId"),
+      }),
+    );
     revalidatePath("/admin/staff");
-    return r.devLink ? `Development mode (no email sent, also under Emails): invitation link ${r.devLink}` : "Invitation sent. The link is valid for 72 hours.";
+    return r.devLink
+      ? `Development mode (no email sent, also under Emails): invitation link ${r.devLink}`
+      : "Invitation sent. The link is valid for 72 hours.";
   });
 }
 
@@ -53,7 +74,10 @@ export default async function Staff() {
   const [staff, doctors] = await Promise.all([listStaff(actor), listDoctorsForAdmin(actor, true)]);
   return (
     <>
-      <AdminHead title="Staff" intro="Everyone who can sign in. Each person uses a password and an authenticator app." />
+      <AdminHead
+        title="Staff"
+        intro="Everyone who can sign in. Each person uses a password and an authenticator app."
+      />
       <div className="dash2">
         <div className="col">
           {staff.map((s) => (
@@ -67,15 +91,21 @@ export default async function Staff() {
                 <span className="row" style={{ gap: 6 }}>
                   {!s.active ? <span className="pill bad">Deactivated</span> : null}
                   {!s.passwordHash ? <span className="pill warn">Invited</span> : null}
-                  <span className={`pill ${s.totpEnabledAt ? "ok" : "warn"}`}>{s.totpEnabledAt ? "2-step on" : "2-step off"}</span>
+                  <span className={`pill ${s.totpEnabledAt ? "ok" : "warn"}`}>
+                    {s.totpEnabledAt ? "2-step on" : "2-step off"}
+                  </span>
                 </span>
               </div>
-              <p className="small mut" style={{ margin: "0 0 8px" }}>Last sign in: {s.lastLoginAt ? fmtWhen(s.lastLoginAt) : "never"}</p>
+              <p className="small mut" style={{ margin: "0 0 8px" }}>
+                Last sign in: {s.lastLoginAt ? fmtWhen(s.lastLoginAt) : "never"}
+              </p>
               <div className="actions">
                 <ActionForm action={staffAction} className="row">
                   <input type="hidden" name="id" value={s.id} />
                   <input type="hidden" name="op" value="role" />
-                  <label className="sr-only" htmlFor={`r-${s.id}`}>Role</label>
+                  <label className="sr-only" htmlFor={`r-${s.id}`}>
+                    Role
+                  </label>
                   <select id={`r-${s.id}`} name="role" className="sel2" defaultValue={s.role}>
                     {ROLES.map((r) => (
                       <option key={r} value={r}>
@@ -89,22 +119,41 @@ export default async function Staff() {
                   <ActionForm action={staffAction} className="row">
                     <input type="hidden" name="id" value={s.id} />
                     <input type="hidden" name="op" value="username" />
-                    <label className="sr-only" htmlFor={`u-${s.id}`}>Username</label>
-                    <input id={`u-${s.id}`} name="username" className="ti" style={{ width: 140 }} defaultValue={s.username ?? ""} placeholder="username" />
+                    <label className="sr-only" htmlFor={`u-${s.id}`}>
+                      Username
+                    </label>
+                    <input
+                      id={`u-${s.id}`}
+                      name="username"
+                      className="ti"
+                      style={{ width: 140 }}
+                      defaultValue={s.username ?? ""}
+                      placeholder="username"
+                    />
                     <Submit className="btn ghost sm">Save username</Submit>
                   </ActionForm>
                 ) : null}
                 <ActionForm action={staffAction} className="inline">
                   <input type="hidden" name="id" value={s.id} />
                   <input type="hidden" name="op" value="reset" />
-                  <Submit className="btn ghost sm">{s.passwordHash ? "Send password reset" : "Resend invite"}</Submit>
+                  <Submit className="btn ghost sm">
+                    {s.passwordHash ? "Send password reset" : "Resend invite"}
+                  </Submit>
                 </ActionForm>
-                <ActionForm action={staffAction} className="inline" confirm="Reset 2-step verification for this person?">
+                <ActionForm
+                  action={staffAction}
+                  className="inline"
+                  confirm="Reset 2-step verification for this person?"
+                >
                   <input type="hidden" name="id" value={s.id} />
                   <input type="hidden" name="op" value="2fa" />
                   <Submit className="btn ghost sm">Reset 2-step</Submit>
                 </ActionForm>
-                <ActionForm action={staffAction} className="inline" confirm={s.active ? "Deactivate this account?" : undefined}>
+                <ActionForm
+                  action={staffAction}
+                  className="inline"
+                  confirm={s.active ? "Deactivate this account?" : undefined}
+                >
                   <input type="hidden" name="id" value={s.id} />
                   <input type="hidden" name="op" value="active" />
                   <input type="hidden" name="active" value={s.active ? "0" : "1"} />

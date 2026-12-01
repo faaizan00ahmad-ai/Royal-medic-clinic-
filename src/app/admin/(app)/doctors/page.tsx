@@ -29,7 +29,13 @@ function DoctorForm({ d, ownOnly }: { d: Doc | null; ownOnly: boolean }) {
         </label>
         <label className="field">
           Years of experience
-          <input name="yearsExperience" type="number" min={0} defaultValue={d?.yearsExperience ?? ""} readOnly={ownOnly} />
+          <input
+            name="yearsExperience"
+            type="number"
+            min={0}
+            defaultValue={d?.yearsExperience ?? ""}
+            readOnly={ownOnly}
+          />
         </label>
       </div>
       <label className="field">
@@ -51,10 +57,12 @@ function DoctorForm({ d, ownOnly }: { d: Doc | null; ownOnly: boolean }) {
       {!ownOnly ? (
         <>
           <label className="chk">
-            <input type="checkbox" name="showOnSite" defaultChecked={d?.showOnSite ?? true} /> Show on the website
+            <input type="checkbox" name="showOnSite" defaultChecked={d?.showOnSite ?? true} /> Show on the
+            website
           </label>
           <label className="chk">
-            <input type="checkbox" name="bookableOnline" defaultChecked={d?.bookableOnline ?? true} /> Bookable online
+            <input type="checkbox" name="bookableOnline" defaultChecked={d?.bookableOnline ?? true} />{" "}
+            Bookable online
           </label>
           <input type="hidden" name="sort" value={d?.sort ?? 0} />
         </>
@@ -76,7 +84,10 @@ export default async function Doctors() {
   const list = own ? doctors.filter((d) => d.id === user.doctorId) : doctors;
   return (
     <>
-      <AdminHead title="Doctors" intro="Profiles on the website. With two or more bookable doctors, patients can choose a doctor or “any available doctor”." />
+      <AdminHead
+        title="Doctors"
+        intro="Profiles on the website. With two or more bookable doctors, patients can choose a doctor or “any available doctor”."
+      />
       <div className="dash2">
         <div className="col">
           {list.map((d) => (

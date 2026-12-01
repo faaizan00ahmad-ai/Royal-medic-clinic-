@@ -22,14 +22,24 @@ export function NavLinks({ items, id, label }: { items: NavItem[]; id: string; l
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [open]);
-  const isOn = (href: string) => (href === "/" || href === "/admin" ? pathname === href : pathname.startsWith(href));
+  const isOn = (href: string) =>
+    href === "/" || href === "/admin" ? pathname === href : pathname.startsWith(href);
   return (
     <>
       <nav className={`pillnav${open ? " open" : ""}`} id={id} aria-label={label}>
         {items.map((it) => (
-          <Link key={it.href} href={it.href} className={isOn(it.href) ? "on" : undefined} aria-current={isOn(it.href) ? "page" : undefined}>
+          <Link
+            key={it.href}
+            href={it.href}
+            className={isOn(it.href) ? "on" : undefined}
+            aria-current={isOn(it.href) ? "page" : undefined}
+          >
             <Icon name={it.icon} /> {it.label}
-            {it.badge ? <span className="navbadge" aria-label={`${it.badge} new`}>{it.badge}</span> : null}
+            {it.badge ? (
+              <span className="navbadge" aria-label={`${it.badge} new`}>
+                {it.badge}
+              </span>
+            ) : null}
           </Link>
         ))}
       </nav>

@@ -4,7 +4,11 @@ import { db } from "@/server/infra/db";
 import { encryptJson, sha256Hex } from "@/server/infra/crypto";
 import { createHold } from "@/server/domain/booking/holds";
 import { submitBooking } from "@/server/domain/booking/submit";
-import { cancelBookingsInClosure, listAppointments, setAppointmentStatus } from "@/server/domain/booking/staff";
+import {
+  cancelBookingsInClosure,
+  listAppointments,
+  setAppointmentStatus,
+} from "@/server/domain/booking/staff";
 import { addClosure, closureClashes, DoctorSchema, saveDoctor } from "@/server/domain/admin-catalogue";
 import { confirmMockPayment, handleStripeEvent } from "@/server/domain/payments";
 import { buildClinicalPacket } from "@/server/domain/clinical";
@@ -20,23 +24,73 @@ let serviceId = "";
 let d1 = "";
 let d2 = "";
 let day = "";
-const consents = { emergency: true as const, privacy: true as const, terms: true as const, comms: true as const, health: true as const, marketing: false };
+const consents = {
+  emergency: true as const,
+  privacy: true as const,
+  terms: true as const,
+  comms: true as const,
+  health: true as const,
+  marketing: false,
+};
 const users: Record<string, StaffUser> = {};
 const as = (k: string): Actor => ({ type: "USER", user: users[k]! });
 const at = (m: number, d = day) => localToUtc(d, m)!;
 const patient = (email: string) =>
-  PatientInputSchema.parse({ firstName: "Nora", lastName: "Quinn", dateOfBirth: "1977-07-07", sexAtBirth: "FEMALE", mobile: "086 333 4444", email, addressLine1: "3 Mall", town: "Waterford", eircode: "X91 W68E" });
+  PatientInputSchema.parse({
+    firstName: "Nora",
+    lastName: "Quinn",
+    dateOfBirth: "1977-07-07",
+    sexAtBirth: "FEMALE",
+    mobile: "086 333 4444",
+    email,
+    addressLine1: "3 Mall",
+    town: "Waterford",
+    eircode: "X91 W68E",
+  });
 
 beforeAll(async () => {
   const loc =
     (await db.location.findFirst()) ??
-    (await db.location.create({ data: { slug: "aw", name: "AW", addressLine1: "x", town: "Waterford", eircode: "X91 W68E", email: "aw@example.test" } }));
+    (await db.location.create({
+      data: {
+        slug: "aw",
+        name: "AW",
+        addressLine1: "x",
+        town: "Waterford",
+        eircode: "X91 W68E",
+        email: "aw@example.test",
+      },
+    }));
   d1 = (await db.doctor.create({ data: { slug: "dr-aw1", name: "Dr One" } })).id;
   d2 = (await db.doctor.create({ data: { slug: "dr-aw2", name: "Dr Two" } })).id;
-  serviceId = (await db.service.create({ data: { slug: "aw-gp", name: "AW GP", durationMin: 30, priceCents: 6000, bookableOnline: true, requiresGeneralQuestionnaire: false } })).id;
-  await db.doctorService.createMany({ data: [{ doctorId: d1, serviceId }, { doctorId: d2, serviceId }] });
+  serviceId = (
+    await db.service.create({
+      data: {
+        slug: "aw-gp",
+        name: "AW GP",
+        durationMin: 30,
+        priceCents: 6000,
+        bookableOnline: true,
+        requiresGeneralQuestionnaire: false,
+      },
+    })
+  ).id;
+  await db.doctorService.createMany({
+    data: [
+      { doctorId: d1, serviceId },
+      { doctorId: d2, serviceId },
+    ],
+  });
   await db.weeklyHours.createMany({
-    data: [d1, d2].flatMap((doctorId) => [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({ locationId: loc.id, doctorId, weekday, startMin: 0, endMin: 24 * 60 }))),
+    data: [d1, d2].flatMap((doctorId) =>
+      [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({
+        locationId: loc.id,
+        doctorId,
+        weekday,
+        startMin: 0,
+        endMin: 24 * 60,
+      })),
+    ),
   });
   const roles = [
     ["owner", "OWNER", null],
@@ -53,10 +107,25 @@ beforeAll(async () => {
   while (weekdayOf(day) !== 2) day = addDays(day, 1);
 });
 
-async function book(email: string, startMin: number, doctorId = d1, choice: "CLINIC" | "ONLINE" = "CLINIC", d = day) {
+async function book(
+  email: string,
+  startMin: number,
+  doctorId = d1,
+  choice: "CLINIC" | "ONLINE" = "CLINIC",
+  d = day,
+) {
   const h = await createHold({ serviceId, doctorId, start: at(startMin, d) });
   await submitBooking(
-    { relationship: "SELF", useKnown: false, patient: patient(email), answers: {}, uploadIds: [], consents, paymentChoice: choice, remember: false },
+    {
+      relationship: "SELF",
+      useKnown: false,
+      patient: patient(email),
+      answers: {},
+      uploadIds: [],
+      consents,
+      paymentChoice: choice,
+      remember: false,
+    },
     { holdToken: h.token, actor: { type: "PATIENT" } },
   );
   return h;
@@ -83,17 +152,25 @@ describe("Stripe webhook events (M3)", () => {
     const h = await book("wh2@example.test", 9 * 60, d1, "ONLINE");
     const p = await db.payment.findFirstOrThrow({ where: { appointmentId: h.appointmentId } });
     await handleStripeEvent(ev("evt_4", "checkout.session.expired", p.stripeCheckoutSessionId!));
-    expect((await db.appointment.findUniqueOrThrow({ where: { id: h.appointmentId } })).status).toBe("EXPIRED");
+    expect((await db.appointment.findUniqueOrThrow({ where: { id: h.appointmentId } })).status).toBe(
+      "EXPIRED",
+    );
     await handleStripeEvent(ev("evt_5", "checkout.session.completed", p.stripeCheckoutSessionId!));
-    expect((await db.appointment.findUniqueOrThrow({ where: { id: h.appointmentId } })).status).toBe("CONFIRMED");
+    expect((await db.appointment.findUniqueOrThrow({ where: { id: h.appointmentId } })).status).toBe(
+      "CONFIRMED",
+    );
   });
 
   it("mock checkout only completes for the browser holding the booking (V-3)", async () => {
     const h = await book("wh3@example.test", 10 * 60, d1, "ONLINE");
     const p = await db.payment.findFirstOrThrow({ where: { appointmentId: h.appointmentId } });
     await expect(confirmMockPayment(p.id, undefined)).rejects.toMatchObject({ code: "FORBIDDEN" });
-    await expect(confirmMockPayment(p.id, "someone-elses-token")).rejects.toMatchObject({ code: "FORBIDDEN" });
-    expect((await db.appointment.findUniqueOrThrow({ where: { id: h.appointmentId } })).holdTokenHash).toBe(sha256Hex(h.token));
+    await expect(confirmMockPayment(p.id, "someone-elses-token")).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+    expect((await db.appointment.findUniqueOrThrow({ where: { id: h.appointmentId } })).holdTokenHash).toBe(
+      sha256Hex(h.token),
+    );
     await expect(confirmMockPayment(p.id, h.token)).resolves.toMatchObject({ outcome: "confirmed" });
   });
 });
@@ -103,7 +180,9 @@ describe("roles and scoping (M3)", () => {
     await expect(exportCsv(as("reception"), "patients")).rejects.toMatchObject({ code: "FORBIDDEN" });
     await expect(exportCsv(as("doc1"), "appointments")).rejects.toMatchObject({ code: "FORBIDDEN" });
     await expect(subjectAccessZip(as("reception"), "x")).rejects.toMatchObject({ code: "FORBIDDEN" });
-    await expect(listAppointments({ type: "PATIENT" }, { from: day, to: day })).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(listAppointments({ type: "PATIENT" }, { from: day, to: day })).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
   });
 
   it("a DOCTOR sees only their own appointments and clinical data; ADMIN and RECEPTION get no clinical data", async () => {
@@ -113,23 +192,55 @@ describe("roles and scoping (M3)", () => {
     expect(list1.every((a) => a.doctorId === d1)).toBe(true);
     expect(list1.some((a) => a.id === other.appointmentId)).toBe(false);
     await expect(buildClinicalPacket(as("doc1"), own.appointmentId, "view")).resolves.toBeTruthy();
-    await expect(buildClinicalPacket(as("doc1"), other.appointmentId, "view")).rejects.toMatchObject({ code: "FORBIDDEN" });
-    await expect(buildClinicalPacket(as("admin"), own.appointmentId, "view")).rejects.toMatchObject({ code: "FORBIDDEN" });
-    await expect(buildClinicalPacket(as("reception"), own.appointmentId, "view")).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(buildClinicalPacket(as("doc1"), other.appointmentId, "view")).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+    await expect(buildClinicalPacket(as("admin"), own.appointmentId, "view")).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+    await expect(buildClinicalPacket(as("reception"), own.appointmentId, "view")).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
   });
 
   it("emails never contain health answers or the date of birth (NFR-07)", async () => {
     const h = await book("mail@example.test", 12 * 60, d1);
     const q = await db.questionnaire.create({ data: { key: "aw-q", title: "AW" } });
-    const v = await db.questionnaireVersion.create({ data: { questionnaireId: q.id, version: 1, status: "PUBLISHED" } });
+    const v = await db.questionnaireVersion.create({
+      data: { questionnaireId: q.id, version: 1, status: "PUBLISHED" },
+    });
     const a0 = await db.appointment.findUniqueOrThrow({ where: { id: h.appointmentId } });
-    const enc = encryptJson({ items: [{ label: "Reason", value: "SECRET-SYMPTOM" }] }, `QuestionnaireResponse:${a0.id}:${v.id}`);
-    await db.questionnaireResponse.create({ data: { appointmentId: a0.id, patientId: a0.patientId!, versionId: v.id, answersEnc: enc.data, keyId: enc.keyId } });
+    const enc = encryptJson(
+      { items: [{ label: "Reason", value: "SECRET-SYMPTOM" }] },
+      `QuestionnaireResponse:${a0.id}:${v.id}`,
+    );
+    await db.questionnaireResponse.create({
+      data: {
+        appointmentId: a0.id,
+        patientId: a0.patientId!,
+        versionId: v.id,
+        answersEnc: enc.data,
+        keyId: enc.keyId,
+      },
+    });
     const a = await db.appointment.findUniqueOrThrow({
       where: { id: h.appointmentId },
-      include: { patient: true, doctor: true, location: true, service: true, bookedByContact: true, payments: true },
+      include: {
+        patient: true,
+        doctor: true,
+        location: true,
+        service: true,
+        bookedByContact: true,
+        payments: true,
+      },
     });
-    for (const kind of ["BOOKING_CONFIRMATION", "REMINDER_24H", "REMINDER_2H", "RESCHEDULED", "CANCELLED"] as const) {
+    for (const kind of [
+      "BOOKING_CONFIRMATION",
+      "REMINDER_24H",
+      "REMINDER_2H",
+      "RESCHEDULED",
+      "CANCELLED",
+    ] as const) {
       const r = await renderEmail(kind, appointmentValues(a));
       for (const text of [r.subject, r.text, r.html]) expect(text).not.toMatch(/SECRET-SYMPTOM|1977|07\/07/);
     }
@@ -152,20 +263,36 @@ describe("persona fixes", () => {
 
   it("BUG-4.2: no-show only after the start; undo refused when the slot was re-booked", async () => {
     const future = await book("ns@example.test", 13 * 60, d1);
-    await expect(setAppointmentStatus(as("owner"), future.appointmentId, "NO_SHOW")).rejects.toMatchObject({ code: "CONFLICT" });
+    await expect(setAppointmentStatus(as("owner"), future.appointmentId, "NO_SHOW")).rejects.toMatchObject({
+      code: "CONFLICT",
+    });
     // Yesterday (the engine won't book the past, so create the rows directly).
     const loc = await db.location.findFirstOrThrow();
     const mk = (min: number, ref: string, active: boolean) => {
       const start = localToUtc(addDays(todayLocal(new Date()), -1), min)!;
       const end = new Date(start.getTime() + 30 * 60_000);
       return db.appointment.create({
-        data: { reference: ref, locationId: loc.id, serviceId, doctorId: d2, startsAt: start, endsAt: end, blockedUntil: end, status: "CONFIRMED", serviceName: "AW GP", durationMin: 30, activeSlotKey: active ? `${d2}|${start.toISOString()}` : null },
+        data: {
+          reference: ref,
+          locationId: loc.id,
+          serviceId,
+          doctorId: d2,
+          startsAt: start,
+          endsAt: end,
+          blockedUntil: end,
+          status: "CONFIRMED",
+          serviceName: "AW GP",
+          durationMin: 30,
+          activeSlotKey: active ? `${d2}|${start.toISOString()}` : null,
+        },
       });
     };
     const first = await mk(10 * 60, "RM-NS0001", true);
     await setAppointmentStatus(as("owner"), first.id, "NO_SHOW");
     await mk(10 * 60 + 15, "RM-NS0002", true); // the freed time was re-booked
-    await expect(setAppointmentStatus(as("owner"), first.id, "CONFIRMED")).rejects.toMatchObject({ code: "SLOT_TAKEN" });
+    await expect(setAppointmentStatus(as("owner"), first.id, "CONFIRMED")).rejects.toMatchObject({
+      code: "SLOT_TAKEN",
+    });
   });
 
   it("BUG-4.3/4.4: closure clashes use the exact local window; bulk cancel cancels and notifies", async () => {
@@ -173,16 +300,30 @@ describe("persona fixes", () => {
     const evening = await book("c1@example.test", 18 * 60, d1, "CLINIC", d);
     const morning = await book("c2@example.test", 9 * 60, d1, "CLINIC", d);
     const nextDay = await book("c3@example.test", 18 * 60, d1, "CLINIC", addDays(d, 1));
-    const r = await addClosure(as("owner"), { doctorId: d1, startDate: d, endDate: d, startMin: 17 * 60, endMin: 22 * 60, reason: "Ill", showOnSite: false });
+    const r = await addClosure(as("owner"), {
+      doctorId: d1,
+      startDate: d,
+      endDate: d,
+      startMin: 17 * 60,
+      endMin: 22 * 60,
+      reason: "Ill",
+      showOnSite: false,
+    });
     const ids = (await closureClashes(r.id)).map((c) => c.id);
     expect(ids).toContain(evening.appointmentId);
     expect(ids).not.toContain(morning.appointmentId);
     expect(ids).not.toContain(nextDay.appointmentId);
     const res = await cancelBookingsInClosure(as("owner"), r.id, "Doctor unavailable");
     expect(res.cancelled).toBe(1);
-    expect((await db.appointment.findUniqueOrThrow({ where: { id: evening.appointmentId } })).status).toBe("CANCELLED");
-    expect((await db.appointment.findUniqueOrThrow({ where: { id: morning.appointmentId } })).status).toBe("CONFIRMED");
+    expect((await db.appointment.findUniqueOrThrow({ where: { id: evening.appointmentId } })).status).toBe(
+      "CANCELLED",
+    );
+    expect((await db.appointment.findUniqueOrThrow({ where: { id: morning.appointmentId } })).status).toBe(
+      "CONFIRMED",
+    );
     await runDueJobs(50);
-    expect(await db.messageLog.count({ where: { appointmentId: evening.appointmentId, kind: "CANCELLED" } })).toBe(1);
+    expect(
+      await db.messageLog.count({ where: { appointmentId: evening.appointmentId, kind: "CANCELLED" } }),
+    ).toBe(1);
   });
 });

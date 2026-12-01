@@ -6,7 +6,28 @@ import sanitizeHtml from "sanitize-html";
 export function renderMarkdown(md: string): string {
   const html = marked.parse(md, { async: false, gfm: true, breaks: false });
   return sanitizeHtml(html, {
-    allowedTags: ["h2", "h3", "h4", "p", "ul", "ol", "li", "strong", "em", "a", "br", "table", "thead", "tbody", "tr", "th", "td", "blockquote", "code", "hr"],
+    allowedTags: [
+      "h2",
+      "h3",
+      "h4",
+      "p",
+      "ul",
+      "ol",
+      "li",
+      "strong",
+      "em",
+      "a",
+      "br",
+      "table",
+      "thead",
+      "tbody",
+      "tr",
+      "th",
+      "td",
+      "blockquote",
+      "code",
+      "hr",
+    ],
     allowedAttributes: { a: ["href", "title", "rel", "target"] },
     allowedSchemes: ["https", "mailto", "tel"],
     allowProtocolRelative: false,
@@ -14,7 +35,10 @@ export function renderMarkdown(md: string): string {
       a: (tagName, attribs) => {
         const href = attribs.href ?? "";
         const external = /^https?:\/\//.test(href);
-        return { tagName, attribs: external ? { ...attribs, rel: "noopener noreferrer", target: "_blank" } : attribs };
+        return {
+          tagName,
+          attribs: external ? { ...attribs, rel: "noopener noreferrer", target: "_blank" } : attribs,
+        };
       },
       h1: "h2",
     },

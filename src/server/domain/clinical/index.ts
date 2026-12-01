@@ -18,7 +18,14 @@ export interface ClinicalPacketV1 {
   schema: "royalmedics.clinical-packet/1";
   generatedAt: string;
   clinic: { name: string; address: string; eircode: string };
-  appointment: { reference: string; startsAt: string; startsAtLocal: string; service: string; doctor: { name: string; imcNumber: string | null }; channel: string };
+  appointment: {
+    reference: string;
+    startsAt: string;
+    startsAtLocal: string;
+    service: string;
+    doctor: { name: string; imcNumber: string | null };
+    channel: string;
+  };
   patient: {
     firstName: string;
     lastName: string;
@@ -35,7 +42,14 @@ export interface ClinicalPacketV1 {
     emergencyContact?: string;
     language?: string;
   };
-  questionnaires: { key: string; title: string; version: number; submittedAt: string; flags: { label: string; severity: string; message: string }[]; items: { label: string; type: string; value: string }[] }[];
+  questionnaires: {
+    key: string;
+    title: string;
+    version: number;
+    submittedAt: string;
+    flags: { label: string; severity: string; message: string }[];
+    items: { label: string; type: string; value: string }[];
+  }[];
   attachments: { id: string; fileName: string; mimeType: string; sizeBytes: number; sha256: string }[];
 }
 
@@ -65,7 +79,10 @@ async function loadAuthorized(actor: Actor, appointmentId: string) {
       patient: true,
       doctor: true,
       location: true,
-      responses: { include: { version: { include: { questionnaire: true } } }, orderBy: { submittedAt: "asc" } },
+      responses: {
+        include: { version: { include: { questionnaire: true } } },
+        orderBy: { submittedAt: "asc" },
+      },
       uploads: { where: { deletedAt: null, status: "CLEAN" } },
     },
   });
@@ -75,7 +92,11 @@ async function loadAuthorized(actor: Actor, appointmentId: string) {
   return a;
 }
 
-export async function buildClinicalPacket(actor: Actor, appointmentId: string, purpose: "view" | "export"): Promise<ClinicalPacketV1> {
+export async function buildClinicalPacket(
+  actor: Actor,
+  appointmentId: string,
+  purpose: "view" | "export",
+): Promise<ClinicalPacketV1> {
   const a = await loadAuthorized(actor, appointmentId);
   const p = a.patient!;
   let cover: string | undefined;
@@ -92,7 +113,11 @@ export async function buildClinicalPacket(actor: Actor, appointmentId: string, p
   const packet: ClinicalPacketV1 = {
     schema: "royalmedics.clinical-packet/1",
     generatedAt: new Date().toISOString(),
-    clinic: { name: a.location.name, address: [a.location.addressLine1, a.location.addressLine2, a.location.town].filter(Boolean).join(", "), eircode: a.location.eircode },
+    clinic: {
+      name: a.location.name,
+      address: [a.location.addressLine1, a.location.addressLine2, a.location.town].filter(Boolean).join(", "),
+      eircode: a.location.eircode,
+    },
     appointment: {
       reference: a.reference,
       startsAt: a.startsAt.toISOString(),
@@ -113,9 +138,20 @@ export async function buildClinicalPacket(actor: Actor, appointmentId: string, p
       eircode: p.eircode,
       ...(p.gpName || p.gpPractice ? { gp: [p.gpName, p.gpPractice].filter(Boolean).join(", ") } : {}),
       ...(cover ? { cover } : {}),
-      ...(p.guardianName ? { guardian: `${p.guardianName} (${p.guardianRelationship ?? "guardian"}) ${p.guardianPhone ?? ""} ${p.guardianEmail ?? ""}`.trim() } : {}),
-      ...(p.emergencyContactName ? { emergencyContact: `${p.emergencyContactName} ${p.emergencyContactPhone ?? ""}`.trim() } : {}),
-      ...(p.preferredLanguage || p.interpreterRequired ? { language: `${p.preferredLanguage ?? "English"}${p.interpreterRequired ? " (interpreter requested)" : ""}` } : {}),
+      ...(p.guardianName
+        ? {
+            guardian:
+              `${p.guardianName} (${p.guardianRelationship ?? "guardian"}) ${p.guardianPhone ?? ""} ${p.guardianEmail ?? ""}`.trim(),
+          }
+        : {}),
+      ...(p.emergencyContactName
+        ? { emergencyContact: `${p.emergencyContactName} ${p.emergencyContactPhone ?? ""}`.trim() }
+        : {}),
+      ...(p.preferredLanguage || p.interpreterRequired
+        ? {
+            language: `${p.preferredLanguage ?? "English"}${p.interpreterRequired ? " (interpreter requested)" : ""}`,
+          }
+        : {}),
     },
     questionnaires: a.responses.map((r) => {
       const data = decryptJson<StoredAnswers>(r.answersEnc, `QuestionnaireResponse:${a.id}:${r.versionId}`);
@@ -126,37 +162,76 @@ export async function buildClinicalPacket(actor: Actor, appointmentId: string, p
         title: r.version.questionnaire.title,
         version: r.version.version,
         submittedAt: r.submittedAt.toISOString(),
-        flags: (data.flags ?? []).map((f) => ({ label: labels.get(f.key) ?? f.key, severity: f.severity, message: f.message })),
+        flags: (data.flags ?? []).map((f) => ({
+          label: labels.get(f.key) ?? f.key,
+          severity: f.severity,
+          message: f.message,
+        })),
         items: data.items.map((i) => ({
           label: i.label,
           type: i.type,
-          value: i.type === "FILE" && Array.isArray(i.value) ? (i.value as string[]).map((id) => uploadsById.get(id) ?? "file").join(", ") : (i.valueLabel ?? String(i.value)),
+          value:
+            i.type === "FILE" && Array.isArray(i.value)
+              ? (i.value as string[]).map((id) => uploadsById.get(id) ?? "file").join(", ")
+              : (i.valueLabel ?? String(i.value)),
         })),
       };
     }),
-    attachments: a.uploads.map((u) => ({ id: u.id, fileName: uploadName(u), mimeType: u.mimeType, sizeBytes: u.sizeBytes, sha256: u.sha256 })),
+    attachments: a.uploads.map((u) => ({
+      id: u.id,
+      fileName: uploadName(u),
+      mimeType: u.mimeType,
+      sizeBytes: u.sizeBytes,
+      sha256: u.sha256,
+    })),
   };
   if (purpose === "view")
-    await audit(db, actor, "questionnaire.view", { entityType: "Appointment", entityId: a.id, summary: `Viewed health information for ${a.reference}` });
+    await audit(db, actor, "questionnaire.view", {
+      entityType: "Appointment",
+      entityId: a.id,
+      summary: `Viewed health information for ${a.reference}`,
+    });
   return packet;
 }
 
 /** Socrates seam: PDF or JSON packet for manual import. Recorded in ExternalExport + audit. */
 export async function exportClinicalPacket(actor: Actor, appointmentId: string, format: "pdf" | "json") {
   const packet = await buildClinicalPacket(actor, appointmentId, "export");
-  const bytes = format === "json" ? Buffer.from(JSON.stringify(packet, null, 2), "utf8") : Buffer.from(await renderPacketPdf(packet));
+  const bytes =
+    format === "json"
+      ? Buffer.from(JSON.stringify(packet, null, 2), "utf8")
+      : Buffer.from(await renderPacketPdf(packet));
   const userId = actor.type === "USER" ? actor.user.id : "system";
   await db.$transaction(async (tx) => {
-    await tx.externalExport.create({ data: { appointmentId, target: ManualDownloadAdapter.id, format, sha256: sha256Hex(bytes), createdById: userId } });
-    await audit(tx, actor, "clinical.export", { entityType: "Appointment", entityId: appointmentId, summary: `Exported clinical packet (${format.toUpperCase()}) for ${packet.appointment.reference}` });
+    await tx.externalExport.create({
+      data: {
+        appointmentId,
+        target: ManualDownloadAdapter.id,
+        format,
+        sha256: sha256Hex(bytes),
+        createdById: userId,
+      },
+    });
+    await audit(tx, actor, "clinical.export", {
+      entityType: "Appointment",
+      entityId: appointmentId,
+      summary: `Exported clinical packet (${format.toUpperCase()}) for ${packet.appointment.reference}`,
+    });
   });
-  return { bytes, filename: `${packet.appointment.reference}-${packet.patient.lastName.replace(/[^A-Za-z-]/g, "")}.${format}` };
+  return {
+    bytes,
+    filename: `${packet.appointment.reference}-${packet.patient.lastName.replace(/[^A-Za-z-]/g, "")}.${format}`,
+  };
 }
 
 export async function markFiledInSocrates(actor: Actor, appointmentId: string) {
   await loadAuthorized(actor, appointmentId);
   await db.$transaction(async (tx) => {
     await tx.appointment.update({ where: { id: appointmentId }, data: { filedInSocratesAt: new Date() } });
-    await audit(tx, actor, "clinical.filed", { entityType: "Appointment", entityId: appointmentId, summary: "Marked as filed in Socrates" });
+    await audit(tx, actor, "clinical.filed", {
+      entityType: "Appointment",
+      entityId: appointmentId,
+      summary: "Marked as filed in Socrates",
+    });
   });
 }

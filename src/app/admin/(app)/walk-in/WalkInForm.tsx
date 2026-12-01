@@ -13,7 +13,9 @@ interface Props {
 
 export function WalkInForm({ services, doctors, today, nowTime }: Props) {
   const [serviceId, setServiceId] = useState(services[0]?.id ?? "");
-  const svcDoctors = doctors.filter((d) => services.find((s) => s.id === serviceId)?.doctorIds.includes(d.id));
+  const svcDoctors = doctors.filter((d) =>
+    services.find((s) => s.id === serviceId)?.doctorIds.includes(d.id),
+  );
   const [q, setQ] = useState("");
   const [results, setResults] = useState<{ id: string; label: string }[]>([]);
   const [chosen, setChosen] = useState<{ id: string; label: string } | null>(null);
@@ -69,7 +71,8 @@ export function WalkInForm({ services, doctors, today, nowTime }: Props) {
             <input name="note" maxLength={500} />
           </label>
           <label className="chk">
-            <input type="checkbox" name="sendConfirmation" /> Email a confirmation (if the patient has an email)
+            <input type="checkbox" name="sendConfirmation" /> Email a confirmation (if the patient has an
+            email)
           </label>
           <Submit>Book</Submit>
         </div>
@@ -89,7 +92,12 @@ export function WalkInForm({ services, doctors, today, nowTime }: Props) {
             />
           </label>
           {results.map((r) => (
-            <button type="button" key={r.id} className={`li${chosen?.id === r.id ? " sel" : ""}`} onClick={() => setChosen(r)}>
+            <button
+              type="button"
+              key={r.id}
+              className={`li${chosen?.id === r.id ? " sel" : ""}`}
+              onClick={() => setChosen(r)}
+            >
               <span>
                 <b>{r.label}</b>
               </span>
@@ -106,7 +114,9 @@ export function WalkInForm({ services, doctors, today, nowTime }: Props) {
           <input type="hidden" name="existingPatientId" value={chosen?.id ?? ""} />
           {!chosen ? (
             <>
-              <p className="small mut">Or quick-register a new patient (the rest is completed at reception):</p>
+              <p className="small mut">
+                Or quick-register a new patient (the rest is completed at reception):
+              </p>
               <div className="formgrid">
                 <label className="field">
                   First name

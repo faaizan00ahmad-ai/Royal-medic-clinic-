@@ -3,7 +3,15 @@ import { after } from "next/server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { runAdmin, str, bool } from "../../_lib/action";
-import { revokeLinks, setAppointmentStatus, setStaffNote, staffCancel, staffCreateBooking, staffReschedule, StaffBookingSchema } from "@/server/domain/booking/staff";
+import {
+  revokeLinks,
+  setAppointmentStatus,
+  setStaffNote,
+  staffCancel,
+  staffCreateBooking,
+  staffReschedule,
+  StaffBookingSchema,
+} from "@/server/domain/booking/staff";
 import { markPaidAtClinic, staffRefund } from "@/server/domain/payments";
 import { kickJobs } from "@/server/domain/jobs";
 import { localToUtc } from "@/lib/time";
@@ -12,7 +20,10 @@ import type { ActionResult } from "@/lib/errors";
 
 const Id = z.string().regex(/^[a-z0-9]{10,40}$/);
 
-export async function statusAction(id: string, status: "CHECKED_IN" | "COMPLETED" | "NO_SHOW" | "CONFIRMED"): Promise<ActionResult> {
+export async function statusAction(
+  id: string,
+  status: "CHECKED_IN" | "COMPLETED" | "NO_SHOW" | "CONFIRMED",
+): Promise<ActionResult> {
   return runAdmin("appointments.manage", async ({ actor }) => {
     await setAppointmentStatus(actor, Id.parse(id), status);
     revalidatePath("/admin", "layout");
@@ -47,7 +58,10 @@ export async function rescheduleAction(_p: unknown, f: FormData): Promise<Action
   return runAdmin("appointments.manage", async ({ actor }) => {
     const date = str(f, "date");
     const [h, m] = str(f, "time").split(":").map(Number);
-    const start = /^\d{4}-\d{2}-\d{2}$/.test(date) && h !== undefined && m !== undefined ? localToUtc(date, h * 60 + m) : null;
+    const start =
+      /^\d{4}-\d{2}-\d{2}$/.test(date) && h !== undefined && m !== undefined
+        ? localToUtc(date, h * 60 + m)
+        : null;
     if (!start) throw new Error("Invalid time");
     await staffReschedule(actor, Id.parse(str(f, "id")), start, bool(f, "notify"));
     after(kickJobs);
@@ -95,7 +109,14 @@ export async function walkInAction(_p: unknown, f: FormData): Promise<ActionResu
       existingPatientId: existing,
       patient: existing
         ? undefined
-        : { firstName: str(f, "firstName"), lastName: str(f, "lastName"), dateOfBirth: str(f, "dateOfBirth"), sexAtBirth: str(f, "sexAtBirth"), mobile: str(f, "mobile"), email: str(f, "email") },
+        : {
+            firstName: str(f, "firstName"),
+            lastName: str(f, "lastName"),
+            dateOfBirth: str(f, "dateOfBirth"),
+            sexAtBirth: str(f, "sexAtBirth"),
+            mobile: str(f, "mobile"),
+            email: str(f, "email"),
+          },
       sendConfirmation: bool(f, "sendConfirmation"),
       note: str(f, "note") || undefined,
     });

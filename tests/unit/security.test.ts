@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { decrypt, decryptJson, encrypt, encryptJson } from "@/server/infra/crypto";
-import { parseManageToken, signManageToken, signValue, verifyManageToken, verifyValue } from "@/server/infra/tokens";
+import {
+  parseManageToken,
+  signManageToken,
+  signValue,
+  verifyManageToken,
+  verifyValue,
+} from "@/server/infra/tokens";
 import { canChangeOnline } from "@/server/domain/booking/manage";
 import { safeFileName, sniffType } from "@/server/domain/uploads";
 import { redactForLog } from "@/server/infra/logger";
@@ -69,14 +75,30 @@ describe("upload checks", () => {
 
 describe("logging redaction", () => {
   it("never logs personal or health data", () => {
-    expect(redactForLog({ email: "a@b.ie", nested: { answers: [1], appointmentId: "x" } })).toEqual({ email: "[redacted]", nested: { answers: "[redacted]", appointmentId: "x" } });
+    expect(redactForLog({ email: "a@b.ie", nested: { answers: [1], appointmentId: "x" } })).toEqual({
+      email: "[redacted]",
+      nested: { answers: "[redacted]", appointmentId: "x" },
+    });
   });
 });
 
 describe("permissions matrix", () => {
-  const u = (role: StaffUser["role"], doctorId: string | null = null): StaffUser => ({ id: "u", name: "n", email: "e", role, doctorId });
+  const u = (role: StaffUser["role"], doctorId: string | null = null): StaffUser => ({
+    id: "u",
+    name: "n",
+    email: "e",
+    role,
+    doctorId,
+  });
   it("reception cannot see clinical data, prices or exports", () => {
-    for (const p of ["clinical.view", "services.manage", "export.data", "staff.manage", "payments.refund"] as const) expect(can(u("RECEPTION"), p)).toBe(false);
+    for (const p of [
+      "clinical.view",
+      "services.manage",
+      "export.data",
+      "staff.manage",
+      "payments.refund",
+    ] as const)
+      expect(can(u("RECEPTION"), p)).toBe(false);
     expect(can(u("RECEPTION"), "payments.markPaid")).toBe(true);
   });
   it("doctor sees only own patients' clinical data; admin only when enabled", () => {

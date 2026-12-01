@@ -9,10 +9,14 @@ import { sha256Hex } from "./crypto";
  *  - local development: X-Forwarded-For/X-Real-IP if present (spoofable, dev only).
  * Otherwise a single shared bucket is used, so spoofed headers can't reset limits.
  */
-export function pickClientIp(get: (name: string) => string | null, env: { VERCEL?: string; TRUST_PROXY_HEADERS?: string; NODE_ENV?: string } = process.env): string {
+export function pickClientIp(
+  get: (name: string) => string | null,
+  env: { VERCEL?: string; TRUST_PROXY_HEADERS?: string; NODE_ENV?: string } = process.env,
+): string {
   const first = (v: string | null) => v?.split(",")[0]?.trim() || null;
   if (env.VERCEL) return first(get("x-vercel-forwarded-for")) ?? first(get("x-forwarded-for")) ?? "unknown";
-  if (env.TRUST_PROXY_HEADERS === "true" || env.NODE_ENV !== "production") return first(get("x-real-ip")) ?? first(get("x-forwarded-for")) ?? "local";
+  if (env.TRUST_PROXY_HEADERS === "true" || env.NODE_ENV !== "production")
+    return first(get("x-real-ip")) ?? first(get("x-forwarded-for")) ?? "local";
   return "untrusted-proxy";
 }
 

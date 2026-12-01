@@ -18,7 +18,12 @@ const label = (d: string, today: string) => {
   const diff = Math.round((Date.parse(`${d}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 86_400_000);
   if (diff === 0) return "Today";
   if (diff === 1) return "Tomorrow";
-  return new Intl.DateTimeFormat("en-IE", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${d}T12:00:00Z`));
+  return new Intl.DateTimeFormat("en-IE", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  }).format(new Date(`${d}T12:00:00Z`));
 };
 const todayDublin = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Dublin" }).format(new Date());
 
@@ -38,7 +43,15 @@ function useAvailability(service: string, days: number) {
 }
 
 /** Live "Next available" feature card (always fresh, never cached). */
-export function NextAvailableCard({ service, serviceName, meta }: { service: string; serviceName: string; meta: string }) {
+export function NextAvailableCard({
+  service,
+  serviceName,
+  meta,
+}: {
+  service: string;
+  serviceName: string;
+  meta: string;
+}) {
   const data = useAvailability(service, 21);
   let title = "Checking free times…";
   let href = `/book?service=${service}`;
@@ -66,7 +79,13 @@ export function NextAvailableCard({ service, serviceName, meta }: { service: str
 }
 
 /** "Choose a day" card with the next 5 days and the first free times (prototype home). */
-export function DayPickerCard({ service, serviceName, doctorName, priceLabel, durationMin }: {
+export function DayPickerCard({
+  service,
+  serviceName,
+  doctorName,
+  priceLabel,
+  durationMin,
+}: {
   service: string;
   serviceName: string;
   doctorName: string;
@@ -85,7 +104,11 @@ export function DayPickerCard({ service, serviceName, doctorName, priceLabel, du
         <span className="sel">{serviceName}</span>
       </div>
       {data === null ? <p className="mut">Loading free times…</p> : null}
-      {data === "error" ? <p className="mut">Free times could not be loaded. <Link href="/book">Open the booking page</Link>.</p> : null}
+      {data === "error" ? (
+        <p className="mut">
+          Free times could not be loaded. <Link href="/book">Open the booking page</Link>.
+        </p>
+      ) : null}
       {days.length ? (
         <div className="chips" role="group" aria-label="Days">
           {days.map((d) => (
@@ -105,7 +128,11 @@ export function DayPickerCard({ service, serviceName, doctorName, priceLabel, du
         </div>
       ) : null}
       {slots.map((s) => (
-        <Link key={s.start} className="li" href={`/book?service=${service}&date=${chosen}&time=${encodeURIComponent(s.start)}`}>
+        <Link
+          key={s.start}
+          className="li"
+          href={`/book?service=${service}&date=${chosen}&time=${encodeURIComponent(s.start)}`}
+        >
           <span className="ico">{s.t}</span>
           <span>
             <b>{serviceName}</b>
@@ -118,7 +145,9 @@ export function DayPickerCard({ service, serviceName, doctorName, priceLabel, du
           </span>
         </Link>
       ))}
-      {data && data !== "error" && chosen && !slots.length ? <p className="mut">No free times this day.</p> : null}
+      {data && data !== "error" && chosen && !slots.length ? (
+        <p className="mut">No free times this day.</p>
+      ) : null}
       <p style={{ margin: "6px 0 0" }}>
         <Link className="small" href={`/book?service=${service}`}>
           See all times

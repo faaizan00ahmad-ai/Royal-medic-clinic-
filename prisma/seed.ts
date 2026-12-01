@@ -22,7 +22,10 @@ import { CONTENT_DEFAULTS, type ContentKey } from "../src/lib/content";
 
 const db = new PrismaClient({
   adapter: new PrismaPg({
-    connectionString: process.env.DIRECT_URL ?? process.env.DATABASE_URL ?? "postgresql://postgres:postgres@127.0.0.1:5433/postgres?sslmode=disable",
+    connectionString:
+      process.env.DIRECT_URL ??
+      process.env.DATABASE_URL ??
+      "postgresql://postgres:postgres@127.0.0.1:5433/postgres?sslmode=disable",
   }),
 });
 
@@ -152,7 +155,9 @@ async function main() {
 
   // ── FAQs, content blocks, templates ──
   if ((await db.faq.count()) === 0)
-    await db.faq.createMany({ data: FAQS.map(([question, answer], i) => ({ question, answer, sort: i * 10 })) });
+    await db.faq.createMany({
+      data: FAQS.map(([question, answer], i) => ({ question, answer, sort: i * 10 })),
+    });
   for (const key of Object.keys(CONTENT_DEFAULTS) as ContentKey[])
     await db.contentBlock.upsert({
       where: { key_locale: { key, locale: "en" } },
@@ -167,7 +172,9 @@ async function main() {
     });
 
   // ── Questionnaires from the draft file ──
-  const draft = DraftFileSchema.parse(JSON.parse(readFileSync("prisma/seed/data/questionnaires-draft.json", "utf8")));
+  const draft = DraftFileSchema.parse(
+    JSON.parse(readFileSync("prisma/seed/data/questionnaires-draft.json", "utf8")),
+  );
   const services = await db.service.findMany({ select: { id: true, slug: true } });
   const bySlug = new Map(services.map((s) => [s.slug, s.id]));
   let qSort = 0;
@@ -181,7 +188,8 @@ async function main() {
       create: {
         key: q.key,
         title: q.title,
-        description: "DRAFT WORDING – clinic to approve. Patient intake to help the doctor prepare; not a diagnosis or triage tool.",
+        description:
+          "DRAFT WORDING – clinic to approve. Patient intake to help the doctor prepare; not a diagnosis or triage tool.",
         isGeneral,
         sort: qSort,
       },
@@ -250,8 +258,12 @@ async function main() {
   const weakAllowed = !production && process.env.DEV_ALLOW_WEAK_PASSWORDS === "true";
   let password = process.env.SEED_OWNER_PASSWORD;
   if (password && password.length < 12 && !weakAllowed)
-    throw new Error("SEED_OWNER_PASSWORD must be at least 12 characters (weak passwords are allowed only locally with DEV_ALLOW_WEAK_PASSWORDS=true).");
-  const existing = await db.user.findFirst({ where: { OR: [{ email }, ...(username ? [{ username }] : [])] } });
+    throw new Error(
+      "SEED_OWNER_PASSWORD must be at least 12 characters (weak passwords are allowed only locally with DEV_ALLOW_WEAK_PASSWORDS=true).",
+    );
+  const existing = await db.user.findFirst({
+    where: { OR: [{ email }, ...(username ? [{ username }] : [])] },
+  });
   if (!existing) {
     let generated = false;
     if (!password) {
@@ -259,16 +271,26 @@ async function main() {
       generated = true;
     }
     await db.user.create({
-      data: { email, username, name: process.env.SEED_OWNER_NAME ?? "Dr Khalid Siddig", role: "OWNER", doctorId: doctor.id, passwordHash: await bcrypt.hash(password, 12) },
+      data: {
+        email,
+        username,
+        name: process.env.SEED_OWNER_NAME ?? "Dr Khalid Siddig",
+        role: "OWNER",
+        doctorId: doctor.id,
+        passwordHash: await bcrypt.hash(password, 12),
+      },
     });
     console.log(`Owner user created: ${email}${username ? ` (username ${username})` : ""}`);
-    if (generated) console.log(`Initial owner password (shown once, change it after first sign-in): ${password}`);
+    if (generated)
+      console.log(`Initial owner password (shown once, change it after first sign-in): ${password}`);
   } else if (password || username) {
     await db.user.update({
       where: { id: existing.id },
       data: {
         ...(username ? { username } : {}),
-        ...(password ? { passwordHash: await bcrypt.hash(password, 12), failedLoginCount: 0, lockedUntil: null } : {}),
+        ...(password
+          ? { passwordHash: await bcrypt.hash(password, 12), failedLoginCount: 0, lockedUntil: null }
+          : {}),
         active: true,
       },
     });
@@ -281,7 +303,11 @@ async function main() {
     versions: await db.questionnaireVersion.count(),
     faqs: await db.faq.count(),
   };
-  console.log("Seed complete:", counts, PUBLISH ? "(questionnaires auto-published, not clinically approved)" : "(questionnaires left as DRAFT)");
+  console.log(
+    "Seed complete:",
+    counts,
+    PUBLISH ? "(questionnaires auto-published, not clinically approved)" : "(questionnaires left as DRAFT)",
+  );
 }
 
 main()

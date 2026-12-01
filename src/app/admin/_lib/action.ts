@@ -9,15 +9,30 @@ import { friendlyMessage } from "@/lib/schemas/patient";
 import { staffOrNull, type StaffContext } from "./auth";
 
 /** Run an admin mutation with auth + permission + uniform error mapping. */
-export async function runAdmin<T = null>(perm: Permission, fn: (ctx: StaffContext) => Promise<T>): Promise<ActionResult<T>> {
+export async function runAdmin<T = null>(
+  perm: Permission,
+  fn: (ctx: StaffContext) => Promise<T>,
+): Promise<ActionResult<T>> {
   const ctx = await staffOrNull(perm);
   if (!ctx) return { ok: false, error: "FORBIDDEN", message: errorCopy("FORBIDDEN") };
   try {
     return { ok: true, data: await fn(ctx) };
   } catch (e) {
     unstable_rethrow(e); // let redirect()/notFound() through
-    if (isDomainError(e)) return { ok: false, error: e.code, message: e.message && e.message !== e.code ? e.message : errorCopy(e.code), fields: e.fields };
-    if (e instanceof ZodError) return { ok: false, error: "VALIDATION", message: e.issues[0] ? friendlyMessage(e.issues[0]) : errorCopy("VALIDATION"), fields: Object.fromEntries(e.issues.map((i) => [i.path.join("."), friendlyMessage(i)])) };
+    if (isDomainError(e))
+      return {
+        ok: false,
+        error: e.code,
+        message: e.message && e.message !== e.code ? e.message : errorCopy(e.code),
+        fields: e.fields,
+      };
+    if (e instanceof ZodError)
+      return {
+        ok: false,
+        error: "VALIDATION",
+        message: e.issues[0] ? friendlyMessage(e.issues[0]) : errorCopy("VALIDATION"),
+        fields: Object.fromEntries(e.issues.map((i) => [i.path.join("."), friendlyMessage(i)])),
+      };
     log.error("admin.action_failed", { err: e });
     return { ok: false, error: "UNKNOWN", message: errorCopy("UNKNOWN") };
   }

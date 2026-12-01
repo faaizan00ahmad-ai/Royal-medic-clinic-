@@ -22,7 +22,10 @@ export default async function Jobs() {
   const jobs = await listJobs(actor);
   return (
     <>
-      <AdminHead title="Background jobs" intro="Emails, reminders and refunds are sent by background jobs. Failed jobs retry automatically; dead ones need a look." />
+      <AdminHead
+        title="Background jobs"
+        intro="Emails, reminders and refunds are sent by background jobs. Failed jobs retry automatically; dead ones need a look."
+      />
       <div className="tablewrap">
         <table>
           <thead>
@@ -40,7 +43,11 @@ export default async function Jobs() {
               <tr key={j.id}>
                 <td>{j.type}</td>
                 <td>
-                  <span className={`pill ${j.status === "SUCCEEDED" ? "ok" : j.status === "DEAD" ? "bad" : j.status === "FAILED" ? "warn" : "grey"}`}>{j.status.toLowerCase()}</span>
+                  <span
+                    className={`pill ${j.status === "SUCCEEDED" ? "ok" : j.status === "DEAD" ? "bad" : j.status === "FAILED" ? "warn" : "grey"}`}
+                  >
+                    {j.status.toLowerCase()}
+                  </span>
                 </td>
                 <td>
                   {j.attempts}/{j.maxAttempts}

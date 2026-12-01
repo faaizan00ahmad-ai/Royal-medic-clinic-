@@ -41,7 +41,11 @@ export default async function Account() {
         </ActionForm>
         <div className="card">
           <h2 style={{ fontSize: "1.05rem" }}>2-step verification</h2>
-          <p className="mut small">{user.totpEnabled ? "On. Use your authenticator app at each sign in." : "Off. We strongly recommend turning it on."}</p>
+          <p className="mut small">
+            {user.totpEnabled
+              ? "On. Use your authenticator app at each sign in."
+              : "Off. We strongly recommend turning it on."}
+          </p>
           <Link className="btn ghost" href="/admin/setup-2fa">
             {user.totpEnabled ? "Move to a new phone" : "Turn on 2-step verification"}
           </Link>

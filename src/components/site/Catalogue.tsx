@@ -36,7 +36,10 @@ export function Catalogue({ rails, items }: { rails: CatRail[]; items: CatItem[]
       .filter((r) => filter === "all" || filter === r.key)
       .map((r) => ({
         rail: r,
-        items: items.filter((i) => i.rail === r.key && (!needle || `${i.name} ${i.text} ${i.meta}`.toLowerCase().includes(needle))),
+        items: items.filter(
+          (i) =>
+            i.rail === r.key && (!needle || `${i.name} ${i.text} ${i.meta}`.toLowerCase().includes(needle)),
+        ),
       }))
       .filter((r) => r.items.length);
   }, [rails, items, filter, q]);
@@ -64,7 +67,13 @@ export function Catalogue({ rails, items }: { rails: CatRail[]; items: CatItem[]
       <div className="toolbar">
         <div className="chipbar" role="group" aria-label="Filter services">
           {[{ key: "all", title: "All" }, ...rails].map((c) => (
-            <button key={c.key} type="button" aria-pressed={filter === c.key} className={`fchip${filter === c.key ? " on" : ""}`} onClick={() => setFilter(c.key)}>
+            <button
+              key={c.key}
+              type="button"
+              aria-pressed={filter === c.key}
+              className={`fchip${filter === c.key ? " on" : ""}`}
+              onClick={() => setFilter(c.key)}
+            >
               {c.title}
             </button>
           ))}
@@ -72,14 +81,26 @@ export function Catalogue({ rails, items }: { rails: CatRail[]; items: CatItem[]
         <label className="search">
           <span className="sr-only">Search services</span>
           <Icon name="search" />
-          <input type="search" placeholder="Search services, tests, packages" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input
+            type="search"
+            placeholder="Search services, tests, packages"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+          />
         </label>
       </div>
       {shown.length === 0 ? (
         <div className="card empty">
           <b>No services match “{q}”</b>
           <p className="mut small">Try a different word, or phone the clinic.</p>
-          <button type="button" className="btn ghost sm" onClick={() => { setQ(""); setFilter("all"); }}>
+          <button
+            type="button"
+            className="btn ghost sm"
+            onClick={() => {
+              setQ("");
+              setFilter("all");
+            }}
+          >
             Clear search
           </button>
         </div>
@@ -94,8 +115,20 @@ export function Catalogue({ rails, items }: { rails: CatRail[]; items: CatItem[]
               </p>
             </div>
             <div className="railbtns">
-              <button type="button" aria-label={`Scroll ${rail.title} left`} onClick={(e) => scroll(e.currentTarget, -1)}>‹</button>
-              <button type="button" aria-label={`Scroll ${rail.title} right`} onClick={(e) => scroll(e.currentTarget, 1)}>›</button>
+              <button
+                type="button"
+                aria-label={`Scroll ${rail.title} left`}
+                onClick={(e) => scroll(e.currentTarget, -1)}
+              >
+                ‹
+              </button>
+              <button
+                type="button"
+                aria-label={`Scroll ${rail.title} right`}
+                onClick={(e) => scroll(e.currentTarget, 1)}
+              >
+                ›
+              </button>
             </div>
           </div>
           <div className="railwrap">
@@ -104,7 +137,13 @@ export function Catalogue({ rails, items }: { rails: CatRail[]; items: CatItem[]
                 <article className="rcard" key={it.slug}>
                   <div className="rimg">
                     {/* eslint-disable-next-line @next/next/no-img-element -- small static art; next/image adds no value for SVG */}
-                    <img src={it.imageUrl || artFor(it.slug)} alt="" loading="lazy" width={290} height={150} />
+                    <img
+                      src={it.imageUrl || artFor(it.slug)}
+                      alt=""
+                      loading="lazy"
+                      width={290}
+                      height={150}
+                    />
                     <span className="rtag">{rail.tag}</span>
                   </div>
                   <div className="rbody">
@@ -112,7 +151,10 @@ export function Catalogue({ rails, items }: { rails: CatRail[]; items: CatItem[]
                       <button
                         type="button"
                         style={{ all: "unset", cursor: "pointer" }}
-                        onClick={(e) => { opener.current = e.currentTarget; setOpen(it); }}
+                        onClick={(e) => {
+                          opener.current = e.currentTarget;
+                          setOpen(it);
+                        }}
                       >
                         {it.name}
                       </button>
@@ -139,18 +181,34 @@ export function Catalogue({ rails, items }: { rails: CatRail[]; items: CatItem[]
         </section>
       ))}
       {open ? (
-        <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t" onClick={(e) => e.target === e.currentTarget && setOpen(null)}>
+        <div
+          className="sheet"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="sh-t"
+          onClick={(e) => e.target === e.currentTarget && setOpen(null)}
+        >
           <div className="sheetbox">
             <div className="sheetimg">
               {/* eslint-disable-next-line @next/next/no-img-element -- decorative art */}
               <img src={open.imageUrl || artFor(open.slug)} alt="" />
             </div>
-            <button ref={closeRef} type="button" className="sheetx" aria-label="Close details" onClick={() => setOpen(null)}>
+            <button
+              ref={closeRef}
+              type="button"
+              className="sheetx"
+              aria-label="Close details"
+              onClick={() => setOpen(null)}
+            >
               ×
             </button>
             <p className="eyebrow">{open.meta}</p>
             <h2 id="sh-t">{open.name}</h2>
-            {open.price ? <p className="price" style={{ fontSize: "1.6rem", margin: "6px 0" }}>{open.price}</p> : null}
+            {open.price ? (
+              <p className="price" style={{ fontSize: "1.6rem", margin: "6px 0" }}>
+                {open.price}
+              </p>
+            ) : null}
             <p className="mut">{open.text}</p>
             {open.highlights.length ? (
               <ul className="ticks">

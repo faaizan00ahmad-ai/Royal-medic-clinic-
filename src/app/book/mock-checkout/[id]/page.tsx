@@ -1,7 +1,12 @@
 import { notFound, redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { after } from "next/server";
-import { confirmMockPayment, manageLinkFor, mockCheckoutView, returnFromCancelledCheckout } from "@/server/domain/payments";
+import {
+  confirmMockPayment,
+  manageLinkFor,
+  mockCheckoutView,
+  returnFromCancelledCheckout,
+} from "@/server/domain/payments";
 import { kickJobs } from "@/server/domain/jobs";
 import { formatEuro } from "@/lib/format";
 import { fmtWhen } from "@/lib/time";

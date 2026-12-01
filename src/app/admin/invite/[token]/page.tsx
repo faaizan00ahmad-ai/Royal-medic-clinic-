@@ -10,7 +10,13 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
   return (
     <AuthShell>
       <h1>Set your password</h1>
-      {ok ? <SetPasswordForm token={token} /> : <p className="alert">This link has expired or was already used. Ask the clinic owner for a new one.</p>}
+      {ok ? (
+        <SetPasswordForm token={token} />
+      ) : (
+        <p className="alert">
+          This link has expired or was already used. Ask the clinic owner for a new one.
+        </p>
+      )}
     </AuthShell>
   );
 }

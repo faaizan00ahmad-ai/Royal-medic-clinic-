@@ -25,7 +25,10 @@ export function ActionForm({
   resetOnSuccess?: boolean;
   style?: React.CSSProperties;
 }) {
-  const [state, formAction, pending] = useActionState<ActionResult<string | null> | null, FormData>(action, null);
+  const [state, formAction, pending] = useActionState<ActionResult<string | null> | null, FormData>(
+    action,
+    null,
+  );
   const [toast, setToast] = useState("");
   const ref = useRef<HTMLFormElement>(null);
   useEffect(() => {
@@ -65,7 +68,15 @@ export function ActionForm({
   );
 }
 
-export function Submit({ children, className = "btn", disabled }: { children: React.ReactNode; className?: string; disabled?: boolean }) {
+export function Submit({
+  children,
+  className = "btn",
+  disabled,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  disabled?: boolean;
+}) {
   return (
     <button className={className} type="submit" disabled={disabled}>
       {children}

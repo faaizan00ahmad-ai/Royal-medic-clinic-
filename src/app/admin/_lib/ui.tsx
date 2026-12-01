@@ -19,7 +19,10 @@ export function StatusBadge({ status }: { status: string }) {
 export function PayPill({ status, priceCents }: { status: string; priceCents: number }) {
   const map: Record<string, [string, string]> = {
     PAID: ["Paid", "ok"],
-    UNPAID: [priceCents > 0 ? `To collect ${formatEuro(priceCents)}` : "No charge", priceCents > 0 ? "warn" : "grey"],
+    UNPAID: [
+      priceCents > 0 ? `To collect ${formatEuro(priceCents)}` : "No charge",
+      priceCents > 0 ? "warn" : "grey",
+    ],
     PENDING: ["Payment pending", "warn"],
     NOT_REQUIRED: ["No charge", "grey"],
     REFUNDED: ["Refunded", "grey"],
@@ -29,12 +32,24 @@ export function PayPill({ status, priceCents }: { status: string; priceCents: nu
   return <span className={`pill ${c}`}>{l}</span>;
 }
 
-export function AdminHead({ title, intro, children }: { title: string; intro?: string; children?: React.ReactNode }) {
+export function AdminHead({
+  title,
+  intro,
+  children,
+}: {
+  title: string;
+  intro?: string;
+  children?: React.ReactNode;
+}) {
   return (
     <div className="adminhead">
       <div>
         <h1>{title}</h1>
-        {intro ? <p className="mut" style={{ margin: "4px 0 0" }}>{intro}</p> : null}
+        {intro ? (
+          <p className="mut" style={{ margin: "4px 0 0" }}>
+            {intro}
+          </p>
+        ) : null}
       </div>
       {children ? <div className="actions">{children}</div> : null}
     </div>
@@ -48,12 +63,24 @@ export function WeekChart({ counts, labels }: { counts: number[]; labels: string
   const h = 140;
   const bw = w / counts.length;
   return (
-    <svg className="chart" viewBox={`0 0 ${w} ${h + 22}`} role="img" aria-label={`Appointments per day: ${labels.map((l, i) => `${l} ${counts[i]}`).join(", ")}`}>
+    <svg
+      className="chart"
+      viewBox={`0 0 ${w} ${h + 22}`}
+      role="img"
+      aria-label={`Appointments per day: ${labels.map((l, i) => `${l} ${counts[i]}`).join(", ")}`}
+    >
       {counts.map((c, i) => {
         const bh = Math.round((c / max) * (h - 18));
         return (
           <g key={i}>
-            <rect x={i * bw + 8} y={h - bh} width={bw - 16} height={Math.max(bh, 2)} rx={8} fill={c ? "#17335b" : "#dfe3ea"} />
+            <rect
+              x={i * bw + 8}
+              y={h - bh}
+              width={bw - 16}
+              height={Math.max(bh, 2)}
+              rx={8}
+              fill={c ? "#17335b" : "#dfe3ea"}
+            />
             <text x={i * bw + bw / 2} y={h - bh - 4} textAnchor="middle" fontSize="11" fill="#6b7686">
               {c || ""}
             </text>

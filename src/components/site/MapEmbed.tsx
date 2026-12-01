@@ -6,7 +6,15 @@ import { CONSENT_EVENT, readConsent, writeConsent, type ConsentState } from "@/l
  * Click-to-load Google Map. Auto-loads only with "maps" consent; otherwise shows a
  * placeholder with the address and a directions link (no consent needed for a link).
  */
-export function MapEmbed({ src, address, directions }: { src: string | null; address: string; directions: string }) {
+export function MapEmbed({
+  src,
+  address,
+  directions,
+}: {
+  src: string | null;
+  address: string;
+  directions: string;
+}) {
   const [show, setShow] = useState(false);
   useEffect(() => {
     if (readConsent()?.maps) setShow(true);
@@ -18,7 +26,13 @@ export function MapEmbed({ src, address, directions }: { src: string | null; add
   if (show && src)
     return (
       <div className="mapbox">
-        <iframe title="Map showing Royal Medics Clinic" src={src} loading="lazy" referrerPolicy="no-referrer-when-downgrade" allowFullScreen />
+        <iframe
+          title="Map showing Royal Medics Clinic"
+          src={src}
+          loading="lazy"
+          referrerPolicy="no-referrer-when-downgrade"
+          allowFullScreen
+        />
       </div>
     );
 
@@ -31,7 +45,11 @@ export function MapEmbed({ src, address, directions }: { src: string | null; add
         </p>
         <div className="row" style={{ justifyContent: "center" }}>
           {src ? (
-            <button type="button" className="btn ghost sm" onClick={() => writeConsent({ analytics: readConsent()?.analytics ?? false, maps: true })}>
+            <button
+              type="button"
+              className="btn ghost sm"
+              onClick={() => writeConsent({ analytics: readConsent()?.analytics ?? false, maps: true })}
+            >
               Load map
             </button>
           ) : null}

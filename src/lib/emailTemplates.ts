@@ -82,7 +82,10 @@ export const DEFAULT_TEMPLATES: Record<TemplateKind, { subject: string; body: st
     subject: "Reset your Royal Medics admin password",
     body: "Hello {name},\n\nUse this link to set a new password (valid for 1 hour):\n{link}\n\nIf you did not ask for this, contact the clinic owner.",
   },
-  TEST: { subject: "Test email from Royal Medics", body: "Hello {name},\n\nThis is a test email. Sample booking: {service}, {when}, reference {ref}." },
+  TEST: {
+    subject: "Test email from Royal Medics",
+    body: "Hello {name},\n\nThis is a test email. Sample booking: {service}, {when}, reference {ref}.",
+  },
 };
 
 /** Unknown placeholders are rejected when an admin saves a template. */

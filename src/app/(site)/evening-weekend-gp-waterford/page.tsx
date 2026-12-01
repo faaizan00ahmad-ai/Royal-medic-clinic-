@@ -17,7 +17,12 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function EveningPage() {
-  const [services, hours, location, doctors] = await Promise.all([getBookableServices(), getClinicHours(), getLocation(), getDoctors()]);
+  const [services, hours, location, doctors] = await Promise.all([
+    getBookableServices(),
+    getClinicHours(),
+    getLocation(),
+    getDoctors(),
+  ]);
   const gp = services.find((s) => s.slug === "gp-consultation") ?? services[0];
   const urgent = services.find((s) => s.slug === "urgent-care");
   const phone = location.phones[0] ?? "";
@@ -26,13 +31,18 @@ export default async function EveningPage() {
       <p className="eyebrow">After work and at weekends</p>
       <h1>Evening and weekend GP in Waterford</h1>
       <p className="lead">
-        Can&apos;t get to a GP during the working day? We run <b>Friday and Saturday evening clinics until 10pm</b> in Waterford
-        city centre. Same prices in the evening, and you can book online in a few minutes.
+        Can&apos;t get to a GP during the working day? We run{" "}
+        <b>Friday and Saturday evening clinics until 10pm</b> in Waterford city centre. Same prices in the
+        evening, and you can book online in a few minutes.
       </p>
       <div className="dash2" style={{ marginTop: 20 }}>
         <div className="col">
           {gp ? (
-            <NextAvailableCard service={gp.slug} serviceName={gp.name} meta={`${doctors[0] ? `with ${doctors[0].name} · ` : ""}${gp.durationMin} min · ${priceLabel(gp)}`} />
+            <NextAvailableCard
+              service={gp.slug}
+              serviceName={gp.name}
+              meta={`${doctors[0] ? `with ${doctors[0].name} · ` : ""}${gp.durationMin} min · ${priceLabel(gp)}`}
+            />
           ) : null}
           <div className="card">
             <h2 style={{ fontSize: "1.05rem", marginBottom: 8 }}>What you can book in the evening</h2>
@@ -45,7 +55,8 @@ export default async function EveningPage() {
             </ul>
             {urgent ? (
               <p className="small mut">
-                Problems that need a doctor today but are not life-threatening? Book <Link href="/services/urgent-care">urgent care</Link>.
+                Problems that need a doctor today but are not life-threatening? Book{" "}
+                <Link href="/services/urgent-care">urgent care</Link>.
               </p>
             ) : null}
           </div>
@@ -58,7 +69,8 @@ export default async function EveningPage() {
           <div className="card">
             <h2 style={{ fontSize: "1.05rem", marginBottom: 8 }}>Find us</h2>
             <p className="mut small">
-              {location.addressLine1}, {location.addressLine2}, {location.town} {location.eircode}. City-centre parking is a short walk away.
+              {location.addressLine1}, {location.addressLine2}, {location.town} {location.eircode}.
+              City-centre parking is a short walk away.
             </p>
             <div className="row">
               <Link className="btn" href="/book">
@@ -70,8 +82,8 @@ export default async function EveningPage() {
             </div>
           </div>
           <div className="alert red">
-            <b>Not an emergency service.</b> For severe chest pain, difficulty breathing, stroke symptoms or heavy bleeding call 112 or 999.
-            Outside our hours, CareDoc provides out-of-hours GP care.
+            <b>Not an emergency service.</b> For severe chest pain, difficulty breathing, stroke symptoms or
+            heavy bleeding call 112 or 999. Outside our hours, CareDoc provides out-of-hours GP care.
           </div>
         </div>
       </div>

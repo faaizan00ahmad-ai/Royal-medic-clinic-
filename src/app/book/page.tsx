@@ -11,9 +11,13 @@ import { priceLabel } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
-export default async function BookPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+export default async function BookPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const sp = await searchParams;
-  const one = (k: string) => (typeof sp[k] === "string" ? (sp[k]) : undefined);
+  const one = (k: string) => (typeof sp[k] === "string" ? sp[k] : undefined);
   const jar = await cookies();
   const again = one("again")?.slice(0, 200);
   const [services, doctorsBy, emergency, intro, location, settings, hold, known] = await Promise.all([
@@ -44,15 +48,28 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
     <section className="sec">
       <Wizard
         services={list}
-        initial={{ service: one("service"), date: one("date"), time: time && !Number.isNaN(Date.parse(time)) ? new Date(time).toISOString() : undefined }}
+        initial={{
+          service: one("service"),
+          date: one("date"),
+          time: time && !Number.isNaN(Date.parse(time)) ? new Date(time).toISOString() : undefined,
+        }}
         restored={
           hold
-            ? { expiresAt: hold.holdExpiresAt?.toISOString() ?? new Date().toISOString(), startsAt: hold.startsAt.toISOString(), doctorName: hold.doctor.name, serviceSlug: hold.service.slug }
+            ? {
+                expiresAt: hold.holdExpiresAt?.toISOString() ?? new Date().toISOString(),
+                startsAt: hold.startsAt.toISOString(),
+                doctorName: hold.doctor.name,
+                serviceSlug: hold.service.slug,
+              }
             : null
         }
         known={known}
         againToken={again && known?.source === "bookAgain" ? again : undefined}
-        notice={one("payment") === "cancelled" ? "Payment was not completed. Your time is still held: you can try again or choose to pay at the clinic." : undefined}
+        notice={
+          one("payment") === "cancelled"
+            ? "Payment was not completed. Your time is still held: you can try again or choose to pay at the clinic."
+            : undefined
+        }
         emergencyHtml={renderMarkdown(emergency.markdown)}
         introHtml={renderMarkdown(intro.markdown)}
         medicalCardNote={settings.booking.medicalCardNote}

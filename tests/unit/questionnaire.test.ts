@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { evalShowIf, redFlagMatches, validateAnswers, visibleKeys } from "@/lib/questionnaire/evaluate";
-import { DraftFileSchema, draftToContent, VersionContentSchema, type SectionDef } from "@/lib/schemas/questionnaire";
+import {
+  DraftFileSchema,
+  draftToContent,
+  VersionContentSchema,
+  type SectionDef,
+} from "@/lib/schemas/questionnaire";
 
 const sections: SectionDef[] = [
   {
@@ -9,8 +14,24 @@ const sections: SectionDef[] = [
     description: "",
     questions: [
       { key: "allergy", type: "YESNO", label: "Allergies?", required: true, accept: [], multiple: false },
-      { key: "reaction", type: "TEXTAREA", label: "Reaction", required: true, showIf: { questionId: "allergy", equals: "yes" }, accept: [], multiple: false },
-      { key: "detail", type: "TEXT", label: "Detail", required: true, showIf: { questionId: "reaction", in: ["rash"] }, accept: [], multiple: false },
+      {
+        key: "reaction",
+        type: "TEXTAREA",
+        label: "Reaction",
+        required: true,
+        showIf: { questionId: "allergy", equals: "yes" },
+        accept: [],
+        multiple: false,
+      },
+      {
+        key: "detail",
+        type: "TEXT",
+        label: "Detail",
+        required: true,
+        showIf: { questionId: "reaction", in: ["rash"] },
+        accept: [],
+        multiple: false,
+      },
       {
         key: "conds",
         type: "MULTI",
@@ -25,8 +46,30 @@ const sections: SectionDef[] = [
         accept: [],
         multiple: false,
       },
-      { key: "pain", type: "SCALE", label: "Pain", required: false, minValue: 0, maxValue: 10, redFlag: { when: { gte: 9 }, severity: "emergency", message: "Call 112" }, accept: [], multiple: false },
-      { key: "preg", type: "SINGLE", label: "Pregnant?", required: false, options: [{ value: "no", label: "No" }, { value: "yes", label: "Yes" }], showIf: { questionId: "patient.sexAtBirth", equals: "FEMALE" }, accept: [], multiple: false },
+      {
+        key: "pain",
+        type: "SCALE",
+        label: "Pain",
+        required: false,
+        minValue: 0,
+        maxValue: 10,
+        redFlag: { when: { gte: 9 }, severity: "emergency", message: "Call 112" },
+        accept: [],
+        multiple: false,
+      },
+      {
+        key: "preg",
+        type: "SINGLE",
+        label: "Pregnant?",
+        required: false,
+        options: [
+          { value: "no", label: "No" },
+          { value: "yes", label: "Yes" },
+        ],
+        showIf: { questionId: "patient.sexAtBirth", equals: "FEMALE" },
+        accept: [],
+        multiple: false,
+      },
     ],
   },
 ];
@@ -35,7 +78,18 @@ describe("showIf", () => {
   it("equals / in / all and patient context", () => {
     expect(evalShowIf({ questionId: "a", equals: "yes" }, { a: "yes" }, {})).toBe(true);
     expect(evalShowIf({ questionId: "a", in: ["x", "y"] }, { a: ["z", "y"] }, {})).toBe(true);
-    expect(evalShowIf({ all: [{ questionId: "a", equals: "1" }, { questionId: "patient.sexAtBirth", equals: "MALE" }] }, { a: "1" }, { sexAtBirth: "FEMALE" })).toBe(false);
+    expect(
+      evalShowIf(
+        {
+          all: [
+            { questionId: "a", equals: "1" },
+            { questionId: "patient.sexAtBirth", equals: "MALE" },
+          ],
+        },
+        { a: "1" },
+        { sexAtBirth: "FEMALE" },
+      ),
+    ).toBe(false);
   });
   it("cascades: hidden parent hides dependants even if answers remain", () => {
     const v = visibleKeys(sections, { allergy: "no", reaction: "rash" }, {});
@@ -57,7 +111,9 @@ describe("validateAnswers", () => {
   });
   it("rejects bad types, options and exclusive combinations", () => {
     expect(validateAnswers(sections, { allergy: "maybe" }, {}).errors.allergy).toBeTruthy();
-    expect(validateAnswers(sections, { allergy: "no", conds: ["none", "asthma"] }, {}).errors.conds).toBeTruthy();
+    expect(
+      validateAnswers(sections, { allergy: "no", conds: ["none", "asthma"] }, {}).errors.conds,
+    ).toBeTruthy();
     expect(validateAnswers(sections, { allergy: "no", conds: ["cancer"] }, {}).errors.conds).toBeTruthy();
     expect(validateAnswers(sections, { allergy: "no", pain: 11 }, {}).errors.pain).toBeTruthy();
   });
@@ -71,17 +127,25 @@ describe("validateAnswers", () => {
 
 describe("draft questionnaire file", () => {
   it("imports all 17 questionnaires and every one passes the builder's structural rules", () => {
-    const draft = DraftFileSchema.parse(JSON.parse(readFileSync("prisma/seed/data/questionnaires-draft.json", "utf8")));
+    const draft = DraftFileSchema.parse(
+      JSON.parse(readFileSync("prisma/seed/data/questionnaires-draft.json", "utf8")),
+    );
     expect(draft.questionnaires).toHaveLength(17);
-    for (const q of draft.questionnaires) expect(VersionContentSchema.safeParse(draftToContent(q)).success).toBe(true);
+    for (const q of draft.questionnaires)
+      expect(VersionContentSchema.safeParse(draftToContent(q)).success).toBe(true);
   });
   it("rejects showIf pointing at a later question and duplicate ids", () => {
     const bad = VersionContentSchema.safeParse({
-      sections: [{ title: "x", questions: [
-        { key: "a", type: "TEXT", label: "A", showIf: { questionId: "b", equals: "1" } },
-        { key: "b", type: "TEXT", label: "B" },
-        { key: "b", type: "TEXT", label: "B2" },
-      ] }],
+      sections: [
+        {
+          title: "x",
+          questions: [
+            { key: "a", type: "TEXT", label: "A", showIf: { questionId: "b", equals: "1" } },
+            { key: "b", type: "TEXT", label: "B" },
+            { key: "b", type: "TEXT", label: "B2" },
+          ],
+        },
+      ],
     });
     expect(bad.success).toBe(false);
     expect(bad.error?.issues.length).toBe(2);

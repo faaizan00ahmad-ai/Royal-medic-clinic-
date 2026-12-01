@@ -14,8 +14,12 @@ const servers = [
   new PGLiteSocketServer({ db: shadow, port: SHADOW_PORT, host: "127.0.0.1", maxConnections: 20 }),
 ];
 for (const s of servers) await s.start();
-console.log(`[dev-db] main   postgresql://postgres:postgres@127.0.0.1:${MAIN_PORT}/postgres?sslmode=disable (${DATA_DIR})`);
-console.log(`[dev-db] shadow postgresql://postgres:postgres@127.0.0.1:${SHADOW_PORT}/postgres?sslmode=disable`);
+console.log(
+  `[dev-db] main   postgresql://postgres:postgres@127.0.0.1:${MAIN_PORT}/postgres?sslmode=disable (${DATA_DIR})`,
+);
+console.log(
+  `[dev-db] shadow postgresql://postgres:postgres@127.0.0.1:${SHADOW_PORT}/postgres?sslmode=disable`,
+);
 
 async function shutdown() {
   for (const s of servers) await s.stop().catch(() => {});

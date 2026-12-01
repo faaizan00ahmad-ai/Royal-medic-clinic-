@@ -14,8 +14,14 @@ export default async function Export() {
   ];
   return (
     <>
-      <AdminHead title="Export" intro="Download your data as spreadsheets (CSV). Each export is recorded in the audit log." />
-      <p className="alert">These files contain personal data. Store them securely and delete them when no longer needed. Health answers are exported per patient from the Privacy page or per appointment from the clinician view.</p>
+      <AdminHead
+        title="Export"
+        intro="Download your data as spreadsheets (CSV). Each export is recorded in the audit log."
+      />
+      <p className="alert">
+        These files contain personal data. Store them securely and delete them when no longer needed. Health
+        answers are exported per patient from the Privacy page or per appointment from the clinician view.
+      </p>
       <div className="grid g2">
         {items.map(([k, t, d]) => (
           <div className="card" key={k}>

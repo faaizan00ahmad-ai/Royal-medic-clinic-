@@ -6,7 +6,8 @@ import { priceLabel } from "@/lib/format";
 export const revalidate = 300;
 export const metadata: Metadata = {
   title: "Services",
-  description: "GP consultations, urgent care, screening, women's and men's health, blood tests and more at Royal Medics, Barronstrand Street, Waterford.",
+  description:
+    "GP consultations, urgent care, screening, women's and men's health, blood tests and more at Royal Medics, Barronstrand Street, Waterford.",
   alternates: { canonical: "/services" },
 };
 
@@ -28,7 +29,9 @@ export default async function ServicesPage() {
   const items: CatItem[] = services.map((s) => ({
     slug: s.slug,
     name: s.name,
-    meta: s.bookableOnline ? `${s.durationMin} min · ${s.channels.includes("PHONE") && !s.channels.includes("IN_PERSON") ? "Phone" : "In-person"}` : s.categoryName ?? "",
+    meta: s.bookableOnline
+      ? `${s.durationMin} min · ${s.channels.includes("PHONE") && !s.channels.includes("IN_PERSON") ? "Phone" : "In-person"}`
+      : (s.categoryName ?? ""),
     text: s.shortDescription,
     price: s.priceText || s.priceCents !== null ? priceLabel(s) : "",
     bookable: s.bookableOnline,

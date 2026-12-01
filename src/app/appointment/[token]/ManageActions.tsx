@@ -7,10 +7,24 @@ interface Avail {
   days: { date: string; count: number }[];
   slots: Record<string, { t: string; start: string }[]>;
 }
-const fmtDay = (d: string) => new Intl.DateTimeFormat("en-IE", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${d}T12:00:00Z`));
+const fmtDay = (d: string) =>
+  new Intl.DateTimeFormat("en-IE", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  }).format(new Date(`${d}T12:00:00Z`));
 
 /** Cancel (with reason) and change-time controls for the manage page. */
-export function ManageActions({ token, serviceSlug, paidOnline }: { token: string; serviceSlug: string; paidOnline: boolean }) {
+export function ManageActions({
+  token,
+  serviceSlug,
+  paidOnline,
+}: {
+  token: string;
+  serviceSlug: string;
+  paidOnline: boolean;
+}) {
   const router = useRouter();
   const [mode, setMode] = useState<"idle" | "cancel" | "move">("idle");
   const [reason, setReason] = useState("");
@@ -52,13 +66,22 @@ export function ManageActions({ token, serviceSlug, paidOnline }: { token: strin
 
   return (
     <div style={{ marginTop: 16 }}>
-      {msg ? <p className="alert" role="alert">{msg}</p> : null}
+      {msg ? (
+        <p className="alert" role="alert">
+          {msg}
+        </p>
+      ) : null}
       {mode === "idle" ? (
         <div className="row">
           <button type="button" className="btn ghost" onClick={() => setMode("move")}>
             Change time
           </button>
-          <button type="button" className="btn ghost" style={{ color: "var(--bad)" }} onClick={() => setMode("cancel")}>
+          <button
+            type="button"
+            className="btn ghost"
+            style={{ color: "var(--bad)" }}
+            onClick={() => setMode("cancel")}
+          >
             Cancel appointment
           </button>
         </div>
@@ -75,9 +98,19 @@ export function ManageActions({ token, serviceSlug, paidOnline }: { token: strin
               <option>Seeing another doctor</option>
             </select>
           </label>
-          <p className="small mut">{paidOnline ? "Your online payment will be refunded in full to the same card (5 to 10 days)." : "There is no charge for cancelling in time."}</p>
+          <p className="small mut">
+            {paidOnline
+              ? "Your online payment will be refunded in full to the same card (5 to 10 days)."
+              : "There is no charge for cancelling in time."}
+          </p>
           <div className="row">
-            <button type="button" className="btn" disabled={busy} onClick={doCancel} style={{ background: "var(--bad)" }}>
+            <button
+              type="button"
+              className="btn"
+              disabled={busy}
+              onClick={doCancel}
+              style={{ background: "var(--bad)" }}
+            >
               {busy ? "Cancelling…" : "Yes, cancel"}
             </button>
             <button type="button" className="btn ghost" onClick={() => setMode("idle")}>
@@ -94,7 +127,17 @@ export function ManageActions({ token, serviceSlug, paidOnline }: { token: strin
             <>
               <div className="days" role="group" aria-label="Days">
                 {avail.days.map((d) => (
-                  <button key={d.date} type="button" className={`day${date === d.date ? " sel" : ""}`} disabled={!d.count} aria-pressed={date === d.date} onClick={() => { setDate(d.date); setSlot(null); }}>
+                  <button
+                    key={d.date}
+                    type="button"
+                    className={`day${date === d.date ? " sel" : ""}`}
+                    disabled={!d.count}
+                    aria-pressed={date === d.date}
+                    onClick={() => {
+                      setDate(d.date);
+                      setSlot(null);
+                    }}
+                  >
                     {fmtDay(d.date)}
                     <br />
                     <span className="small">{d.count ? `${d.count} free` : "closed"}</span>
@@ -103,7 +146,13 @@ export function ManageActions({ token, serviceSlug, paidOnline }: { token: strin
               </div>
               <div className="slots">
                 {(date ? (avail.slots[date] ?? []) : []).map((s) => (
-                  <button key={s.start} type="button" className={`slot${slot === s.start ? " sel" : ""}`} aria-pressed={slot === s.start} onClick={() => setSlot(s.start)}>
+                  <button
+                    key={s.start}
+                    type="button"
+                    className={`slot${slot === s.start ? " sel" : ""}`}
+                    aria-pressed={slot === s.start}
+                    onClick={() => setSlot(s.start)}
+                  >
                     {s.t}
                   </button>
                 ))}

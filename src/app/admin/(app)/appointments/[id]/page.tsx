@@ -22,7 +22,8 @@ export default async function AppointmentDetail({ params }: { params: Promise<{ 
     throw e;
   });
   const { clinical } = await getBookingSettings();
-  const clinicalOk = can(user, "clinical.view") && canViewClinical(user, a.doctorId, clinical.adminCanViewClinical);
+  const clinicalOk =
+    can(user, "clinical.view") && canViewClinical(user, a.doctorId, clinical.adminCanViewClinical);
   const p = a.patient;
   const manage = can(user, "appointments.manage");
   const active = ["CONFIRMED", "PENDING_PAYMENT", "CHECKED_IN"].includes(a.status);
@@ -31,7 +32,10 @@ export default async function AppointmentDetail({ params }: { params: Promise<{ 
 
   return (
     <>
-      <AdminHead title={`${p?.firstName ?? ""} ${p?.lastName ?? ""}`.trim() || a.reference} intro={`${a.reference} · ${a.serviceName} · ${fmtWhen(a.startsAt)} · ${a.doctor.name}`}>
+      <AdminHead
+        title={`${p?.firstName ?? ""} ${p?.lastName ?? ""}`.trim() || a.reference}
+        intro={`${a.reference} · ${a.serviceName} · ${fmtWhen(a.startsAt)} · ${a.doctor.name}`}
+      >
         <Link className="btn ghost" href="/admin/appointments">
           ← Diary
         </Link>
@@ -54,7 +58,8 @@ export default async function AppointmentDetail({ params }: { params: Promise<{ 
             <dl className="kv">
               <dt>When</dt>
               <dd>
-                {fmtDateStr(local.date, { weekday: "long", day: "numeric", month: "long" })}, {fmtTime(a.startsAt)}–{fmtTime(a.endsAt)}
+                {fmtDateStr(local.date, { weekday: "long", day: "numeric", month: "long" })},{" "}
+                {fmtTime(a.startsAt)}–{fmtTime(a.endsAt)}
               </dd>
               <dt>Service</dt>
               <dd>
@@ -66,7 +71,11 @@ export default async function AppointmentDetail({ params }: { params: Promise<{ 
                 {a.rescheduleCount ? ` · moved ${a.rescheduleCount}×` : ""}
               </dd>
               <dt>Health questions</dt>
-              <dd>{a.responses.length ? `Completed ✓${a.uploads.length ? ` · ${a.uploads.length} document(s)` : ""}` : "Not completed"}</dd>
+              <dd>
+                {a.responses.length
+                  ? `Completed ✓${a.uploads.length ? ` · ${a.uploads.length} document(s)` : ""}`
+                  : "Not completed"}
+              </dd>
               {a.medicalCardDeclared ? (
                 <>
                   <dt>Cover</dt>
@@ -77,7 +86,8 @@ export default async function AppointmentDetail({ params }: { params: Promise<{ 
                 <>
                   <dt>Cancelled</dt>
                   <dd>
-                    {fmtWhen(a.cancelledAt)} by {a.cancelledBy?.toLowerCase()} {a.cancelReason ? `(${a.cancelReason})` : ""}
+                    {fmtWhen(a.cancelledAt)} by {a.cancelledBy?.toLowerCase()}{" "}
+                    {a.cancelReason ? `(${a.cancelReason})` : ""}
                   </dd>
                 </>
               ) : null}
@@ -87,7 +97,10 @@ export default async function AppointmentDetail({ params }: { params: Promise<{ 
                 <StatusButtons id={a.id} status={a.status} />
               </div>
             ) : null}
-            {can(user, "payments.markPaid") && a.paymentStatus === "UNPAID" && a.priceCents > 0 && a.status !== "CANCELLED" ? (
+            {can(user, "payments.markPaid") &&
+            a.paymentStatus === "UNPAID" &&
+            a.priceCents > 0 &&
+            a.status !== "CANCELLED" ? (
               <div style={{ marginTop: 10 }}>
                 <MarkPaidButton id={a.id} />
               </div>
@@ -114,7 +127,8 @@ export default async function AppointmentDetail({ params }: { params: Promise<{ 
                   <>
                     <dt>Guardian</dt>
                     <dd>
-                      {p.guardianName} ({p.guardianRelationship}) {p.guardianPhone ? displayPhone(p.guardianPhone) : ""}
+                      {p.guardianName} ({p.guardianRelationship}){" "}
+                      {p.guardianPhone ? displayPhone(p.guardianPhone) : ""}
                     </dd>
                   </>
                 ) : null}
@@ -152,7 +166,11 @@ export default async function AppointmentDetail({ params }: { params: Promise<{ 
                 <div className="row2" style={{ marginTop: 10 }}>
                   <label className="field">
                     Refund amount (€)
-                    <input name="amount" inputMode="decimal" defaultValue={((paid.amountCents - paid.refundedCents) / 100).toFixed(2)} />
+                    <input
+                      name="amount"
+                      inputMode="decimal"
+                      defaultValue={((paid.amountCents - paid.refundedCents) / 100).toFixed(2)}
+                    />
                   </label>
                   <label className="field">
                     Reason
@@ -178,7 +196,13 @@ export default async function AppointmentDetail({ params }: { params: Promise<{ 
                   </label>
                   <label className="field">
                     Time
-                    <input type="time" name="time" step={900} defaultValue={minutesToHHMM(local.minutes)} required />
+                    <input
+                      type="time"
+                      name="time"
+                      step={900}
+                      defaultValue={minutesToHHMM(local.minutes)}
+                      required
+                    />
                   </label>
                 </div>
                 <label className="chk">
@@ -247,7 +271,8 @@ export default async function AppointmentDetail({ params }: { params: Promise<{ 
             {a.messages.length ? (
               a.messages.map((m) => (
                 <p className="small" key={m.id} style={{ margin: "3px 0" }}>
-                  {m.kind.replace(/_/g, " ").toLowerCase()} · {m.status.toLowerCase()} · {fmtWhen(m.createdAt)}
+                  {m.kind.replace(/_/g, " ").toLowerCase()} · {m.status.toLowerCase()} ·{" "}
+                  {fmtWhen(m.createdAt)}
                 </p>
               ))
             ) : (

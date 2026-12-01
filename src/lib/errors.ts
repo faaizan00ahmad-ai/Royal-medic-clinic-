@@ -14,7 +14,8 @@ export const ERROR_COPY: Record<string, string> = {
   CODE_INVALID: "That code is not right or has expired. Please try again or request a new code.",
   TOO_MANY_BOOKINGS: "You already have the maximum number of upcoming appointments. Please phone the clinic.",
   NOT_BOOKABLE: "This service cannot be booked online. Please phone the clinic.",
-  PAYMENT_UNAVAILABLE: "Online payment is unavailable right now. Please choose pay at the clinic or try again.",
+  PAYMENT_UNAVAILABLE:
+    "Online payment is unavailable right now. Please choose pay at the clinic or try again.",
   CONFLICT: "Something changed in the meantime. Please refresh and try again.",
   LAST_OWNER: "There must always be at least one active owner.",
   UNKNOWN: "Something went wrong. Please try again, or phone the clinic.",

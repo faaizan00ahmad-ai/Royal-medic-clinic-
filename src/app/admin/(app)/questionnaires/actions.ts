@@ -2,7 +2,15 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { runAdmin, str, bool } from "../../_lib/action";
-import { approvePublished, createQuestionnaire, publishDraft, saveDraft, setQuestionnaireActive, setQuestionnaireServices, setRedFlagMessages } from "@/server/domain/questionnaires/builder";
+import {
+  approvePublished,
+  createQuestionnaire,
+  publishDraft,
+  saveDraft,
+  setQuestionnaireActive,
+  setQuestionnaireServices,
+  setRedFlagMessages,
+} from "@/server/domain/questionnaires/builder";
 
 export async function saveDraftAction(versionId: string, content: unknown) {
   return runAdmin("questionnaires.manage", async ({ actor }) => {
@@ -45,14 +53,21 @@ export async function safetyAction(_p: unknown, f: FormData) {
 
 export async function servicesAction(_p: unknown, f: FormData) {
   return runAdmin("questionnaires.manage", async ({ actor }) => {
-    await setQuestionnaireServices(actor, str(f, "id"), f.getAll("serviceIds").filter((x): x is string => typeof x === "string"));
+    await setQuestionnaireServices(
+      actor,
+      str(f, "id"),
+      f.getAll("serviceIds").filter((x): x is string => typeof x === "string"),
+    );
     revalidatePath("/admin/questionnaires");
     return null;
   });
 }
 
 export async function createAction(_p: unknown, f: FormData) {
-  const r = await runAdmin("questionnaires.manage", async ({ actor }) => (await createQuestionnaire(actor, str(f, "title"))).id);
+  const r = await runAdmin(
+    "questionnaires.manage",
+    async ({ actor }) => (await createQuestionnaire(actor, str(f, "title"))).id,
+  );
   if (r.ok) redirect(`/admin/questionnaires/${r.data}`);
   return r;
 }

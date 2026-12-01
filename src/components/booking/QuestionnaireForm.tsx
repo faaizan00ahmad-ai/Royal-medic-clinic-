@@ -33,7 +33,11 @@ export function QuestionnaireForm(p: Props) {
         const qs = s.questions.filter((q) => visible.has(q.key));
         if (!qs.length) return null;
         return (
-          <section className="card qsec" key={`${p.idPrefix}-s${si}`} aria-labelledby={`${p.idPrefix}-s${si}`}>
+          <section
+            className="card qsec"
+            key={`${p.idPrefix}-s${si}`}
+            aria-labelledby={`${p.idPrefix}-s${si}`}
+          >
             <h3 id={`${p.idPrefix}-s${si}`}>{s.title}</h3>
             {s.description ? <p className="small mut">{s.description}</p> : null}
             {qs.map((q) => (
@@ -46,16 +50,33 @@ export function QuestionnaireForm(p: Props) {
   );
 }
 
-function Question({ q, idPrefix, answers, onChange, errors, clinicPhone, onUpload, onRemoveUpload, uploadedNames }: Props & { q: QuestionDef }) {
+function Question({
+  q,
+  idPrefix,
+  answers,
+  onChange,
+  errors,
+  clinicPhone,
+  onUpload,
+  onRemoveUpload,
+  uploadedNames,
+}: Props & { q: QuestionDef }) {
   const id = `${idPrefix}-${q.key}`;
   const v = answers[q.key];
   const err = errors?.[q.key];
-  const describedBy = [q.helpText ? `${id}-h` : "", err ? `${id}-e` : ""].filter(Boolean).join(" ") || undefined;
+  const describedBy =
+    [q.helpText ? `${id}-h` : "", err ? `${id}-e` : ""].filter(Boolean).join(" ") || undefined;
   const flag = q.redFlag && redFlagMatches(q.redFlag, v) ? q.redFlag : null;
   const label = (
     <>
       {q.label}
-      {q.required ? <span aria-hidden="true"> *</span> : <span className="hint" style={{ display: "inline", marginLeft: 6 }}>(optional)</span>}
+      {q.required ? (
+        <span aria-hidden="true"> *</span>
+      ) : (
+        <span className="hint" style={{ display: "inline", marginLeft: 6 }}>
+          (optional)
+        </span>
+      )}
     </>
   );
   const help = q.helpText ? (
@@ -81,13 +102,19 @@ function Question({ q, idPrefix, answers, onChange, errors, clinicPhone, onUploa
         "aria-required": q.required,
         "aria-invalid": !!err,
         "aria-describedby": describedBy,
-        onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => onChange(q.key, e.target.value || undefined),
+        onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+          onChange(q.key, e.target.value || undefined),
       };
       control =
         q.type === "TEXTAREA" ? (
           <textarea {...common} rows={3} maxLength={5000} />
         ) : (
-          <input {...common} type={q.type === "DATE" ? "date" : "text"} maxLength={500} max={q.type === "DATE" ? new Date().toISOString().slice(0, 10) : undefined} />
+          <input
+            {...common}
+            type={q.type === "DATE" ? "date" : "text"}
+            maxLength={500}
+            max={q.type === "DATE" ? new Date().toISOString().slice(0, 10) : undefined}
+          />
         );
       return (
         <div className="q">
@@ -103,12 +130,24 @@ function Question({ q, idPrefix, answers, onChange, errors, clinicPhone, onUploa
     }
     case "YESNO":
     case "SINGLE": {
-      const opts = q.type === "YESNO" ? [{ value: "yes", label: "Yes" }, { value: "no", label: "No" }] : (q.options ?? []);
+      const opts =
+        q.type === "YESNO"
+          ? [
+              { value: "yes", label: "Yes" },
+              { value: "no", label: "No" },
+            ]
+          : (q.options ?? []);
       control = (
         <div className="radios">
           {opts.map((o) => (
             <label key={o.value}>
-              <input type="radio" name={id} value={o.value} checked={v === o.value} onChange={() => onChange(q.key, o.value)} />
+              <input
+                type="radio"
+                name={id}
+                value={o.value}
+                checked={v === o.value}
+                onChange={() => onChange(q.key, o.value)}
+              />
               {o.label}
             </label>
           ))}
@@ -128,7 +167,8 @@ function Question({ q, idPrefix, answers, onChange, errors, clinicPhone, onUploa
                 checked={arr.includes(o.value)}
                 onChange={(e) => {
                   let next = e.target.checked ? [...arr, o.value] : arr.filter((x) => x !== o.value);
-                  if (e.target.checked) next = exclusive.has(o.value) ? [o.value] : next.filter((x) => !exclusive.has(x));
+                  if (e.target.checked)
+                    next = exclusive.has(o.value) ? [o.value] : next.filter((x) => !exclusive.has(x));
                   onChange(q.key, next.length ? next : undefined);
                 }}
               />
@@ -148,7 +188,13 @@ function Question({ q, idPrefix, answers, onChange, errors, clinicPhone, onUploa
           <div className="scale" style={{ gridTemplateColumns: `repeat(${nums.length}, minmax(0,1fr))` }}>
             {nums.map((n) => (
               <label key={n}>
-                <input type="radio" name={id} value={n} checked={v === n} onChange={() => onChange(q.key, n)} />
+                <input
+                  type="radio"
+                  name={id}
+                  value={n}
+                  checked={v === n}
+                  onChange={() => onChange(q.key, n)}
+                />
                 {n}
               </label>
             ))}
@@ -163,7 +209,15 @@ function Question({ q, idPrefix, answers, onChange, errors, clinicPhone, onUploa
     }
     case "FILE":
       control = onUpload ? (
-        <FileControl q={q} id={id} value={Array.isArray(v) ? v : []} onChange={(ids) => onChange(q.key, ids.length ? ids : undefined)} onUpload={onUpload} onRemove={onRemoveUpload} names={uploadedNames ?? {}} />
+        <FileControl
+          q={q}
+          id={id}
+          value={Array.isArray(v) ? v : []}
+          onChange={(ids) => onChange(q.key, ids.length ? ids : undefined)}
+          onUpload={onUpload}
+          onRemove={onRemoveUpload}
+          names={uploadedNames ?? {}}
+        />
       ) : (
         <p className="small mut">File upload (shown to patients)</p>
       );
@@ -182,7 +236,11 @@ function Question({ q, idPrefix, answers, onChange, errors, clinicPhone, onUploa
 
 function FlagMessage({ flag, phone }: { flag: NonNullable<QuestionDef["redFlag"]>; phone: string }) {
   return (
-    <div className={`alert ${flag.severity === "emergency" ? "red" : "amber"}`} role="alert" style={{ marginTop: 8 }}>
+    <div
+      className={`alert ${flag.severity === "emergency" ? "red" : "amber"}`}
+      role="alert"
+      style={{ marginTop: 8 }}
+    >
       <p>{flag.message}</p>
       <p>
         {flag.severity === "emergency" ? (
@@ -219,7 +277,8 @@ function FileControl({
   return (
     <div>
       <p className="small mut" style={{ margin: "0 0 8px" }}>
-        JPEG, PNG or PDF, up to {q.maxSizeMb ?? 4} MB each. Files are encrypted and seen only by the clinical team.
+        JPEG, PNG or PDF, up to {q.maxSizeMb ?? 4} MB each. Files are encrypted and seen only by the clinical
+        team.
       </p>
       {value.map((uid) => (
         <div className="row small" key={uid} style={{ marginBottom: 6 }}>

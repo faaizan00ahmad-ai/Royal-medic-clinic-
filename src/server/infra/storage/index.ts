@@ -18,7 +18,8 @@ export interface Storage {
 
 const ROOT = join(process.cwd(), ".storage");
 function safePath(area: "private" | "public", key: string): string {
-  if (!/^[a-z0-9/_-]+(\.[a-z0-9]+)?$/i.test(key) || key.includes("..")) throw new Error("Invalid storage key");
+  if (!/^[a-z0-9/_-]+(\.[a-z0-9]+)?$/i.test(key) || key.includes(".."))
+    throw new Error("Invalid storage key");
   const p = normalize(join(ROOT, area, key));
   if (!p.startsWith(join(ROOT, area) + sep)) throw new Error("Invalid storage key");
   return p;
@@ -48,7 +49,10 @@ function supabaseStorage(client: Pick<SupabaseClient, "storage">): Storage {
   const pub = () => client.storage.from(e.SUPABASE_PUBLIC_BUCKET);
   return {
     async putPrivate(key, data) {
-      const { error } = await priv().upload(key, data, { contentType: "application/octet-stream", upsert: false });
+      const { error } = await priv().upload(key, data, {
+        contentType: "application/octet-stream",
+        upsert: false,
+      });
       if (error) throw new Error(`storage upload failed: ${error.message}`);
     },
     async getPrivate(key) {
@@ -60,7 +64,11 @@ function supabaseStorage(client: Pick<SupabaseClient, "storage">): Storage {
       await priv().remove([key]);
     },
     async putPublic(key, data, contentType) {
-      const { error } = await pub().upload(key, data, { contentType, upsert: true, cacheControl: "31536000" });
+      const { error } = await pub().upload(key, data, {
+        contentType,
+        upsert: true,
+        cacheControl: "31536000",
+      });
       if (error) throw new Error(`storage upload failed: ${error.message}`);
       return pub().getPublicUrl(key).data.publicUrl;
     },

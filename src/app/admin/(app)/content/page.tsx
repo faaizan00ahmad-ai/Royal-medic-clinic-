@@ -32,10 +32,19 @@ export default async function Content() {
     getContent("doctors.soon"),
     listFaqsAdmin(actor),
   ]);
-  const md = await Promise.all(MD.map(async ([k, label]) => ({ k, label, value: ((await getContent(k)) as { markdown: string }).markdown })));
+  const md = await Promise.all(
+    MD.map(async ([k, label]) => ({
+      k,
+      label,
+      value: ((await getContent(k)) as { markdown: string }).markdown,
+    })),
+  );
   return (
     <>
-      <AdminHead title="Website content" intro="Edit every page of the website here. Nothing needs a developer. Changes are live within seconds." />
+      <AdminHead
+        title="Website content"
+        intro="Edit every page of the website here. Nothing needs a developer. Changes are live within seconds."
+      />
       <div className="dash2">
         <div className="col">
           <ActionForm action={saveBlockAction} className="card">
@@ -46,7 +55,12 @@ export default async function Content() {
             </label>
             <label className="field">
               Text
-              <input name="text" defaultValue={banner.text} maxLength={200} placeholder="e.g. Closed on Monday 7 December" />
+              <input
+                name="text"
+                defaultValue={banner.text}
+                maxLength={200}
+                placeholder="e.g. Closed on Monday 7 December"
+              />
             </label>
             <Submit>Save banner</Submit>
           </ActionForm>
@@ -72,7 +86,11 @@ export default async function Content() {
             <h2 style={{ fontSize: "1.05rem" }}>Home: why patients choose us</h2>
             <label className="field">
               One per line: Title | short text
-              <textarea name="lines" rows={4} defaultValue={why.map((w) => `${w.title} | ${w.text}`).join("\n")} />
+              <textarea
+                name="lines"
+                rows={4}
+                defaultValue={why.map((w) => `${w.title} | ${w.text}`).join("\n")}
+              />
             </label>
             <Submit>Save</Submit>
           </ActionForm>
@@ -81,7 +99,11 @@ export default async function Content() {
             <h2 style={{ fontSize: "1.05rem" }}>About: qualifications</h2>
             <label className="field">
               One per line: ABBR | Title | detail
-              <textarea name="lines" rows={4} defaultValue={quals.map((q) => `${q.abbr} | ${q.title} | ${q.detail}`).join("\n")} />
+              <textarea
+                name="lines"
+                rows={4}
+                defaultValue={quals.map((q) => `${q.abbr} | ${q.title} | ${q.detail}`).join("\n")}
+              />
             </label>
             <Submit>Save</Submit>
           </ActionForm>
@@ -90,7 +112,11 @@ export default async function Content() {
             <h2 style={{ fontSize: "1.05rem" }}>About: memberships</h2>
             <label className="field">
               One per line: ABBR | Title | detail
-              <textarea name="lines" rows={4} defaultValue={members.map((q) => `${q.abbr} | ${q.title} | ${q.detail}`).join("\n")} />
+              <textarea
+                name="lines"
+                rows={4}
+                defaultValue={members.map((q) => `${q.abbr} | ${q.title} | ${q.detail}`).join("\n")}
+              />
             </label>
             <Submit>Save</Submit>
           </ActionForm>
@@ -106,7 +132,8 @@ export default async function Content() {
           <ActionForm action={saveBlockAction} className="card">
             <input type="hidden" name="key" value="doctors.soon" />
             <label className="chk">
-              <input type="checkbox" name="show" defaultChecked={soon.show} /> Show “More doctors joining soon” on the About page
+              <input type="checkbox" name="show" defaultChecked={soon.show} /> Show “More doctors joining
+              soon” on the About page
             </label>
             <Submit className="btn ghost sm">Save</Submit>
           </ActionForm>
@@ -140,7 +167,11 @@ export default async function Content() {
                   </div>
                   <Submit className="btn sm">Save FAQ</Submit>
                 </ActionForm>
-                <ActionForm action={deleteFaqAction} confirm="Delete this FAQ?" style={{ margin: "8px 0 14px" }}>
+                <ActionForm
+                  action={deleteFaqAction}
+                  confirm="Delete this FAQ?"
+                  style={{ margin: "8px 0 14px" }}
+                >
                   <input type="hidden" name="id" value={q.id} />
                   <Submit className="btn ghost sm danger">Delete</Submit>
                 </ActionForm>

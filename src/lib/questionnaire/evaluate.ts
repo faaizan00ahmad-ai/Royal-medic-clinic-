@@ -2,7 +2,14 @@
  * Questionnaire evaluation shared by the client renderer and server validation
  * (architecture.md §5.8). Not triage: red flags only produce a safety message.
  */
-import type { AnswerValue, Answers, QuestionDef, RedFlag, SectionDef, ShowIf } from "@/lib/schemas/questionnaire";
+import type {
+  AnswerValue,
+  Answers,
+  QuestionDef,
+  RedFlag,
+  SectionDef,
+  ShowIf,
+} from "@/lib/schemas/questionnaire";
 
 /** Registration context available to showIf as "patient.<field>". */
 export type PatientContext = Record<string, string | number | undefined>;
@@ -98,13 +105,16 @@ function checkType(q: QuestionDef, v: AnswerValue): string | null {
     case "MULTI": {
       if (!Array.isArray(v) || !v.every((x) => opts.includes(x))) return "Please choose from the options.";
       const exclusive = q.options?.filter((o) => o.exclusive).map((o) => o.value) ?? [];
-      if (v.length > 1 && v.some((x) => exclusive.includes(x))) return "“None” cannot be combined with other answers.";
+      if (v.length > 1 && v.some((x) => exclusive.includes(x)))
+        return "“None” cannot be combined with other answers.";
       return null;
     }
     case "SCALE": {
       const min = q.minValue ?? 0;
       const max = q.maxValue ?? 10;
-      return typeof v === "number" && Number.isInteger(v) && v >= min && v <= max ? null : `Choose a number from ${min} to ${max}.`;
+      return typeof v === "number" && Number.isInteger(v) && v >= min && v <= max
+        ? null
+        : `Choose a number from ${min} to ${max}.`;
     }
     case "FILE":
       return Array.isArray(v) && v.length <= 5 ? null : "Too many files.";
@@ -112,7 +122,11 @@ function checkType(q: QuestionDef, v: AnswerValue): string | null {
 }
 
 /** Server-authoritative validation: required, types, options, showIf; hidden answers stripped. */
-export function validateAnswers(sections: SectionDef[], answers: Answers, ctx: PatientContext): ValidationResult {
+export function validateAnswers(
+  sections: SectionDef[],
+  answers: Answers,
+  ctx: PatientContext,
+): ValidationResult {
   const visible = visibleKeys(sections, answers, ctx);
   const clean: Answers = {};
   const errors: Record<string, string> = {};
@@ -131,7 +145,8 @@ export function validateAnswers(sections: SectionDef[], answers: Answers, ctx: P
         continue;
       }
       clean[q.key] = v as AnswerValue;
-      if (redFlagMatches(q.redFlag, v)) flags.push({ key: q.key, severity: q.redFlag!.severity, message: q.redFlag!.message });
+      if (redFlagMatches(q.redFlag, v))
+        flags.push({ key: q.key, severity: q.redFlag!.severity, message: q.redFlag!.message });
     }
   return { ok: Object.keys(errors).length === 0, clean, errors, flags };
 }

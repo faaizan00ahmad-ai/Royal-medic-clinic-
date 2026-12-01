@@ -67,6 +67,7 @@ export function describeSmtpError(err: unknown): string {
   const e = err as { code?: string; responseCode?: number; message?: string };
   if (e.code === "EAUTH" || e.responseCode === 535)
     return "SMTP authentication failed: check SMTP_USER and SMTP_PASS (for Gmail use a Google App Password, not your normal password).";
-  if (e.code === "ECONNECTION" || e.code === "ETIMEDOUT" || e.code === "ESOCKET") return `SMTP connection failed (${e.code}): check SMTP_HOST, SMTP_PORT and SMTP_SECURE.`;
+  if (e.code === "ECONNECTION" || e.code === "ETIMEDOUT" || e.code === "ESOCKET")
+    return `SMTP connection failed (${e.code}): check SMTP_HOST, SMTP_PORT and SMTP_SECURE.`;
   return `SMTP error${e.code ? ` (${e.code})` : ""}: ${(e.message ?? "unknown").replace(/[^\s]+@[^\s]+/g, "[address]").slice(0, 200)}`;
 }

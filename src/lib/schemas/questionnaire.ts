@@ -4,7 +4,16 @@
  */
 import { z } from "zod";
 
-export const QUESTION_TYPES = ["TEXT", "TEXTAREA", "YESNO", "SINGLE", "MULTI", "SCALE", "DATE", "FILE"] as const;
+export const QUESTION_TYPES = [
+  "TEXT",
+  "TEXTAREA",
+  "YESNO",
+  "SINGLE",
+  "MULTI",
+  "SCALE",
+  "DATE",
+  "FILE",
+] as const;
 export type QuestionTypeT = (typeof QUESTION_TYPES)[number];
 
 export const OptionSchema = z.object({
@@ -15,9 +24,7 @@ export const OptionSchema = z.object({
 export type QOption = z.infer<typeof OptionSchema>;
 
 export type ShowIf =
-  | { questionId: string; equals: string }
-  | { questionId: string; in: string[] }
-  | { all: ShowIf[] };
+  { questionId: string; equals: string } | { questionId: string; in: string[] } | { all: ShowIf[] };
 
 export const ShowIfSchema: z.ZodType<ShowIf> = z.lazy(() =>
   z.union([
@@ -77,13 +84,18 @@ export const VersionContentSchema = z
     v.sections.forEach((sec, si) =>
       sec.questions.forEach((q, qi) => {
         const path = ["sections", si, "questions", qi];
-        if (seen.has(q.key)) ctx.addIssue({ code: "custom", path, message: `Duplicate question id "${q.key}"` });
+        if (seen.has(q.key))
+          ctx.addIssue({ code: "custom", path, message: `Duplicate question id "${q.key}"` });
         if ((q.type === "SINGLE" || q.type === "MULTI") && (q.options?.length ?? 0) < 2)
           ctx.addIssue({ code: "custom", path, message: `"${q.key}" needs at least 2 options` });
         if (q.showIf)
           for (const ref of showIfRefs(q.showIf))
             if (!ref.startsWith("patient.") && !seen.has(ref))
-              ctx.addIssue({ code: "custom", path, message: `"${q.key}" shows only after an earlier question; "${ref}" is not earlier` });
+              ctx.addIssue({
+                code: "custom",
+                path,
+                message: `"${q.key}" shows only after an earlier question; "${ref}" is not earlier`,
+              });
         seen.add(q.key);
       }),
     );
@@ -149,7 +161,11 @@ export function draftToContent(q: DraftFile["questionnaires"][number]): VersionC
 }
 
 /** Answer values: strings, string arrays (MULTI, FILE upload ids) or numbers (SCALE). */
-export const AnswerValueSchema = z.union([z.string().max(5000), z.array(z.string().max(300)).max(50), z.number()]);
+export const AnswerValueSchema = z.union([
+  z.string().max(5000),
+  z.array(z.string().max(300)).max(50),
+  z.number(),
+]);
 export type AnswerValue = z.infer<typeof AnswerValueSchema>;
 export const AnswersSchema = z.record(z.string().max(64), AnswerValueSchema);
 export type Answers = z.infer<typeof AnswersSchema>;

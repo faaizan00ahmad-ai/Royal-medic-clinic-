@@ -6,7 +6,11 @@ import { sha256Hex } from "./crypto";
  * Postgres fixed-window rate limiter (architecture.md §8.3). Keys never hold raw IPs
  * or emails: callers pass hashed identifiers via `rlKey`.
  */
-export async function hit(key: string, limit: number, windowSec: number): Promise<{ ok: boolean; count: number }> {
+export async function hit(
+  key: string,
+  limit: number,
+  windowSec: number,
+): Promise<{ ok: boolean; count: number }> {
   const now = Date.now();
   const windowStart = new Date(Math.floor(now / (windowSec * 1000)) * windowSec * 1000);
   const rows = await db.$queryRaw<{ count: number }[]>`

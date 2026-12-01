@@ -7,5 +7,8 @@ export async function searchPatientsAction(q: string): Promise<{ id: string; lab
   const s = await staffOrNull("patients.view");
   if (!s || typeof q !== "string" || q.length > 100) return [];
   const rows = await searchPatients(s.actor, q);
-  return rows.map((p) => ({ id: p.id, label: `${p.firstName} ${p.lastName} · ${dbDateToStr(p.dateOfBirth)} · ${p.mobile}` }));
+  return rows.map((p) => ({
+    id: p.id,
+    label: `${p.firstName} ${p.lastName} · ${dbDateToStr(p.dateOfBirth)} · ${p.mobile}`,
+  }));
 }

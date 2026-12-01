@@ -9,11 +9,19 @@ const md = z.object({ markdown: z.string().max(40_000) });
 
 export const CONTENT_SCHEMAS = {
   banner: z.object({ on: z.boolean(), text: z.string().max(200) }),
-  "home.hero": z.object({ title: z.string().max(120), intro: z.string().max(400), imageUrl: z.string().optional() }),
+  "home.hero": z.object({
+    title: z.string().max(120),
+    intro: z.string().max(400),
+    imageUrl: z.string().optional(),
+  }),
   "home.why": z.array(z.object({ title: z.string().max(60), text: z.string().max(120) })).max(6),
   "about.story": md,
-  "about.quals": z.array(z.object({ abbr: z.string().max(6), title: z.string().max(80), detail: z.string().max(160) })).max(10),
-  "about.memberships": z.array(z.object({ abbr: z.string().max(6), title: z.string().max(80), detail: z.string().max(160) })).max(10),
+  "about.quals": z
+    .array(z.object({ abbr: z.string().max(6), title: z.string().max(80), detail: z.string().max(160) }))
+    .max(10),
+  "about.memberships": z
+    .array(z.object({ abbr: z.string().max(6), title: z.string().max(80), detail: z.string().max(160) }))
+    .max(10),
   "doctors.soon": z.object({ show: z.boolean() }),
   "contact.intro": z.object({ text: z.string().max(400) }),
   "booking.emergencyNotice": md,
@@ -33,7 +41,8 @@ export const CONTENT_DEFAULTS: { [K in ContentKey]: ContentValue<K> } = {
   banner: { on: false, text: "" },
   "home.hero": {
     title: "Your GP in Waterford.",
-    intro: "Book in minutes. See the price, pick a free time and confirm. Friday and Saturday evening clinics until 10pm.",
+    intro:
+      "Book in minutes. See the price, pick a free time and confirm. Friday and Saturday evening clinics until 10pm.",
   },
   "home.why": [
     { title: "Evening clinics", text: "Friday and Saturday until 10pm" },
@@ -57,7 +66,9 @@ export const CONTENT_DEFAULTS: { [K in ContentKey]: ContentValue<K> } = {
     { abbr: "RCGP", title: "Royal College of GPs", detail: "Member (MRCGP)" },
   ],
   "doctors.soon": { show: true },
-  "contact.intro": { text: "Find us in Waterford city centre, on the first floor above Careline Pharmacy on Barronstrand Street." },
+  "contact.intro": {
+    text: "Find us in Waterford city centre, on the first floor above Careline Pharmacy on Barronstrand Street.",
+  },
   "booking.emergencyNotice": {
     markdown:
       "**This clinic is not an emergency department.** If you have severe chest pain, severe difficulty breathing, signs of a stroke, uncontrolled bleeding or any other life-threatening symptoms, **call 112 or 999** now or go to your nearest Emergency Department. Do not book online.",
@@ -79,7 +90,7 @@ export const CONTENT_DEFAULTS: { [K in ContentKey]: ContentValue<K> } = {
   "legal.cookies": {
     markdown:
       DRAFT +
-      "## Cookies we use\n\n| Cookie | Purpose | Type | Lasts |\n|---|---|---|---|\n| rm_consent | Remembers your cookie choices | Necessary | 6 months |\n| rm_hold | Holds your chosen appointment time while you book | Necessary | Up to 1 hour |\n| rm_device | Remembers your details on this device, only if you tick “Remember my details on this device” when booking. Clear it with “Not you? Forget this device” | Functional (your explicit choice) | 90 days |\n| rm_session | Keeps staff signed in to the admin | Necessary | Up to 12 hours |\n| _ga, _ga_* | Google Analytics, only if you accept analytics | Analytics | Up to 2 months |\n\nGoogle Maps is only loaded if you click \"Load map\" or accept map cookies; Google may then set its own cookies.\n\nThe booking, appointment and admin pages never load analytics.\n\nYou can change your choice at any time with the **Cookie settings** link in the footer.",
+      '## Cookies we use\n\n| Cookie | Purpose | Type | Lasts |\n|---|---|---|---|\n| rm_consent | Remembers your cookie choices | Necessary | 6 months |\n| rm_hold | Holds your chosen appointment time while you book | Necessary | Up to 1 hour |\n| rm_device | Remembers your details on this device, only if you tick “Remember my details on this device” when booking. Clear it with “Not you? Forget this device” | Functional (your explicit choice) | 90 days |\n| rm_session | Keeps staff signed in to the admin | Necessary | Up to 12 hours |\n| _ga, _ga_* | Google Analytics, only if you accept analytics | Analytics | Up to 2 months |\n\nGoogle Maps is only loaded if you click "Load map" or accept map cookies; Google may then set its own cookies.\n\nThe booking, appointment and admin pages never load analytics.\n\nYou can change your choice at any time with the **Cookie settings** link in the footer.',
   },
   "legal.cancellation": {
     markdown:

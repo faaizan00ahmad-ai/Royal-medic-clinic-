@@ -1,5 +1,12 @@
 import "server-only";
-import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import {
+  createCipheriv,
+  createDecipheriv,
+  createHash,
+  createHmac,
+  randomBytes,
+  timingSafeEqual,
+} from "node:crypto";
 
 /**
  * App-level encryption (architecture.md §9.2). AES-256-GCM, keys from
@@ -24,7 +31,8 @@ function keys(): Key[] {
       const idx = pair.indexOf(":");
       const id = pair.slice(0, idx);
       const key = Buffer.from(pair.slice(idx + 1), "base64");
-      if (!id || key.length !== 32) throw new Error("DATA_ENCRYPTION_KEYS: each entry must be id:<32-byte base64>");
+      if (!id || key.length !== 32)
+        throw new Error("DATA_ENCRYPTION_KEYS: each entry must be id:<32-byte base64>");
       return { id, key };
     });
   if (!parsed.length) throw new Error("DATA_ENCRYPTION_KEYS is not set");
@@ -36,12 +44,18 @@ export function activeKeyId(): string {
   return keys()[0]!.id;
 }
 
-export function encrypt(plain: Buffer | string, aad: string): { data: Uint8Array<ArrayBuffer>; keyId: string } {
+export function encrypt(
+  plain: Buffer | string,
+  aad: string,
+): { data: Uint8Array<ArrayBuffer>; keyId: string } {
   const k = keys()[0]!;
   const iv = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", k.key, iv);
   cipher.setAAD(Buffer.from(aad, "utf8"));
-  const body = Buffer.concat([cipher.update(typeof plain === "string" ? Buffer.from(plain, "utf8") : plain), cipher.final()]);
+  const body = Buffer.concat([
+    cipher.update(typeof plain === "string" ? Buffer.from(plain, "utf8") : plain),
+    cipher.final(),
+  ]);
   const idBuf = Buffer.from(k.id, "utf8");
   const out = Buffer.concat([Buffer.from([1, idBuf.length]), idBuf, iv, body, cipher.getAuthTag()]);
   return { data: new Uint8Array(out), keyId: k.id };
@@ -65,7 +79,8 @@ export function decrypt(envelope: Uint8Array, aad: string): Buffer {
 }
 
 export const encryptJson = (value: unknown, aad: string) => encrypt(JSON.stringify(value), aad);
-export const decryptJson = <T>(envelope: Uint8Array, aad: string): T => JSON.parse(decrypt(envelope, aad).toString("utf8")) as T;
+export const decryptJson = <T>(envelope: Uint8Array, aad: string): T =>
+  JSON.parse(decrypt(envelope, aad).toString("utf8")) as T;
 
 export function sha256Hex(data: string | Buffer): string {
   return createHash("sha256").update(data).digest("hex");

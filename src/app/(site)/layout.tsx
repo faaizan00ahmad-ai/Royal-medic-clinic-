@@ -56,7 +56,13 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
           <Logo />
           <NavLinks items={NAV} id="nav" label="Main" />
           <div className="tools" style={{ order: 2 }}>
-            <Link className="circ staff" href="/admin/login" aria-label="Staff sign in" title="Staff sign in" prefetch={false}>
+            <Link
+              className="circ staff"
+              href="/admin/login"
+              aria-label="Staff sign in"
+              title="Staff sign in"
+              prefetch={false}
+            >
               <Icon name="lock" size={18} />
             </Link>
             <a className="circ" href={telHref(phone)} aria-label={`Call the clinic on ${phone}`}>
@@ -110,24 +116,28 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
             <div>
               <b>Legal</b>
               <p>
-                <Link href="/privacy">Privacy</Link> <Link href="/terms">Terms</Link> <Link href="/cookies">Cookies</Link>{" "}
-                <Link href="/cancellation-policy">Cancellation policy</Link> <Link href="/accessibility">Accessibility</Link>{" "}
-                <CookieSettingsLink />
+                <Link href="/privacy">Privacy</Link> <Link href="/terms">Terms</Link>{" "}
+                <Link href="/cookies">Cookies</Link>{" "}
+                <Link href="/cancellation-policy">Cancellation policy</Link>{" "}
+                <Link href="/accessibility">Accessibility</Link> <CookieSettingsLink />
               </p>
             </div>
           </div>
           {lead ? (
             <p className="fine">
               {lead.name}, {lead.title}.{" "}
-              {lead.imcNumber ? `Medical Council registration no. ${lead.imcNumber}.` : "Medical Council registration number to be confirmed."}
+              {lead.imcNumber
+                ? `Medical Council registration no. ${lead.imcNumber}.`
+                : "Medical Council registration number to be confirmed."}
             </p>
           ) : null}
           <p className="fine">
-            <b style={{ color: "var(--ink)" }}>This service is not for emergencies.</b> In an emergency call 112 or 999.{" "}
-            <span className="sr-only">{addressLine(location)}</span>
+            <b style={{ color: "var(--ink)" }}>This service is not for emergencies.</b> In an emergency call
+            112 or 999. <span className="sr-only">{addressLine(location)}</span>
           </p>
           <p className="fine small">
-            © {new Date().getFullYear()} {location.name}. <Link className="staffin" href="/admin/login" prefetch={false}>
+            © {new Date().getFullYear()} {location.name}.{" "}
+            <Link className="staffin" href="/admin/login" prefetch={false}>
               <Icon name="lock" size={14} /> Staff sign in
             </Link>
           </p>

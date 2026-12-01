@@ -10,18 +10,29 @@ export const metadata = { title: "Closed days" };
 
 export default async function ClosedDays() {
   const { actor, user } = await requireStaff("hours.manage");
-  const [closures, doctors, affected] = await Promise.all([listClosures(actor), listDoctorsForAdmin(actor), upcomingClosureClashes(actor)]);
+  const [closures, doctors, affected] = await Promise.all([
+    listClosures(actor),
+    listDoctorsForAdmin(actor),
+    upcomingClosureClashes(actor),
+  ]);
   const mine = doctors.filter((d) => user.role !== "DOCTOR" || d.id === user.doctorId);
   return (
     <>
-      <AdminHead title="Closed days and time off" intro="Add bank holidays, training days or doctor leave. Those times disappear from the booking page straight away." />
+      <AdminHead
+        title="Closed days and time off"
+        intro="Add bank holidays, training days or doctor leave. Those times disappear from the booking page straight away."
+      />
       {affected.map((g) => (
         <div className="alert" key={g.closureId} role="status">
           <b>
             {g.appointments.length} booking(s) fall inside a closure ({g.label}):
           </b>{" "}
           {g.appointments.map((a) => `${a.reference} ${fmtWhen(a.startsAt)}`).join("; ")}
-          <ActionForm action={bulkCancelAction} confirm={`Cancel all ${g.appointments.length} booking(s), email the patients and refund online payments?`} style={{ marginTop: 8 }}>
+          <ActionForm
+            action={bulkCancelAction}
+            confirm={`Cancel all ${g.appointments.length} booking(s), email the patients and refund online payments?`}
+            style={{ marginTop: 8 }}
+          >
             <input type="hidden" name="closureId" value={g.closureId} />
             <div className="row2">
               <label className="field">
@@ -93,8 +104,12 @@ export default async function ClosedDays() {
                   <tr key={c.id}>
                     <td>
                       {fmtDateStr(dbDateToStr(c.startDate))}
-                      {dbDateToStr(c.endDate) !== dbDateToStr(c.startDate) ? ` – ${fmtDateStr(dbDateToStr(c.endDate))}` : ""}
-                      {c.startMin !== null && c.endMin !== null ? ` ${minutesToHHMM(c.startMin)}–${minutesToHHMM(c.endMin)}` : ""}
+                      {dbDateToStr(c.endDate) !== dbDateToStr(c.startDate)
+                        ? ` – ${fmtDateStr(dbDateToStr(c.endDate))}`
+                        : ""}
+                      {c.startMin !== null && c.endMin !== null
+                        ? ` ${minutesToHHMM(c.startMin)}–${minutesToHHMM(c.endMin)}`
+                        : ""}
                     </td>
                     <td>{c.doctor?.name ?? "Whole clinic"}</td>
                     <td>{c.reason}</td>

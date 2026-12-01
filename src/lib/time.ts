@@ -63,7 +63,10 @@ function dtf(tz: string, opts: Intl.DateTimeFormatOptions): Intl.DateTimeFormat 
 }
 
 /** Local wall-clock parts of an instant in `tz`. */
-export function localParts(instant: Date, tz = CLINIC_TZ): { date: string; minutes: number; weekday: number } {
+export function localParts(
+  instant: Date,
+  tz = CLINIC_TZ,
+): { date: string; minutes: number; weekday: number } {
   const p = dtf(tz, {
     year: "numeric",
     month: "2-digit",

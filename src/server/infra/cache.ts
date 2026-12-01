@@ -38,6 +38,10 @@ export function invalidate(tags: string[]): boolean {
 }
 
 /** Wrap a read in the Next data cache with tags. */
-export function cached<A extends unknown[], R>(fn: (...args: A) => Promise<R>, key: string[], tags: string[]) {
+export function cached<A extends unknown[], R>(
+  fn: (...args: A) => Promise<R>,
+  key: string[],
+  tags: string[],
+) {
   return unstable_cache(fn, key, { tags, revalidate: SAFETY_REVALIDATE_SEC });
 }

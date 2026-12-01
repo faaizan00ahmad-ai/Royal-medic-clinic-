@@ -18,14 +18,30 @@ export type DetectedType = "image/jpeg" | "image/png" | "application/pdf";
 
 export function sniffType(buf: Uint8Array): DetectedType | null {
   if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return "image/jpeg";
-  if (buf.length >= 8 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47 && buf[4] === 0x0d && buf[5] === 0x0a && buf[6] === 0x1a && buf[7] === 0x0a) return "image/png";
-  if (buf.length >= 5 && Buffer.from(buf.subarray(0, 5)).toString("latin1") === "%PDF-") return "application/pdf";
+  if (
+    buf.length >= 8 &&
+    buf[0] === 0x89 &&
+    buf[1] === 0x50 &&
+    buf[2] === 0x4e &&
+    buf[3] === 0x47 &&
+    buf[4] === 0x0d &&
+    buf[5] === 0x0a &&
+    buf[6] === 0x1a &&
+    buf[7] === 0x0a
+  )
+    return "image/png";
+  if (buf.length >= 5 && Buffer.from(buf.subarray(0, 5)).toString("latin1") === "%PDF-")
+    return "application/pdf";
   return null;
 }
 
 /** Make a display-safe file name (no paths, control chars or HTML). */
 export function safeFileName(name: string, type: DetectedType): string {
-  const base = (name.split(/[\\/]/).pop() ?? "file").replace(/[^\w .()-]/g, "_").replace(/\.{2,}/g, ".").slice(0, 80) || "file";
+  const base =
+    (name.split(/[\\/]/).pop() ?? "file")
+      .replace(/[^\w .()-]/g, "_")
+      .replace(/\.{2,}/g, ".")
+      .slice(0, 80) || "file";
   const ext = type === "application/pdf" ? ".pdf" : ".jpg";
   return base.replace(/\.[a-z0-9]{1,5}$/i, "") + ext;
 }
@@ -39,11 +55,19 @@ export async function processUpload(input: {
   const clinical = await getSetting("clinical");
   if (!clinical.uploadsEnabled) throw new DomainError("FORBIDDEN", "Uploads are switched off");
   if (input.bytes.length === 0) throw new DomainError("VALIDATION", "The file is empty.");
-  if (input.bytes.length > clinical.maxUploadMB * 1024 * 1024) throw new DomainError("VALIDATION", `Files must be ${clinical.maxUploadMB} MB or smaller.`);
-  const count = await db.patientUpload.count({ where: { appointmentId: input.appointmentId, deletedAt: null } });
-  if (count >= clinical.maxUploads) throw new DomainError("VALIDATION", `You can upload up to ${clinical.maxUploads} files.`);
+  if (input.bytes.length > clinical.maxUploadMB * 1024 * 1024)
+    throw new DomainError("VALIDATION", `Files must be ${clinical.maxUploadMB} MB or smaller.`);
+  const count = await db.patientUpload.count({
+    where: { appointmentId: input.appointmentId, deletedAt: null },
+  });
+  if (count >= clinical.maxUploads)
+    throw new DomainError("VALIDATION", `You can upload up to ${clinical.maxUploads} files.`);
   const type = sniffType(input.bytes);
-  if (!type) throw new DomainError("VALIDATION", "Please upload a JPEG, PNG or PDF file. (iPhone photos: share as JPEG.)");
+  if (!type)
+    throw new DomainError(
+      "VALIDATION",
+      "Please upload a JPEG, PNG or PDF file. (iPhone photos: share as JPEG.)",
+    );
 
   let out: Buffer;
   let mime: DetectedType = type;
@@ -88,9 +112,13 @@ export async function processUpload(input: {
 }
 
 export async function deleteUploadForHold(appointmentId: string, uploadId: string) {
-  const u = await db.patientUpload.findFirst({ where: { id: uploadId, appointmentId, patientId: null, deletedAt: null } });
+  const u = await db.patientUpload.findFirst({
+    where: { id: uploadId, appointmentId, patientId: null, deletedAt: null },
+  });
   if (!u) return;
-  await storage().deletePrivate(u.storageKey).catch(() => undefined);
+  await storage()
+    .deletePrivate(u.storageKey)
+    .catch(() => undefined);
   await db.patientUpload.update({ where: { id: u.id }, data: { deletedAt: new Date() } });
 }
 
@@ -108,8 +136,13 @@ export async function downloadUpload(actor: Actor, uploadId: string) {
   const u = await db.patientUpload.findUnique({ where: { id: uploadId }, include: { appointment: true } });
   if (!u || u.deletedAt || !u.appointment) throw new DomainError("NOT_FOUND");
   const clinical = await getSetting("clinical");
-  if (!canViewClinical(user, u.appointment.doctorId, clinical.adminCanViewClinical)) throw new DomainError("FORBIDDEN");
+  if (!canViewClinical(user, u.appointment.doctorId, clinical.adminCanViewClinical))
+    throw new DomainError("FORBIDDEN");
   const bytes = decrypt(await storage().getPrivate(u.storageKey), `PatientUpload:${u.storageKey}:content`);
-  await audit(db, actor, "upload.download", { entityType: "PatientUpload", entityId: u.id, summary: `Downloaded a patient document for ${u.appointment.reference}` });
+  await audit(db, actor, "upload.download", {
+    entityType: "PatientUpload",
+    entityId: u.id,
+    summary: `Downloaded a patient document for ${u.appointment.reference}`,
+  });
   return { bytes, mimeType: u.mimeType, name: uploadName(u) };
 }

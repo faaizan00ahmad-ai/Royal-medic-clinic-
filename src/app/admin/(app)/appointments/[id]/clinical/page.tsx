@@ -24,7 +24,10 @@ export default async function ClinicalView({ params }: { params: Promise<{ id: s
   const pt = packet.patient;
   return (
     <>
-      <AdminHead title={`${pt.firstName} ${pt.lastName}`} intro={`${packet.appointment.reference} · ${packet.appointment.startsAtLocal} · ${packet.appointment.service}`}>
+      <AdminHead
+        title={`${pt.firstName} ${pt.lastName}`}
+        intro={`${packet.appointment.reference} · ${packet.appointment.startsAtLocal} · ${packet.appointment.service}`}
+      >
         <Link className="btn ghost" href={`/admin/appointments/${id}`}>
           ← Appointment
         </Link>
@@ -40,7 +43,10 @@ export default async function ClinicalView({ params }: { params: Promise<{ id: s
         </form>
         <FiledButton id={id} />
       </AdminHead>
-      <p className="note">Confidential. Patient-reported information to help you prepare; it is not a triage result. This view is recorded in the audit log.</p>
+      <p className="note">
+        Confidential. Patient-reported information to help you prepare; it is not a triage result. This view
+        is recorded in the audit log.
+      </p>
       <div className="dash2">
         <div className="col">
           <div className="card kvcard">
@@ -63,11 +69,36 @@ export default async function ClinicalView({ params }: { params: Promise<{ id: s
               <dd>
                 {pt.address} {pt.eircode}
               </dd>
-              {pt.gp ? (<><dt>Registered GP</dt><dd>{pt.gp}</dd></>) : null}
-              {pt.cover ? (<><dt>Cover</dt><dd>{pt.cover}</dd></>) : null}
-              {pt.guardian ? (<><dt>Guardian</dt><dd>{pt.guardian}</dd></>) : null}
-              {pt.emergencyContact ? (<><dt>Emergency contact</dt><dd>{pt.emergencyContact}</dd></>) : null}
-              {pt.language ? (<><dt>Language</dt><dd>{pt.language}</dd></>) : null}
+              {pt.gp ? (
+                <>
+                  <dt>Registered GP</dt>
+                  <dd>{pt.gp}</dd>
+                </>
+              ) : null}
+              {pt.cover ? (
+                <>
+                  <dt>Cover</dt>
+                  <dd>{pt.cover}</dd>
+                </>
+              ) : null}
+              {pt.guardian ? (
+                <>
+                  <dt>Guardian</dt>
+                  <dd>{pt.guardian}</dd>
+                </>
+              ) : null}
+              {pt.emergencyContact ? (
+                <>
+                  <dt>Emergency contact</dt>
+                  <dd>{pt.emergencyContact}</dd>
+                </>
+              ) : null}
+              {pt.language ? (
+                <>
+                  <dt>Language</dt>
+                  <dd>{pt.language}</dd>
+                </>
+              ) : null}
             </dl>
           </div>
           {packet.attachments.length ? (
@@ -75,7 +106,8 @@ export default async function ClinicalView({ params }: { params: Promise<{ id: s
               <h2 style={{ fontSize: "1.05rem", marginBottom: 8 }}>Documents</h2>
               {packet.attachments.map((f) => (
                 <p key={f.id} style={{ margin: "4px 0" }}>
-                  <a href={`/api/admin/uploads/${f.id}`}>{f.fileName}</a> <span className="small mut">({Math.round(f.sizeBytes / 1024)} KB)</span>
+                  <a href={`/api/admin/uploads/${f.id}`}>{f.fileName}</a>{" "}
+                  <span className="small mut">({Math.round(f.sizeBytes / 1024)} KB)</span>
                 </p>
               ))}
             </div>

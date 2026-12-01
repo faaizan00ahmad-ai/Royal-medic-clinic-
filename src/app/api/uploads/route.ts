@@ -9,7 +9,8 @@ import { errorCopy } from "@/lib/errors";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const json = (body: object, status = 200) => NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
+const json = (body: object, status = 200) =>
+  NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
 /** Patient document upload, bound to the browser's active hold (rm_hold cookie). */
 export async function POST(req: Request) {
@@ -31,7 +32,8 @@ export async function POST(req: Request) {
   try {
     const r = await processUpload({
       appointmentId: hold.id,
-      questionKey: typeof questionKey === "string" && /^[a-z0-9_]{1,64}$/.test(questionKey) ? questionKey : null,
+      questionKey:
+        typeof questionKey === "string" && /^[a-z0-9_]{1,64}$/.test(questionKey) ? questionKey : null,
       fileName: file.name,
       bytes: new Uint8Array(await file.arrayBuffer()),
     });

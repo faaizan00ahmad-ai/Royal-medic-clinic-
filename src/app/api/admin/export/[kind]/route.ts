@@ -19,7 +19,13 @@ export async function POST(req: Request, ctx: { params: Promise<{ kind: string }
     if (!s) return new Response("Unauthorized", { status: 401 });
     try {
       const { zip, filename } = await subjectAccessZip(s.actor, url.searchParams.get("patient") ?? "");
-      return new Response(new Uint8Array(zip), { headers: { "Content-Type": "application/zip", "Content-Disposition": `attachment; filename="${filename}"`, "Cache-Control": "no-store" } });
+      return new Response(new Uint8Array(zip), {
+        headers: {
+          "Content-Type": "application/zip",
+          "Content-Disposition": `attachment; filename="${filename}"`,
+          "Cache-Control": "no-store",
+        },
+      });
     } catch (e) {
       if (isDomainError(e)) return new Response(e.code, { status: 404 });
       throw e;
@@ -28,7 +34,11 @@ export async function POST(req: Request, ctx: { params: Promise<{ kind: string }
   if (!KINDS.includes(kind as ExportKind)) return new Response("Not found", { status: 404 });
   const s = await staffOrNull(kind === "audit" ? "audit.view" : "export.data");
   if (!s) return new Response("Unauthorized", { status: 401 });
-  const csv = await exportCsv(s.actor, kind as ExportKind, url.searchParams.get("q")?.slice(0, 100) ?? undefined);
+  const csv = await exportCsv(
+    s.actor,
+    kind as ExportKind,
+    url.searchParams.get("q")?.slice(0, 100) ?? undefined,
+  );
   return new Response(`﻿${csv}`, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",

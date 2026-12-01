@@ -28,7 +28,11 @@ export async function requireStaff(permission?: Permission): Promise<StaffContex
     await auditForbidden(session, permission);
     forbidden();
   }
-  return { session, user: session.user, actor: { type: "USER", user: session.user, ipHash: await clientIpHash() } };
+  return {
+    session,
+    user: session.user,
+    actor: { type: "USER", user: session.user, ipHash: await clientIpHash() },
+  };
 }
 
 /** For actions: same checks but returns null instead of redirecting. */
@@ -39,7 +43,11 @@ export async function staffOrNull(permission?: Permission): Promise<StaffContext
     await auditForbidden(session, permission);
     return null;
   }
-  return { session, user: session.user, actor: { type: "USER", user: session.user, ipHash: await clientIpHash() } };
+  return {
+    session,
+    user: session.user,
+    actor: { type: "USER", user: session.user, ipHash: await clientIpHash() },
+  };
 }
 
 export async function setSessionCookie(token: string) {

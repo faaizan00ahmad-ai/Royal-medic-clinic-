@@ -46,9 +46,9 @@ export function CookieBanner() {
     <div className="cookie" role="dialog" aria-modal="false" aria-labelledby="ck-t" tabIndex={-1} ref={ref}>
       <h2 id="ck-t">Cookies on this website</h2>
       <p className="small mut" style={{ margin: "0 0 12px" }}>
-        We use necessary cookies to make booking work. With your permission we also use Google Analytics to understand
-        visits, and Google Maps to show our location. Booking and appointment pages never use analytics.{" "}
-        <Link href="/cookies">Cookie policy</Link>
+        We use necessary cookies to make booking work. With your permission we also use Google Analytics to
+        understand visits, and Google Maps to show our location. Booking and appointment pages never use
+        analytics. <Link href="/cookies">Cookie policy</Link>
       </p>
       {settings ? (
         <div style={{ marginBottom: 10 }}>
@@ -56,10 +56,12 @@ export function CookieBanner() {
             <input type="checkbox" checked disabled /> Necessary (always on)
           </label>
           <label className="chk">
-            <input type="checkbox" checked={analytics} onChange={(e) => setAnalytics(e.target.checked)} /> Analytics (Google Analytics)
+            <input type="checkbox" checked={analytics} onChange={(e) => setAnalytics(e.target.checked)} />{" "}
+            Analytics (Google Analytics)
           </label>
           <label className="chk">
-            <input type="checkbox" checked={maps} onChange={(e) => setMaps(e.target.checked)} /> Maps (Google Maps)
+            <input type="checkbox" checked={maps} onChange={(e) => setMaps(e.target.checked)} /> Maps (Google
+            Maps)
           </label>
         </div>
       ) : null}
@@ -90,7 +92,16 @@ export function CookieSettingsLink() {
       type="button"
       className="linkbtn"
       onClick={() => window.dispatchEvent(new Event(OPEN_CONSENT_EVENT))}
-      style={{ background: "none", border: 0, padding: "0 8px 0 0", color: "var(--mut)", textDecoration: "underline", cursor: "pointer", minHeight: 44, font: "inherit" }}
+      style={{
+        background: "none",
+        border: 0,
+        padding: "0 8px 0 0",
+        color: "var(--mut)",
+        textDecoration: "underline",
+        cursor: "pointer",
+        minHeight: 44,
+        font: "inherit",
+      }}
     >
       Cookie settings
     </button>

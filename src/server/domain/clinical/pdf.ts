@@ -39,11 +39,20 @@ export async function renderPacketPdf(p: ClinicalPacketV1): Promise<Uint8Array> 
       y = H - M;
     }
   };
-  const text = (t: string, opts: { size?: number; f?: PDFFont; color?: ReturnType<typeof rgb>; indent?: number } = {}) => {
+  const text = (
+    t: string,
+    opts: { size?: number; f?: PDFFont; color?: ReturnType<typeof rgb>; indent?: number } = {},
+  ) => {
     const size = opts.size ?? 10;
     for (const line of wrap(t, opts.f ?? font, size, W - 2 * M - (opts.indent ?? 0))) {
       ensure(size + 4);
-      page.drawText(line, { x: M + (opts.indent ?? 0), y: y - size, size, font: opts.f ?? font, color: opts.color ?? rgb(0.06, 0.1, 0.17) });
+      page.drawText(line, {
+        x: M + (opts.indent ?? 0),
+        y: y - size,
+        size,
+        font: opts.f ?? font,
+        color: opts.color ?? rgb(0.06, 0.1, 0.17),
+      });
       y -= size + 4;
     }
   };
@@ -51,12 +60,23 @@ export async function renderPacketPdf(p: ClinicalPacketV1): Promise<Uint8Array> 
 
   page.drawRectangle({ x: 0, y: H - 70, width: W, height: 70, color: navy });
   page.drawText("ROYAL MEDICS", { x: M, y: H - 42, size: 18, font: bold, color: rgb(1, 1, 1) });
-  page.drawText(clean(`${p.clinic.name}, ${p.clinic.address} ${p.clinic.eircode}`), { x: M, y: H - 60, size: 8, font, color: rgb(0.9, 0.92, 0.96) });
+  page.drawText(clean(`${p.clinic.name}, ${p.clinic.address} ${p.clinic.eircode}`), {
+    x: M,
+    y: H - 60,
+    size: 8,
+    font,
+    color: rgb(0.9, 0.92, 0.96),
+  });
   y = H - 90;
-  text("Pre-consultation information (patient-reported). Confidential clinical record.", { size: 9, color: rgb(0.42, 0.46, 0.53) });
+  text("Pre-consultation information (patient-reported). Confidential clinical record.", {
+    size: 9,
+    color: rgb(0.42, 0.46, 0.53),
+  });
   gap();
   text(`Appointment ${p.appointment.reference}`, { size: 14, f: bold });
-  text(`${p.appointment.startsAtLocal} · ${p.appointment.service} · ${p.appointment.doctor.name}${p.appointment.doctor.imcNumber ? ` (MCRN ${p.appointment.doctor.imcNumber})` : ""}`);
+  text(
+    `${p.appointment.startsAtLocal} · ${p.appointment.service} · ${p.appointment.doctor.name}${p.appointment.doctor.imcNumber ? ` (MCRN ${p.appointment.doctor.imcNumber})` : ""}`,
+  );
   gap(12);
   text("Patient", { size: 12, f: bold });
   const pt = p.patient;
@@ -79,7 +99,8 @@ export async function renderPacketPdf(p: ClinicalPacketV1): Promise<Uint8Array> 
     text(`${q.title} (v${q.version})`, { size: 12, f: bold });
     if (q.flags.length) {
       text("Safety messages shown to the patient:", { f: bold, color: rgb(0.61, 0.11, 0.17) });
-      for (const f of q.flags) text(`• ${f.label}: ${f.message}`, { indent: 8, color: rgb(0.61, 0.11, 0.17) });
+      for (const f of q.flags)
+        text(`• ${f.label}: ${f.message}`, { indent: 8, color: rgb(0.61, 0.11, 0.17) });
     }
     for (const i of q.items) {
       text(i.label, { f: bold, indent: 8, size: 9 });
@@ -89,7 +110,11 @@ export async function renderPacketPdf(p: ClinicalPacketV1): Promise<Uint8Array> 
   if (p.attachments.length) {
     gap(12);
     text("Attachments (download separately from the clinician view)", { size: 12, f: bold });
-    for (const a of p.attachments) text(`• ${a.fileName} (${a.mimeType}, ${Math.round(a.sizeBytes / 1024)} KB, sha256 ${a.sha256.slice(0, 16)}…)`, { indent: 8, size: 9 });
+    for (const a of p.attachments)
+      text(
+        `• ${a.fileName} (${a.mimeType}, ${Math.round(a.sizeBytes / 1024)} KB, sha256 ${a.sha256.slice(0, 16)}…)`,
+        { indent: 8, size: 9 },
+      );
   }
   gap(16);
   text(`Generated ${p.generatedAt} · schema ${p.schema}`, { size: 8, color: rgb(0.42, 0.46, 0.53) });

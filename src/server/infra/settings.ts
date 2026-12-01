@@ -4,7 +4,10 @@ import { db, type Tx } from "./db";
 import { log } from "./logger";
 
 /** Typed settings: code defaults merged with the DB override (validated by zod). */
-export async function getSetting<K extends SettingKey>(key: K, client: Tx | typeof db = db): Promise<SettingValue<K>> {
+export async function getSetting<K extends SettingKey>(
+  key: K,
+  client: Tx | typeof db = db,
+): Promise<SettingValue<K>> {
   const row = await client.setting.findUnique({ where: { key } });
   const schema = SETTINGS[key];
   const parsed = schema.safeParse(row?.value ?? {});
