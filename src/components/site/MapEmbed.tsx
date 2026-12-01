@@ -10,10 +10,13 @@ export function MapEmbed({
   src,
   address,
   directions,
+  directionsNote,
 }: {
   src: string | null;
   address: string;
   directions: string;
+  /** How to find the clinic, shown on the static location card when no map is configured. */
+  directionsNote?: string;
 }) {
   const [show, setShow] = useState(false);
   useEffect(() => {
@@ -41,7 +44,9 @@ export function MapEmbed({
       <div>
         <p style={{ margin: "0 0 6px", fontWeight: 650 }}>{address}</p>
         <p className="small mut" style={{ margin: "0 0 12px" }}>
-          {src ? "Loading the map lets Google set cookies." : "Map not configured yet."}
+          {src
+            ? "Loading the map lets Google set cookies."
+            : (directionsNote ?? "Waterford city centre. Use the links below for directions.")}
         </p>
         <div className="row" style={{ justifyContent: "center" }}>
           {src ? (
@@ -56,6 +61,16 @@ export function MapEmbed({
           <a className="btn sm" href={directions} target="_blank" rel="noopener noreferrer">
             Get directions
           </a>
+          {src ? null : (
+            <a
+              className="btn ghost sm"
+              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Open in Google Maps
+            </a>
+          )}
         </div>
       </div>
     </div>

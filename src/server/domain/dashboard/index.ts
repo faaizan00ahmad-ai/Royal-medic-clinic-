@@ -1,5 +1,7 @@
 import "server-only";
 import { db } from "@/server/infra/db";
+import { env } from "@/server/infra/env";
+import { getSetting } from "@/server/infra/settings";
 import { addDays, localToUtc, todayLocal } from "@/lib/time";
 import { type Actor } from "../audit";
 import { assertCan, doctorScope } from "../staff/permissions";
@@ -71,13 +73,54 @@ export async function setupWarnings(): Promise<string[]> {
   const out: string[] = [];
   const doctors = await db.doctor.findMany({
     where: { showOnSite: true },
-    select: { name: true, imcNumber: true },
+    select: { name: true, imcNumber: true, photoUrl: true, bio: true },
   });
-  for (const d of doctors)
+  for (const d of doctors) {
     if (!d.imcNumber)
       out.push(
         `Add the Medical Council registration number for ${d.name} (Doctors page). It must be shown on the website.`,
       );
+    if (!d.photoUrl) out.push(`Add a photo of ${d.name} (Doctors page).`);
+    if (!d.bio.trim()) out.push(`Add a short biography for ${d.name} (Doctors page).`);
+  }
+  // What the clinic still needs to provide (persona 4 / launch checklist).
+  const unpriced = await db.service.findMany({
+    where: { active: true, bookableOnline: true, priceCents: null },
+    select: { name: true },
+  });
+  if (unpriced.length)
+    out.push(`Set a price for: ${unpriced.map((x) => x.name).join(", ")} (Services page).`);
+  const legal = await db.contentBlock.findMany({
+    where: { key: { in: ["legal.privacy", "legal.terms", "legal.cookies", "legal.cancellation"] } },
+    select: { key: true, value: true },
+  });
+  const stored = new Map(legal.map((b) => [b.key, JSON.stringify(b.value)]));
+  const draftLegal = ["legal.privacy", "legal.terms", "legal.cookies", "legal.cancellation"].filter((k) =>
+    (stored.get(k) ?? "Draft for the clinic").includes("Draft for the clinic"),
+  );
+  if (draftLegal.length)
+    out.push(
+      `Legal pages still marked as drafts for solicitor review: ${draftLegal.map((k) => k.replace("legal.", "")).join(", ")} (Content page).`,
+    );
+  const e = env();
+  if (!e.STRIPE_SECRET_KEY) out.push("Online payments are simulated: add the Stripe keys.");
+  if (!e.RESEND_API_KEY && !e.SMTP_HOST) out.push("Emails are not sent: add Resend or SMTP settings.");
+  if (!e.GOOGLE_MAPS_EMBED_KEY)
+    out.push("No Google Maps key: the site shows a location card with directions instead.");
+  const reviews = await getSetting("reviews");
+  if (!e.GOOGLE_PLACES_API_KEY || !(reviews.placeId || e.GOOGLE_PLACE_ID))
+    out.push("Google reviews are not connected: add the Places API key and the clinic's Place ID.");
+  const nextYear = Number(todayLocal(new Date()).slice(0, 4)) + 1;
+  const holidays = await db.timeOff.count({
+    where: {
+      doctorId: null,
+      startDate: {
+        gte: new Date(`${nextYear}-01-01T00:00:00Z`),
+        lte: new Date(`${nextYear}-12-31T00:00:00Z`),
+      },
+    },
+  });
+  if (!holidays) out.push(`Add the ${nextYear} bank holidays (Closed days page).`);
   const unapproved = await db.questionnaireVersion.count({
     where: { status: "PUBLISHED", clinicalApprovedAt: null },
   });
