@@ -4,7 +4,28 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Secret scan (gitleaks)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20.19
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Dependency audit (production deps, high and critical)
+        run: npm audit --omit=dev --audit-level=high
+
   check:
     runs-on: ubuntu-latest
     services:
@@ -18,6 +39,7 @@ jobs:
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
       DIRECT_URL: postgresql://postgres:postgres@localhost:5432/postgres
+      SHADOW_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/shadow
       INTEGRATION_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/integration
       APP_URL: http://localhost:3100
       DATA_ENCRYPTION_KEYS: ci1:AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=
@@ -38,23 +60,34 @@ jobs:
           node-version: 20.19
           cache: npm
       - run: npm ci
-      - name: Create integration database
-        run: PGPASSWORD=postgres psql -h localhost -U postgres -c "CREATE DATABASE integration"
+      - name: Create integration and shadow databases
+        run: |
+          PGPASSWORD=postgres psql -h localhost -U postgres -c "CREATE DATABASE integration"
+          PGPASSWORD=postgres psql -h localhost -U postgres -c "CREATE DATABASE shadow"
       - run: npm run typecheck
       - run: npm run lint
-      - run: npm run format:check || echo "::warning::Prettier differences (non-blocking)"
+      - run: npm run format:check
       - run: npm test
       - run: npm run test:int
+      - name: Migrations match the schema (no drift)
+        run: npx prisma migrate diff --from-migrations prisma/migrations --to-schema prisma/schema.prisma --shadow-database-url "$SHADOW_DATABASE_URL" --exit-code
       - name: Migrate and seed
         run: npx prisma migrate deploy && npx prisma db seed
       - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - name: E2E (next start, mock payments, console email)
+      - name: E2E + axe accessibility (next start, mock payments, console email)
         run: npm run test:e2e -- --project chromium
         env:
           E2E: "true"
+      - name: Lighthouse CI (mobile budgets on public pages)
+        run: |
+          npx next start -p 3100 &
+          npx wait-on http://localhost:3100 --timeout 60000
+          npx @lhci/cli@0.15.1 autorun --config=lighthouserc.json
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: playwright-report
-          path: playwright-report
+          name: reports
+          path: |
+            playwright-report
+            .lighthouseci

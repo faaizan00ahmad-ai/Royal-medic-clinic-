@@ -1,0 +1,36 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+
+/** axe (WCAG 2.2 AA tags) on public pages and the first booking steps (NFR-02). */
+const PAGES = [
+  "/",
+  "/services",
+  "/services/gp-consultation",
+  "/prices",
+  "/faqs",
+  "/contact",
+  "/about",
+  "/privacy",
+  "/book",
+];
+
+for (const path of PAGES) {
+  test(`no serious accessibility violations on ${path}`, async ({ page }) => {
+    await page.goto(path);
+    const results = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+      .analyze();
+    const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+    expect(serious.map((v) => `${v.id}: ${v.nodes.length} node(s)`)).toEqual([]);
+  });
+}
+
+test("booking time step has no serious accessibility violations", async ({ page }) => {
+  await page.goto("/book?service=gp-consultation");
+  await expect(page.getByRole("heading", { name: "Pick a time" })).toBeVisible();
+  await expect(page.locator(".slots .slot").first()).toBeVisible({ timeout: 20_000 });
+  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze();
+  expect(
+    results.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id),
+  ).toEqual([]);
+});
