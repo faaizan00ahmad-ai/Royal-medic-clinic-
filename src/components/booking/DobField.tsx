@@ -37,8 +37,8 @@ export function DobField({ value, onChange, error }: { value: string; onChange: 
         </label>
         <label className="field" style={{ minWidth: 150, marginBottom: 0 }}>
           Month
-          <select autoComplete="bday-month" value={m} aria-invalid={!!error} onChange={(e) => { setM(e.target.value); emit(d, e.target.value, y); }}>
-            <option value="">Month</option>
+          <select aria-label="Month" autoComplete="bday-month" value={m} aria-invalid={!!error} onChange={(e) => { setM(e.target.value); emit(d, e.target.value, y); }}>
+            <option value="">Choose</option>
             {MONTHS.map((name, i) => (
               <option key={name} value={String(i + 1)}>
                 {name}
