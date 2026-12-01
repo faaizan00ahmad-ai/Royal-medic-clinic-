@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireStaff } from "../../_lib/auth";
 import { AdminHead, PayPill, StatusBadge } from "../../_lib/ui";
+import { findOverlaps } from "@/lib/overlaps";
 import { listAppointments, DIARY_STATUSES } from "@/server/domain/booking/staff";
 import { addDays, fmtDateStr, fmtTime, isDateStr, localParts, todayLocal, weekdayOf } from "@/lib/time";
 import { initials } from "@/lib/format";
@@ -21,6 +22,7 @@ export default async function Appointments({
   const from = view === "week" ? weekStart : date;
   const to = view === "week" ? addDays(weekStart, 6) : date;
   const list = await listAppointments(actor, { from, to, status: sp.status, search: sp.q });
+  const overlaps = findOverlaps(list);
   const step = view === "week" ? 7 : 1;
   const qs = (o: Record<string, string>) =>
     new URLSearchParams({
@@ -127,6 +129,9 @@ export default async function Appointments({
                     <small className="mut">{a.serviceName}</small>
                     <br />
                     <StatusBadge status={a.status} />
+                    {overlaps.has(a.id) ? (
+                      <span className="pill warn">Overlaps {overlaps.get(a.id)!.join(", ")}</span>
+                    ) : null}
                   </Link>
                 ))}
                 {!items.length ? <small className="mut">None</small> : null}
@@ -164,6 +169,9 @@ export default async function Appointments({
               <div className="abadges">
                 <StatusBadge status={a.status} />
                 <PayPill status={a.paymentStatus} priceCents={a.priceCents} />
+                {overlaps.has(a.id) ? (
+                  <span className="pill warn">Overlaps {overlaps.get(a.id)!.join(", ")}</span>
+                ) : null}
               </div>
               <div className="aact">
                 <StatusButtons id={a.id} status={a.status} />
