@@ -55,6 +55,7 @@ interface Avail {
 
 type Relationship = "SELF" | "PARENT" | "GUARDIAN" | "CARER" | "SPOUSE_PARTNER" | "OTHER";
 const STEPS = ["Service", "Time", "Your details", "Health questions", "Confirm & pay"];
+const STEPS_SHORT = ["Service", "Time", "Details", "Questions", "Pay"];
 const todayDublin = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Dublin" }).format(new Date());
 const fmtDay = (d: string) =>
   new Intl.DateTimeFormat("en-IE", {
@@ -490,9 +491,7 @@ export function Wizard(p: Props) {
         Book an appointment
       </h1>
       <p className="small" style={{ margin: "6px 0 14px" }}>
-        Not an emergency service: for severe chest pain, difficulty breathing, stroke symptoms or heavy
-        bleeding call <a href="tel:112">112</a> or <a href="tel:999">999</a>. Questions about booking? Call{" "}
-        <a href={telHref(p.clinicPhone)}>{p.clinicPhone}</a>.
+        Questions about booking? Call <a href={telHref(p.clinicPhone)}>{p.clinicPhone}</a>.
       </p>
       <nav aria-label="Booking progress">
         <ol className="steps">
@@ -520,7 +519,12 @@ export function Wizard(p: Props) {
                   }}
                   aria-label={`Step ${n}: ${l}${n < step ? " (completed, go back)" : ""}`}
                 >
-                  {n}. {l}
+                  <span className="step-full">
+                    {n}. {l}
+                  </span>
+                  <span className="step-short" aria-hidden="true">
+                    {n}. {STEPS_SHORT[i]}
+                  </span>
                 </button>
               </li>
             );

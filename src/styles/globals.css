@@ -3495,6 +3495,9 @@ section[aria-labelledby^="st"] > h2:first-child {
   padding: 6px 8px;
   line-height: 1.25;
 }
+.steps .step-short {
+  display: none;
+}
 @media (max-width: 559px) {
   .steps {
     gap: 4px;
@@ -3503,10 +3506,15 @@ section[aria-labelledby^="st"] > h2:first-child {
     font-size: 0.6875rem;
     padding: 6px 4px;
     min-width: 0;
-    overflow-wrap: anywhere;
   }
   .steps li.on {
     flex: 1.6;
+  }
+  .steps .step-full {
+    display: none;
+  }
+  .steps .step-short {
+    display: inline;
   }
 }
 .opt {
