@@ -13,6 +13,7 @@ export function CookieBanner() {
   const [analytics, setAnalytics] = useState(false);
   const [maps, setMaps] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const prevFocus = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     const c = readConsent();
@@ -33,7 +34,10 @@ export function CookieBanner() {
   }, []);
 
   useEffect(() => {
-    if (open) ref.current?.focus();
+    if (!open) return;
+    const active = document.activeElement;
+    prevFocus.current = active instanceof HTMLElement && active !== document.body ? active : null;
+    ref.current?.focus();
   }, [open]);
 
   // While the banner is open on a phone, the sticky Call/Book bar steps aside (CSS: body.cookie-open .mbar).
@@ -46,6 +50,10 @@ export function CookieBanner() {
   const choose = (a: boolean, m: boolean) => {
     writeConsent({ analytics: a, maps: m });
     setOpen(false);
+    // Persona 7: put focus back where the person was (or the main content), not on <body>.
+    const back = prevFocus.current?.isConnected ? prevFocus.current : document.getElementById("main");
+    if (back && !back.hasAttribute("tabindex") && back.id === "main") back.setAttribute("tabindex", "-1");
+    requestAnimationFrame(() => back?.focus());
   };
 
   return (

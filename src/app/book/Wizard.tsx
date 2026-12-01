@@ -18,7 +18,7 @@ import { ageBand, validateAnswers } from "@/lib/questionnaire/evaluate";
 import type { AnswerValue, Answers } from "@/lib/schemas/questionnaire";
 import type { KnownPatientSummary } from "@/server/domain/patients";
 import type { ResolvedQuestionnaire } from "@/server/domain/questionnaires/resolve";
-import { ageOn, dobLabel } from "@/lib/time";
+import { ageOn, dobLabel, fmtDateStr } from "@/lib/time";
 import { coverLabel, isFromPrice, telHref } from "@/lib/format";
 
 export interface WizardService {
@@ -238,6 +238,26 @@ export function Wizard(p: Props) {
     setMsg("Your held time was released because the time limit ran out. Please pick another time.");
   }, []);
 
+  function serviceKeys(e: React.KeyboardEvent<HTMLDivElement>) {
+    const radios = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]'));
+    const i = radios.indexOf(document.activeElement as HTMLButtonElement);
+    if (i < 0) return;
+    const next =
+      e.key === "ArrowDown" || e.key === "ArrowRight"
+        ? (i + 1) % radios.length
+        : e.key === "ArrowUp" || e.key === "ArrowLeft"
+          ? (i - 1 + radios.length) % radios.length
+          : e.key === "Home"
+            ? 0
+            : e.key === "End"
+              ? radios.length - 1
+              : -1;
+    if (next < 0) return;
+    e.preventDefault();
+    radios.forEach((r, k) => (r.tabIndex = k === next ? 0 : -1));
+    radios[next]?.focus();
+  }
+
   async function chooseSlot() {
     if (!service || !slot) return;
     setBusy(true);
@@ -406,6 +426,14 @@ export function Wizard(p: Props) {
     window.location.assign(r.data.redirect);
   }
 
+  // Persona 10: keep the selected day visible in the scrolling day strip on phones.
+  const daysRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    daysRef.current
+      ?.querySelector<HTMLElement>(".day.sel")
+      ?.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
+  }, [date, avail]);
+
   const groups = useMemo(() => {
     const list = date && avail ? (avail.slots[date] ?? []) : [];
     const h = (t: string) => Number(t.slice(0, 2));
@@ -517,8 +545,9 @@ export function Wizard(p: Props) {
         <section aria-labelledby="st1">
           <div className="alert red" dangerouslySetInnerHTML={{ __html: p.emergencyHtml }} />
           <h2 id="st1">Choose a service</h2>
-          <div role="radiogroup" aria-labelledby="st1">
-            {p.services.map((s) => {
+          {/* Persona 7: roving focus. Arrow keys, Home and End move between services; Enter or Space chooses. */}
+          <div role="radiogroup" aria-labelledby="st1" onKeyDown={serviceKeys}>
+            {p.services.map((s, si) => {
               const pay =
                 s.paymentMode === "CLINIC_ONLY"
                   ? "pay at clinic"
@@ -531,6 +560,7 @@ export function Wizard(p: Props) {
                   type="button"
                   role="radio"
                   aria-checked={service?.slug === s.slug}
+                  tabIndex={(service ? service.slug === s.slug : si === 0) ? 0 : -1}
                   aria-label={`${s.name}, ${s.durationMin} minutes, ${s.priceLabel}${s.phoneOnly ? ", by phone" : ""}, ${pay}`}
                   className={`opt${service?.slug === s.slug ? " sel" : ""}`}
                   onClick={() => {
@@ -625,7 +655,7 @@ export function Wizard(p: Props) {
                   Later ›
                 </button>
               </div>
-              <div className="days" role="group" aria-label="Days">
+              <div className="days" role="group" aria-label="Days" ref={daysRef}>
                 {avail.days.map((d) => (
                   <button
                     key={d.date}
@@ -648,6 +678,12 @@ export function Wizard(p: Props) {
                 <p className="mut">
                   No free times in these days. Try “Later”, or phone the clinic on {p.clinicPhone}.
                 </p>
+              ) : null}
+              {date && groups.length ? (
+                // Persona 10: the full date above the times, so the chosen day is clear on a phone.
+                <h3 style={{ margin: "12px 0 4px" }} aria-live="polite">
+                  {fmtDateStr(date, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
+                </h3>
               ) : null}
               {groups.map(([label, list]) => (
                 <div className="slotgroup" key={label}>

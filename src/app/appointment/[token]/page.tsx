@@ -5,6 +5,7 @@ import { getBookingSettings } from "@/server/domain/content/booking";
 import { checkRate, devEmailMode } from "@/server/domain/security";
 import { MinimalShell } from "@/components/site/MinimalShell";
 import { paymentLine, telHref } from "@/lib/format";
+import { FocusHeading } from "@/components/FocusOnMount";
 import { fmtLong, fmtTime } from "@/lib/time";
 import { ManageActions } from "./ManageActions";
 
@@ -62,7 +63,7 @@ export default async function ManagePage({
               <div className="tick" aria-hidden="true">
                 ✓
               </div>
-              <h1>Your appointment is booked</h1>
+              <FocusHeading>Your appointment is booked</FocusHeading>
               <p className="mut">
                 A confirmation email is on its way. Reminders are sent 24 hours and 2 hours before.
               </p>
