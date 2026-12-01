@@ -48,6 +48,25 @@ const PUBLIC_CSP = [
   ...(dev ? [] : ["upgrade-insecure-requests"]),
 ].join("; ");
 
+/** Public pages with nonces: GA (loaded by our own nonce'd script) is allowed via 'strict-dynamic'. */
+function strictPublicCsp(nonce: string): string {
+  return [
+    "default-src 'self'",
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ""}`,
+    "style-src 'self' 'unsafe-inline'",
+    `img-src 'self' data: blob: https://*.google-analytics.com https://*.googletagmanager.com https://maps.gstatic.com https://*.googleapis.com ${supabase}`.trim(),
+    `connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com${dev ? " ws:" : ""}`,
+    "frame-src https://www.google.com",
+    "media-src 'self'",
+    "font-src 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+    "base-uri 'none'",
+    "object-src 'none'",
+    ...(dev ? [] : ["upgrade-insecure-requests"]),
+  ].join("; ");
+}
+
 const SESSION_COOKIE = process.env.NODE_ENV === "production" ? "__Host-rm_session" : "rm_session";
 
 export function middleware(req: NextRequest) {
@@ -71,6 +90,21 @@ export function middleware(req: NextRequest) {
     const res = NextResponse.next();
     res.headers.set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'; base-uri 'none'");
     res.headers.set("Referrer-Policy", "no-referrer");
+    return res;
+  }
+
+  // D-15: with STRICT_PUBLIC_CSP=true public pages also get a per-request nonce and no
+  // 'unsafe-inline' scripts (pages then render per request; data stays cached). Default: static
+  // pages with the static policy below (no user input is reflected on these pages).
+  if (!sensitive && process.env.STRICT_PUBLIC_CSP === "true") {
+    const nonce = btoa(crypto.randomUUID());
+    const csp = strictPublicCsp(nonce);
+    const headers = new Headers(req.headers);
+    headers.set("x-nonce", nonce);
+    headers.set("Content-Security-Policy", csp);
+    const res = NextResponse.next({ request: { headers } });
+    res.headers.set("Content-Security-Policy", csp);
+    res.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
     return res;
   }
 

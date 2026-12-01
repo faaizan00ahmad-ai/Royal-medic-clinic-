@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { connection } from "next/server";
 import "@/styles/globals.css";
 
 const APP_URL = process.env.APP_URL ?? "http://localhost:3000";
@@ -22,7 +23,9 @@ export const viewport: Viewport = {
   themeColor: "#17335b",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // D-15: nonce-based CSP needs per-request rendering (STRICT_PUBLIC_CSP=true, read at build time).
+  if (process.env.STRICT_PUBLIC_CSP === "true") await connection();
   return (
     <html lang="en-IE">
       <body>{children}</body>

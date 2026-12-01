@@ -17,3 +17,4 @@ next-env.d.ts
 npm-debug.log*
 .DS_Store
 .next-build/
+.next-strict/
