@@ -8,13 +8,15 @@ import { db, Prisma, type Tx } from "@/server/infra/db";
 import { randomInt, randomToken, sha256Hex } from "@/server/infra/crypto";
 import { getSetting } from "@/server/infra/settings";
 import { localParts } from "@/lib/time";
-import { DomainError } from "../errors";
+import { DomainError, isLockContention } from "../errors";
 import { buildEngineInput } from "../availability";
 import { isSlotFree } from "../availability/engine";
 
 export const ACTIVE_STATUSES = ["HELD", "PENDING_PAYMENT", "CONFIRMED", "CHECKED_IN"] as const;
 
 export async function withDoctorLock(tx: Tx, doctorId: string): Promise<void> {
+  // V-9: fail fast under a burst instead of queueing for minutes; callers map the error to SLOT_TAKEN.
+  await tx.$executeRaw`SET LOCAL lock_timeout = '3s'`;
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`slot:${doctorId}`}))`;
 }
 
@@ -29,7 +31,7 @@ export function newReference(): string {
 
 /** Throws SLOT_TAKEN if any active appointment of this doctor overlaps [start, blockedUntil). */
 export async function assertNoOverlap(
-  tx: Tx,
+  tx: Tx | typeof db,
   doctorId: string,
   start: Date,
   blockedUntil: Date,
@@ -136,6 +138,8 @@ export async function createHold(input: {
 
   for (const doctorId of order) {
     try {
+      // V-9: cheap read outside any transaction or lock, so a burst of losers on one slot never queues.
+      await assertNoOverlap(db, doctorId, input.start, blockedUntil, undefined, now);
       const id = await db.$transaction(
         async (tx) => {
           await withDoctorLock(tx, doctorId);
@@ -163,13 +167,14 @@ export async function createHold(input: {
           });
           return a.id;
         },
-        { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, timeout: 10_000 },
+        { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, maxWait: 3_000, timeout: 8_000 },
       );
       return { appointmentId: id, token, expiresAt, doctorId, startsAt: input.start };
     } catch (e) {
       const taken =
         (e instanceof DomainError && e.code === "SLOT_TAKEN") ||
-        (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002");
+        (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") ||
+        isLockContention(e);
       if (!taken) throw e;
     }
   }

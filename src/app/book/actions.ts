@@ -13,7 +13,7 @@ import {
   type PatientFormPrefill,
 } from "@/server/domain/patients";
 import { resolveForService, type ResolvedQuestionnaire } from "@/server/domain/questionnaires/resolve";
-import { isDomainError } from "@/server/domain/errors";
+import { isDomainError, isLockContention } from "@/server/domain/errors";
 import { checkRate, clientIpHash } from "@/server/domain/security";
 import { kickJobs } from "@/server/domain/jobs";
 import { BookingSubmitSchema, HoldRequestSchema } from "@/lib/schemas/booking";
@@ -31,6 +31,7 @@ function fail(e: unknown): Extract<ActionResult, { ok: false }> {
       message: e.code === "VALIDATION" && e.message !== "VALIDATION" ? e.message : errorCopy(e.code),
       fields: e.fields,
     };
+  if (isLockContention(e)) return { ok: false, error: "SLOT_TAKEN", message: errorCopy("SLOT_TAKEN") };
   log.error("book.action_failed", { err: e });
   return { ok: false, error: "UNKNOWN", message: errorCopy("UNKNOWN") };
 }

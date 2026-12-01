@@ -120,6 +120,28 @@ describe("holds and double booking", () => {
     expect(taken).toHaveLength(7);
   });
 
+  it("V-9: a burst of 30 requests on one slot: one winner, every loser gets SLOT_TAKEN quickly", async () => {
+    const start = at(18 * 60 + 45);
+    const t0 = Date.now();
+    const results = await Promise.allSettled(
+      Array.from({ length: 30 }, () => createHold({ serviceId, doctorId, start })),
+    );
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    const codes = results.flatMap((r) =>
+      r.status === "rejected" ? [(r.reason as { code?: string }).code] : [],
+    );
+    expect(
+      codes.filter((c) => c !== "SLOT_TAKEN"),
+      JSON.stringify(
+        results
+          .filter((r) => r.status === "rejected" && (r.reason as { code?: string }).code !== "SLOT_TAKEN")
+          .map((r) => String((r as PromiseRejectedResult).reason).slice(0, 400))
+          .slice(0, 3),
+      ),
+    ).toEqual([]);
+    expect(Date.now() - t0).toBeLessThan(30_000);
+  });
+
   it("overlapping 30- and 15-minute bookings: only one succeeds", async () => {
     const results = await Promise.allSettled([
       createHold({ serviceId: longServiceId, doctorId, start: at(19 * 60) }),

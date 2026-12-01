@@ -32,3 +32,20 @@ export class DomainError extends Error {
 }
 
 export const isDomainError = (e: unknown): e is DomainError => e instanceof DomainError;
+
+/**
+ * V-9: lock wait / serialization / pool-timeout failures under a burst on one slot. Callers map
+ * these to SLOT_TAKEN ("This time was just taken") instead of a generic error.
+ * Postgres: 55P03 lock_not_available (lock_timeout), 40001 serialization, 40P01 deadlock;
+ * Prisma: P2028 (transaction start/close timeout), P2034 (write conflict / deadlock).
+ */
+export function isLockContention(e: unknown): boolean {
+  if (!e || typeof e !== "object") return false;
+  const raw = (e as { code?: unknown }).code;
+  const code = typeof raw === "string" ? raw : "";
+  if (["P2028", "P2034", "55P03", "40001", "40P01"].includes(code)) return true;
+  const msg = e instanceof Error ? e.message : "";
+  return /55P03|40001|40P01|lock timeout|could not serialize|deadlock detected|Unable to start a transaction|Transaction already closed|Transaction API error/i.test(
+    msg,
+  );
+}

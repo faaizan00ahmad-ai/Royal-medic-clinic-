@@ -10,6 +10,7 @@ import {
 import { canChangeOnline } from "@/server/domain/booking/manage";
 import { safeFileName, sniffType } from "@/server/domain/uploads";
 import { redactForLog } from "@/server/infra/logger";
+import { isLockContention } from "@/server/domain/errors";
 import { can, canViewClinical, ROLE_PERMISSIONS } from "@/server/domain/staff/permissions";
 import type { StaffUser } from "@/server/domain/audit";
 
@@ -108,5 +109,15 @@ describe("permissions matrix", () => {
     expect(canViewClinical(u("ADMIN"), "d1", true)).toBe(true);
     expect(canViewClinical(u("RECEPTION"), "d1", true)).toBe(false);
     expect(ROLE_PERMISSIONS.OWNER.size).toBeGreaterThan(ROLE_PERMISSIONS.ADMIN.size);
+  });
+});
+
+describe("isLockContention (V-9)", () => {
+  it("recognises lock and serialization failures, not other errors", () => {
+    expect(isLockContention({ code: "P2028" })).toBe(true);
+    expect(isLockContention(new Error("canceling statement due to lock timeout"))).toBe(true);
+    expect(isLockContention(Object.assign(new Error("x"), { code: "40001" }))).toBe(true);
+    expect(isLockContention(new Error("boom"))).toBe(false);
+    expect(isLockContention(null)).toBe(false);
   });
 });

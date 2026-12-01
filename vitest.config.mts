@@ -31,6 +31,8 @@ export default defineConfig({
               "postgresql://postgres:postgres@127.0.0.1:5444/postgres?sslmode=disable",
             DEV_INLINE_JOBS: "false",
             NODE_ENV: "test",
+            // PGlite is a single session: one connection (same as Vercel). A real Postgres CI service keeps 10.
+            DB_POOL_MAX: process.env.INTEGRATION_DATABASE_URL ? "10" : "1",
           },
           environment: "node",
           setupFiles: ["tests/setup-env.ts"],

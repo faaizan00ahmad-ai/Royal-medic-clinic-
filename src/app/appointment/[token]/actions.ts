@@ -2,7 +2,7 @@
 import { after } from "next/server";
 import { z } from "zod";
 import { cancelByPatient, rescheduleByPatient } from "@/server/domain/booking";
-import { isDomainError } from "@/server/domain/errors";
+import { isDomainError, isLockContention } from "@/server/domain/errors";
 import { checkRate, clientIpHash } from "@/server/domain/security";
 import { kickJobs } from "@/server/domain/jobs";
 import { errorCopy, type ActionResult } from "@/lib/errors";
@@ -22,11 +22,8 @@ export async function cancelAction(token: string, reason: string): Promise<Actio
     after(kickJobs);
     return { ok: true, data: null };
   } catch (e) {
-    return {
-      ok: false,
-      error: isDomainError(e) ? e.code : "UNKNOWN",
-      message: errorCopy(isDomainError(e) ? e.code : undefined),
-    };
+    const code = isDomainError(e) ? e.code : isLockContention(e) ? "SLOT_TAKEN" : "UNKNOWN";
+    return { ok: false, error: code, message: errorCopy(code === "UNKNOWN" ? undefined : code) };
   }
 }
 
@@ -40,10 +37,7 @@ export async function rescheduleAction(token: string, start: string): Promise<Ac
     after(kickJobs);
     return { ok: true, data: null };
   } catch (e) {
-    return {
-      ok: false,
-      error: isDomainError(e) ? e.code : "UNKNOWN",
-      message: errorCopy(isDomainError(e) ? e.code : undefined),
-    };
+    const code = isDomainError(e) ? e.code : isLockContention(e) ? "SLOT_TAKEN" : "UNKNOWN";
+    return { ok: false, error: code, message: errorCopy(code === "UNKNOWN" ? undefined : code) };
   }
 }
