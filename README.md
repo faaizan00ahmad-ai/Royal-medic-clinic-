@@ -26,7 +26,7 @@ npm run db
 
 # terminal 2
 npm run db:setup            # prisma migrate deploy + generate + seed
-npm run dev                 # http://localhost:3000
+npm run dev                 # http://localhost:3000 (or `npm run dev -- -p 3100` and set APP_URL to match)
 ```
 
 Reset local data: stop `npm run db`, then `npm run db:wipe`, `npm run db`, `npm run db:setup`.
@@ -35,7 +35,7 @@ Reset local data: stop `npm run db`, then `npm run db:wipe`, `npm run db`, `npm 
 
 ### Signing in to the admin locally
 
-Open http://localhost:3000/admin/login. The seeded owner signs in with the email **or** username and the password set in `SEED_OWNER_EMAIL` / `SEED_OWNER_USERNAME` / `SEED_OWNER_PASSWORD` in `.env.local`. Re-running `npm run db:seed` re-applies those values to the existing owner.
+Open `<APP_URL>/admin/login` (e.g. http://localhost:3000/admin/login). The seeded owner signs in with the email **or** username and the password set in `SEED_OWNER_EMAIL` / `SEED_OWNER_USERNAME` / `SEED_OWNER_PASSWORD` in `.env.local`. Re-running `npm run db:seed` re-applies those values to the existing owner.
 
 For quick local testing `.env.local` may set `DEV_SKIP_2FA=true` and `DEV_ALLOW_WEAK_PASSWORDS=true`. They are ignored outside development, a red "DEV MODE" banner shows in the admin while they are active, and the app refuses to start in production if either is set. Without `DEV_SKIP_2FA`, staff set up an authenticator app (TOTP) at first sign-in and receive 10 one-time recovery codes.
 
@@ -87,7 +87,7 @@ Gmail limits sending (about 500 messages/day for a personal account). The transp
 | `npm run typecheck` / `lint` / `format` | Quality checks |
 | `npm test` | Unit tests (Vitest): availability engine incl. DST, questionnaire logic, crypto, tokens, permissions, env guards, email provider |
 | `npm run test:int` | Integration tests against an in-memory PGlite (or `INTEGRATION_DATABASE_URL`): hold concurrency, booking submit, payments, refunds, patient matching, device tokens, staff auth + TOTP, audit trigger |
-| `npm run test:e2e` | Playwright: full booking journeys (needs a built app, or set `E2E_BASE_URL=http://localhost:3000` to use a running dev server) |
+| `npm run test:e2e` | Playwright: full booking journeys (targets `E2E_BASE_URL`, else `APP_URL` from `.env.local`, reusing a running server; otherwise starts `next start` on that port) |
 | `npm run build` / `start` | Production build and server |
 
 ## Deployment (Vercel + Supabase)
