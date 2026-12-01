@@ -53,7 +53,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         </div>
       ) : null}
       {paymentsAreMocked() ? (
-        <div className="testbar">TEST MODE: payments are simulated (no Stripe keys configured).</div>
+        <div className="testbar" role="status">TEST MODE: payments are simulated (no Stripe keys configured).</div>
       ) : null}
       <a className="skip" href="#main">
         Skip to content

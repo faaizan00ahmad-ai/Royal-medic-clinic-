@@ -11,7 +11,7 @@ export async function MinimalShell({ children }: { children: React.ReactNode }) 
   return (
     <>
       {paymentsAreMocked() ? (
-        <div className="testbar">TEST MODE: payments are simulated and no money is taken.</div>
+        <div className="testbar" role="status">TEST MODE: payments are simulated and no money is taken.</div>
       ) : null}
       <a className="skip" href="#main">
         Skip to content
