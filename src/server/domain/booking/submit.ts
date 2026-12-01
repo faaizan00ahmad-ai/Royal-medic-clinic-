@@ -147,7 +147,25 @@ export async function submitBooking(input: BookingSubmit, ctx: SubmitContext): P
           });
       }
     } else if (fresh.patientId) {
-      patientId = await upsertPatient(tx, patient, fresh.patientId);
+      // Retry after a cancelled checkout or a payment-provider failure (the hold went back to HELD
+      // with its patientId). C1: only a record this hold itself created may be overwritten; one that
+      // was silently matched keeps the silent-match rules, or a stranger could rewrite a patient's
+      // identity by cancelling checkout and resubmitting.
+      const existing = await tx.patient.findUnique({
+        where: { id: fresh.patientId },
+        select: { createdAt: true, _count: { select: { appointments: true } } },
+      });
+      const ownedByThisHold =
+        !!existing && existing.createdAt >= fresh.createdAt && existing._count.appointments <= 1;
+      if (ownedByThisHold) {
+        patientId = await upsertPatient(tx, patient, fresh.patientId);
+        mayRemember = true;
+      } else {
+        patientId = fresh.patientId;
+        const differs = await mergeIntoMatched(tx, patientId, patient);
+        if (differs.length)
+          receptionNote = `Patient entered different ${differs.join(", ")} when booking online: please confirm at reception.`;
+      }
     } else {
       const matchedId = await findMatchingPatient(tx, patient);
       if (matchedId) {

@@ -161,3 +161,56 @@ describe("B2: subject-access export respects clinical permission", () => {
     await expect(subjectAccessZip(staff("RECEPTION"), p.id)).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
 });
+
+describe("C1: retry after a cancelled checkout never rewrites a silently matched patient", () => {
+  it("keeps the stored record, issues no device token and leaves a note for reception", async () => {
+    const { cancelCheckoutKeepHold } = await import("@/server/domain/payments");
+    const { sha256Hex } = await import("@/server/infra/crypto");
+    const before = await db.patient.findFirstOrThrow({ where: { emailNormalized: "siobhan@example.test" } });
+
+    // Silent match (email + DOB + surname) with "pay online", then "back" on the checkout page.
+    const h = await createHold({ serviceId, doctorId, start: at(14 * 60) });
+    const base = {
+      relationship: "SELF" as const,
+      useKnown: false,
+      answers: {},
+      uploadIds: [],
+      consents,
+      remember: true,
+    };
+    const first = await submitBooking(
+      { ...base, patient: PatientInputSchema.parse(raw), paymentChoice: "ONLINE" },
+      { holdToken: h.token, actor: { type: "PATIENT" } },
+    );
+    expect(first.kind).toBe("checkout");
+    expect(first.deviceToken).toBeUndefined();
+    const appt = await db.appointment.findFirstOrThrow({ where: { id: h.appointmentId } });
+    expect(appt.patientId).toBe(before.id);
+    const pay = await db.payment.findFirstOrThrow({ where: { appointmentId: appt.id, status: "PENDING" } });
+    await cancelCheckoutKeepHold(pay.id, sha256Hex(h.token));
+
+    // Resubmit the same hold with someone else's identity.
+    const retry = await submitBooking(
+      {
+        ...base,
+        patient: PatientInputSchema.parse({
+          ...raw,
+          firstName: "Mallory",
+          email: "mallory@example.test",
+          mobile: "087 000 0000",
+          addressLine1: "Attacker Rd",
+        }),
+        paymentChoice: "CLINIC",
+      },
+      { holdToken: h.token, actor: { type: "PATIENT" } },
+    );
+    expect(retry.deviceToken).toBeUndefined();
+    const after = await db.patient.findUniqueOrThrow({ where: { id: before.id } });
+    expect(after.firstName).toBe(before.firstName);
+    expect(after.emailNormalized).toBe(before.emailNormalized);
+    expect(after.mobile).toBe(before.mobile);
+    expect(after.addressLine1).toBe(before.addressLine1);
+    const note = await db.appointment.findUniqueOrThrow({ where: { id: appt.id } });
+    expect(note.staffNote ?? "").toMatch(/please confirm at reception/);
+  });
+});
