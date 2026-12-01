@@ -42,5 +42,8 @@ export async function limit(kind: keyof typeof LIMITS, id: string): Promise<bool
   const [max, win] = LIMITS[kind];
   // E2E test runs only; refused at boot in production (env.ts) and ignored there anyway.
   if (process.env.E2E === "true" && process.env.NODE_ENV !== "production") return true;
-  return (await hit(rlKey(kind, id), max, win)).ok;
+  // Local development: everyone on this machine shares one IP bucket (several testers, e2e), so
+  // limits are 50x looser outside production. Production limits are unchanged.
+  const factor = process.env.NODE_ENV === "production" ? 1 : 50;
+  return (await hit(rlKey(kind, id), max * factor, win)).ok;
 }
