@@ -9,6 +9,7 @@ import { DayPickerCard, NextAvailableCard } from "@/components/site/NextAvailabl
 import { ServiceImage } from "@/components/site/ServiceImage";
 import { Reviews } from "@/components/site/Reviews";
 import { NextSlotBadge, NextSlotsProvider } from "@/components/home/NextSlots";
+import { HeroPoster } from "@/components/home/HeroPoster";
 import {
   addressLine,
   directionsUrl,
@@ -28,12 +29,15 @@ export const revalidate = 300;
 
 export async function generateMetadata(): Promise<Metadata> {
   const seo = await getSeoSettings();
-  return { title: { absolute: seo.defaultTitle }, description: seo.defaultDescription, alternates: { canonical: "/" } };
+  return {
+    title: { absolute: seo.defaultTitle },
+    description: seo.defaultDescription,
+    alternates: { canonical: "/" },
+  };
 }
 
 const WHY_ICONS: IconName[] = ["clock", "user", "tag", "pulse"];
 const CHANNEL: Record<string, string> = { IN_PERSON: "In person", PHONE: "Phone", VIDEO: "Video" };
-const POSTER = "/media/hero-poster.jpg";
 
 export default async function HomePage() {
   const [services, doctors, hero, why, hours, location, reviews, faqs] = await Promise.all([
@@ -55,16 +59,17 @@ export default async function HomePage() {
     <>
       {/* 1. Full-bleed video hero. The poster image is the LCP element; the header overlays it. */}
       <section className="fhero" aria-labelledby="hero-t">
-        <Image src={hero.imageUrl || POSTER} alt="" fill priority sizes="100vw" className="fposter" />
+        <HeroPoster imageUrl={hero.imageUrl} />
         <HeroVideo
-          poster={hero.imageUrl || POSTER}
           sources={[
             { src: "/media/hero.webm", type: "video/webm" },
             { src: "/media/hero.mp4", type: "video/mp4" },
           ]}
         />
         <div className="fin">
-          <p className="eyebrow">{location.name} · {location.addressLine2 || location.town}</p>
+          <p className="eyebrow">
+            {location.name} · {location.addressLine2 || location.town}
+          </p>
           <h1 id="hero-t">{hero.title}</h1>
           <p className="fsub">{hero.intro}</p>
           <div className="fcta">
@@ -98,7 +103,11 @@ export default async function HomePage() {
                 {grid.map((s) => (
                   <li className="scard" key={s.slug}>
                     <Link className="simg" href={`/services/${s.slug}`} tabIndex={-1} aria-hidden="true">
-                      <ServiceImage slug={s.slug} imageUrl={s.imageUrl} sizes="(max-width: 640px) 92vw, (max-width: 1100px) 45vw, 280px" />
+                      <ServiceImage
+                        slug={s.slug}
+                        imageUrl={s.imageUrl}
+                        sizes="(max-width: 640px) 92vw, (max-width: 1100px) 45vw, 280px"
+                      />
                       {s.categoryName ? <span className="rtag">{s.categoryName}</span> : null}
                     </Link>
                     <div className="sbody">
@@ -112,7 +121,11 @@ export default async function HomePage() {
                     </div>
                     <div className="sfoot">
                       <span className="price">{priceLabel(s)}</span>
-                      <Link className="btn sm" href={`/book?service=${s.slug}`} aria-label={`Book ${s.name}, ${priceLabel(s)}`}>
+                      <Link
+                        className="btn sm"
+                        href={`/book?service=${s.slug}`}
+                        aria-label={`Book ${s.name}, ${priceLabel(s)}`}
+                      >
                         Book
                       </Link>
                     </div>
@@ -165,7 +178,13 @@ export default async function HomePage() {
           <section className="hsec" aria-labelledby="doc-t">
             <div className="card doc hdoc">
               {doctor.photoUrl ? (
-                <Image className="dphoto big" src={doctor.photoUrl} alt={`Photo of ${doctor.name}`} width={140} height={140} />
+                <Image
+                  className="dphoto big"
+                  src={doctor.photoUrl}
+                  alt={`Photo of ${doctor.name}`}
+                  width={140}
+                  height={140}
+                />
               ) : (
                 <span className="avatar big" aria-hidden="true">
                   {initials(doctor.name)}
@@ -180,7 +199,9 @@ export default async function HomePage() {
                 </p>
                 <p className="imc">
                   <Icon name="lock" size={16} />{" "}
-                  {doctor.imcNumber ? `Irish Medical Council registration no. ${doctor.imcNumber}` : "Irish Medical Council registration number: to be confirmed"}
+                  {doctor.imcNumber
+                    ? `Irish Medical Council registration no. ${doctor.imcNumber}`
+                    : "Irish Medical Council registration number: to be confirmed"}
                 </p>
                 {doctor.bio ? <p className="dbio">{doctor.bio}</p> : null}
                 {doctor.expertise.length ? (
@@ -222,7 +243,10 @@ export default async function HomePage() {
             </div>
             <div className="card">
               <h3>Confirm</h3>
-              <p className="mut small">Pay by card, Apple Pay or Google Pay, or at the clinic where offered. Free changes up to 24 hours before.</p>
+              <p className="mut small">
+                Pay by card, Apple Pay or Google Pay, or at the clinic where offered. Free changes up to 24
+                hours before.
+              </p>
             </div>
           </div>
         </section>
@@ -245,7 +269,12 @@ export default async function HomePage() {
                 {location.town} {location.eircode}
               </p>
               <div className="row" style={{ marginBottom: 16 }}>
-                <a className="btn ghost sm" href={directionsUrl(location)} target="_blank" rel="noopener noreferrer">
+                <a
+                  className="btn ghost sm"
+                  href={directionsUrl(location)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
                   <Icon name="map" /> Directions
                 </a>
                 {phone ? (
@@ -262,7 +291,11 @@ export default async function HomePage() {
                 </Link>
               </p>
             </div>
-            <MapEmbed src={mapsEmbedUrl(location)} address={addressLine(location)} directions={directionsUrl(location)} />
+            <MapEmbed
+              src={mapsEmbedUrl(location)}
+              address={addressLine(location)}
+              directions={directionsUrl(location)}
+            />
           </div>
         </section>
 
@@ -290,7 +323,8 @@ export default async function HomePage() {
         ) : null}
 
         <div className="alert red" style={{ marginTop: 18 }}>
-          <b>Medical emergency?</b> Call <b>112</b> or <b>999</b>, or go to your nearest Emergency Department. Do not book online.
+          <b>Medical emergency?</b> Call <b>112</b> or <b>999</b>, or go to your nearest Emergency Department.
+          Do not book online.
         </div>
       </div>
     </>

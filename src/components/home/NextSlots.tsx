@@ -12,10 +12,17 @@ const Ctx = createContext<State>(null);
 
 const todayDublin = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Dublin" }).format(new Date());
 function dayLabel(d: string): string {
-  const diff = Math.round((Date.parse(`${d}T12:00:00Z`) - Date.parse(`${todayDublin()}T12:00:00Z`)) / 86_400_000);
+  const diff = Math.round(
+    (Date.parse(`${d}T12:00:00Z`) - Date.parse(`${todayDublin()}T12:00:00Z`)) / 86_400_000,
+  );
   if (diff === 0) return "Today";
   if (diff === 1) return "Tomorrow";
-  return new Intl.DateTimeFormat("en-IE", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${d}T12:00:00Z`));
+  return new Intl.DateTimeFormat("en-IE", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  }).format(new Date(`${d}T12:00:00Z`));
 }
 
 /** Loads the next free slot for every service on the page in one request (always fresh, never cached). */
@@ -26,7 +33,11 @@ export function NextSlotsProvider({ slugs, children }: { slugs: string[]; childr
     if (!key) return;
     let alive = true;
     fetch(`/api/availability/next-batch?services=${encodeURIComponent(key)}`, { cache: "no-store" })
-      .then((r) => (r.ok ? (r.json() as Promise<Record<string, Next | null>>) : Promise.reject(new Error(String(r.status)))))
+      .then((r) =>
+        r.ok
+          ? (r.json() as Promise<Record<string, Next | null>>)
+          : Promise.reject(new Error(String(r.status))),
+      )
       .then((d) => alive && setData(d))
       .catch(() => alive && setData("error"));
     return () => {
