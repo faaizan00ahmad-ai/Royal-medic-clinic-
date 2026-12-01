@@ -19,7 +19,7 @@ import type { AnswerValue, Answers } from "@/lib/schemas/questionnaire";
 import type { KnownPatientSummary } from "@/server/domain/patients";
 import type { ResolvedQuestionnaire } from "@/server/domain/questionnaires/resolve";
 import { ageOn, dobLabel } from "@/lib/time";
-import { telHref } from "@/lib/format";
+import { coverLabel, isFromPrice, telHref } from "@/lib/format";
 
 export interface WizardService {
   slug: string;
@@ -875,7 +875,13 @@ export function Wizard(p: Props) {
               <dt>Date of birth</dt>
               <dd>{dobLabel(dob, todayDublin())}</dd>
               <dt>Price</dt>
-              <dd>{medicalCard ? "Confirmed by the clinic (not charged online)" : service.priceLabel}</dd>
+              <dd>
+                {medicalCard
+                  ? `${coverLabel(String(patient.coverType))}: fee confirmed by the clinic (not charged online)`
+                  : isFromPrice(service.priceLabel)
+                    ? `${service.priceLabel}, final fee confirmed at the clinic`
+                    : service.priceLabel}
+              </dd>
             </dl>
           </div>
           <div

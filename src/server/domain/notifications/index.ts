@@ -10,7 +10,7 @@ import { env } from "@/server/infra/env";
 import { getSetting } from "@/server/infra/settings";
 import { signManageToken } from "@/server/infra/tokens";
 import { DEFAULT_TEMPLATES, fillTemplate, type Placeholder, type TemplateKind } from "@/lib/emailTemplates";
-import { formatEuro } from "@/lib/format";
+import { paymentLine } from "@/lib/format";
 import { ageOn, dbDateToStr, fmtWhen } from "@/lib/time";
 import { buildIcs } from "./ics";
 import { signBookAgain } from "../patients";
@@ -140,18 +140,13 @@ function loadAppointment(id: string) {
 }
 
 function paymentText(a: ApptForEmail): string {
-  switch (a.paymentStatus) {
-    case "PAID":
-      return `${formatEuro(a.priceCents)} paid online`;
-    case "NOT_REQUIRED":
-      return "No payment needed online";
-    case "REFUNDED":
-      return "Your online payment has been refunded to the same card (5 to 10 days).";
-    case "PARTIALLY_REFUNDED":
-      return "Part of your online payment has been refunded to the same card.";
-    default:
-      return a.priceCents > 0 ? `${formatEuro(a.priceCents)} to pay at the clinic` : "Nothing to pay online";
-  }
+  return paymentLine({
+    paymentStatus: a.paymentStatus,
+    priceCents: a.priceCents,
+    priceText: a.service.priceText,
+    medicalCardDeclared: a.medicalCardDeclared,
+    coverType: a.patient?.coverType,
+  });
 }
 
 export function appointmentValues(a: ApptForEmail): Partial<Record<Placeholder, string>> {

@@ -12,6 +12,49 @@ export function priceLabel(s: { priceCents: number | null; priceText: string | n
   return "See pricing";
 }
 
+/** "From €30" style prices: the online/base amount is a minimum, the clinic confirms the final fee. */
+export function isFromPrice(priceText: string | null | undefined): boolean {
+  return /^\s*from\b/i.test(priceText ?? "");
+}
+
+/** Persona 6: name the card the patient actually declared (entitlements differ). */
+export function coverLabel(cover: string | null | undefined): string {
+  return cover === "GP_VISIT_CARD" ? "GP visit card" : "Medical card";
+}
+
+/**
+ * Payment line for confirmations and emails. "From" prices say the final fee is confirmed at the
+ * clinic; the online charge is never more than the base price.
+ */
+export function paymentLine(a: {
+  paymentStatus: string;
+  priceCents: number;
+  priceText?: string | null;
+  medicalCardDeclared?: boolean;
+  coverType?: string | null;
+}): string {
+  const euro = formatEuro(a.priceCents);
+  const from = isFromPrice(a.priceText);
+  switch (a.paymentStatus) {
+    case "PAID":
+      return from
+        ? `${euro} paid online (from ${euro}; the final fee is confirmed at the clinic)`
+        : `${euro} paid online`;
+    case "NOT_REQUIRED":
+      return "Nothing to pay online";
+    case "REFUNDED":
+      return "Your online payment has been refunded to the same card (5 to 10 days).";
+    case "PARTIALLY_REFUNDED":
+      return "Part of your online payment has been refunded to the same card.";
+    default:
+      if (a.medicalCardDeclared) return `${coverLabel(a.coverType)}: the clinic will confirm the fee`;
+      if (a.priceCents <= 0) return "Nothing to pay online";
+      return from
+        ? `From ${euro} to pay at the clinic; the final fee is confirmed at the clinic`
+        : `${euro} to pay at the clinic`;
+  }
+}
+
 /** Parse "60", "60.50", "€60" into cents; null if invalid. */
 export function parseEuroToCents(input: string): number | null {
   const t = input.replace(/[€\s,]/g, "");

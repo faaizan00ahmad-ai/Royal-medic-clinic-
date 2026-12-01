@@ -4,7 +4,7 @@ import { appointmentByToken, canChangeOnline } from "@/server/domain/booking";
 import { getBookingSettings } from "@/server/domain/content/booking";
 import { checkRate, devEmailMode } from "@/server/domain/security";
 import { MinimalShell } from "@/components/site/MinimalShell";
-import { formatEuro, telHref } from "@/lib/format";
+import { paymentLine, telHref } from "@/lib/format";
 import { fmtLong, fmtTime } from "@/lib/time";
 import { ManageActions } from "./ManageActions";
 
@@ -45,18 +45,13 @@ export default async function ManagePage({
   const paidOnline = a.payments.some((p) => p.status === "SUCCEEDED" && p.provider !== "CLINIC");
   const directions = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${a.location.addressLine2 ?? a.location.addressLine1}, ${a.location.town}, ${a.location.eircode}, Ireland`)}`;
   const gcal = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(`Royal Medics appointment (${a.reference})`)}&dates=${a.startsAt.toISOString().replace(/[-:]|\.\d{3}/g, "")}/${a.endsAt.toISOString().replace(/[-:]|\.\d{3}/g, "")}&location=${encodeURIComponent(`${a.location.addressLine2 ?? ""}, ${a.location.town} ${a.location.eircode}`)}`;
-  const payment =
-    a.paymentStatus === "PAID"
-      ? `${formatEuro(a.priceCents)} paid online`
-      : a.paymentStatus === "NOT_REQUIRED"
-        ? "Nothing to pay online"
-        : a.paymentStatus === "REFUNDED"
-          ? "Refunded"
-          : a.paymentStatus === "PARTIALLY_REFUNDED"
-            ? "Partly refunded"
-            : a.medicalCardDeclared
-              ? "Medical card: the clinic will confirm the fee"
-              : `${formatEuro(a.priceCents)} to pay at the clinic`;
+  const payment = paymentLine({
+    paymentStatus: a.paymentStatus,
+    priceCents: a.priceCents,
+    priceText: a.service.priceText,
+    medicalCardDeclared: a.medicalCardDeclared,
+    coverType: a.patient?.coverType,
+  });
 
   return (
     <MinimalShell>

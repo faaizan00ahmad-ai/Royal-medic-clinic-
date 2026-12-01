@@ -115,3 +115,34 @@ describe("rate-limit wait message (persona 8)", () => {
     expect(rateLimitedCopy(421)).toBe("Too many attempts. Please try again in 8 minutes.");
   });
 });
+
+describe("payment line (persona 6)", async () => {
+  const { paymentLine } = await import("@/lib/format");
+  it("names the declared card and explains 'from' prices", () => {
+    expect(
+      paymentLine({
+        paymentStatus: "UNPAID",
+        priceCents: 7000,
+        medicalCardDeclared: true,
+        coverType: "GP_VISIT_CARD",
+      }),
+    ).toBe("GP visit card: the clinic will confirm the fee");
+    expect(
+      paymentLine({
+        paymentStatus: "UNPAID",
+        priceCents: 7000,
+        medicalCardDeclared: true,
+        coverType: "MEDICAL_CARD",
+      }),
+    ).toBe("Medical card: the clinic will confirm the fee");
+    expect(paymentLine({ paymentStatus: "UNPAID", priceCents: 3000, priceText: "From €30" })).toBe(
+      "From €30 to pay at the clinic; the final fee is confirmed at the clinic",
+    );
+    expect(paymentLine({ paymentStatus: "PAID", priceCents: 10000, priceText: "From €100" })).toMatch(
+      /€100 paid online \(from €100; the final fee/,
+    );
+    expect(paymentLine({ paymentStatus: "UNPAID", priceCents: 6000, priceText: null })).toBe(
+      "€60 to pay at the clinic",
+    );
+  });
+});
