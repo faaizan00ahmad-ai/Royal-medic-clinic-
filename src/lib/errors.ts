@@ -21,6 +21,12 @@ export const ERROR_COPY: Record<string, string> = {
   UNKNOWN: "Something went wrong. Please try again, or phone the clinic.",
 };
 
+/** Persona 8: "Too many attempts. Please try again in 7 minutes." */
+export function rateLimitedCopy(seconds: number): string {
+  const m = Math.max(1, Math.ceil(seconds / 60));
+  return `Too many attempts. Please try again in ${m} minute${m === 1 ? "" : "s"}.`;
+}
+
 export function errorCopy(code: string | undefined): string {
   return (code && ERROR_COPY[code]) || ERROR_COPY.UNKNOWN!;
 }

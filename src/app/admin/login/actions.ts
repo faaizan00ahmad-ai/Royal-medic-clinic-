@@ -15,7 +15,6 @@ import {
 import { isDomainError } from "@/server/domain/errors";
 import { clientIpHash } from "@/server/domain/security";
 import { setSessionCookie } from "../_lib/auth";
-import { errorCopy } from "@/lib/errors";
 
 const fstr = (f: FormData, k: string) => {
   const v = f.get(k);
@@ -38,7 +37,7 @@ export async function loginAction(_s: FormState, form: FormData): Promise<FormSt
     await setSessionCookie(r.token);
     needs2fa = r.needs2fa;
   } catch (e) {
-    if (isDomainError(e) && e.code === "RATE_LIMITED") return { error: errorCopy("RATE_LIMITED") };
+    if (isDomainError(e) && e.code === "RATE_LIMITED") return { error: e.message };
     return { error: "Email, username or password is incorrect." };
   }
   redirect(needs2fa ? "/admin/login/2fa" : "/admin");
@@ -55,7 +54,7 @@ export async function twoFactorAction(_s: FormState, form: FormData): Promise<Fo
     return {
       error:
         isDomainError(e) && e.code === "RATE_LIMITED"
-          ? errorCopy("RATE_LIMITED")
+          ? e.message
           : "That code is not right. Try again, or use a recovery code.",
     };
   }

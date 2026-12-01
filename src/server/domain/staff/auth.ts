@@ -10,7 +10,8 @@ import QRCode from "qrcode";
 import { db } from "@/server/infra/db";
 import { decrypt, encrypt, randomToken, sha256Hex } from "@/server/infra/crypto";
 import { getSetting } from "@/server/infra/settings";
-import { limit } from "@/server/infra/rateLimit";
+import { limit, secondsUntilReset } from "@/server/infra/rateLimit";
+import { rateLimitedCopy } from "@/lib/errors";
 import { devAllowWeakPasswords, devSkip2fa } from "@/server/infra/devflags";
 import { DomainError } from "../errors";
 import { audit, type Actor, type StaffUser } from "../audit";
@@ -65,7 +66,7 @@ export async function signIn(
     !(await limit("loginIpAccount", `${meta.ipHash}:${e}`)) ||
     !(await limit("loginAccount", e))
   )
-    throw new DomainError("RATE_LIMITED");
+    throw new DomainError("RATE_LIMITED", rateLimitedCopy(secondsUntilReset("loginAccount")));
   // One field accepts an email address or a username.
   const user = e.includes("@")
     ? await db.user.findUnique({ where: { email: e } })
@@ -168,7 +169,8 @@ function totpFor(secretB32: string, email: string): TOTP {
 export async function verifySecondFactor(token: string, code: string, ipHash: string): Promise<string> {
   const s = await loadSession(token);
   if (!s || !s.needs2fa) throw new DomainError("UNAUTHENTICATED");
-  if (!(await limit("loginAccount", `2fa:${s.user.id}`))) throw new DomainError("RATE_LIMITED");
+  if (!(await limit("loginAccount", `2fa:${s.user.id}`)))
+    throw new DomainError("RATE_LIMITED", rateLimitedCopy(secondsUntilReset("loginAccount")));
   const user = await db.user.findUniqueOrThrow({ where: { id: s.user.id } });
   let ok = false;
   const clean = code.replace(/\s/g, "");

@@ -14,7 +14,7 @@ import {
 } from "@/server/domain/patients";
 import { resolveForService, type ResolvedQuestionnaire } from "@/server/domain/questionnaires/resolve";
 import { isDomainError, isLockContention } from "@/server/domain/errors";
-import { checkRate, clientIpHash } from "@/server/domain/security";
+import { checkRate, clientIpHash, rateLimitMessage } from "@/server/domain/security";
 import { kickJobs } from "@/server/domain/jobs";
 import { BookingSubmitSchema, HoldRequestSchema } from "@/lib/schemas/booking";
 import { fieldErrors } from "@/lib/schemas/patient";
@@ -47,7 +47,7 @@ export async function holdSlot(input: z.input<typeof HoldRequestSchema>): Promis
   const parsed = HoldRequestSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "VALIDATION", message: errorCopy("SLOT_INVALID") };
   if (!(await checkRate("holdIp")))
-    return { ok: false, error: "RATE_LIMITED", message: errorCopy("RATE_LIMITED") };
+    return { ok: false, error: "RATE_LIMITED", message: rateLimitMessage("holdIp") };
   try {
     const svc = await serviceBySlug(parsed.data.serviceSlug);
     if (!svc || !svc.bookableOnline)
@@ -135,7 +135,7 @@ export async function submit(payload: unknown): Promise<ActionResult<{ redirect:
       fields: fieldErrors(parsed.error),
     };
   if (!(await checkRate("submitIp")))
-    return { ok: false, error: "RATE_LIMITED", message: errorCopy("RATE_LIMITED") };
+    return { ok: false, error: "RATE_LIMITED", message: rateLimitMessage("submitIp") };
   const jar = await cookies();
   const holdToken = jar.get(HOLD_COOKIE)?.value;
   if (!holdToken) return { ok: false, error: "HOLD_EXPIRED", message: errorCopy("HOLD_EXPIRED") };

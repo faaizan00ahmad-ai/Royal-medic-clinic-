@@ -1,7 +1,7 @@
 "use server";
 import { after } from "next/server";
 import { createEnquiry, EnquirySchema } from "@/server/domain/enquiries";
-import { checkRate } from "@/server/domain/security";
+import { checkRate, rateLimitMessage } from "@/server/domain/security";
 import { kickJobs } from "@/server/domain/jobs";
 import { fieldErrors } from "@/lib/schemas/patient";
 import { errorCopy, type ActionResult } from "@/lib/errors";
@@ -24,7 +24,7 @@ export async function sendEnquiry(_prev: ActionResult | null, form: FormData): P
       fields: fieldErrors(parsed.error),
     };
   if (!(await checkRate("contactIp")))
-    return { ok: false, error: "RATE_LIMITED", message: errorCopy("RATE_LIMITED") };
+    return { ok: false, error: "RATE_LIMITED", message: rateLimitMessage("contactIp") };
   await createEnquiry(parsed.data);
   after(kickJobs);
   return { ok: true, data: null };

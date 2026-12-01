@@ -21,6 +21,12 @@ export async function hit(
   return { ok: count <= limit, count };
 }
 
+/** Seconds until the current fixed window for `kind` resets (persona 8: tell people how long to wait). */
+export function secondsUntilReset(kind: keyof typeof LIMITS, now = Date.now()): number {
+  const win = LIMITS[kind][1];
+  return Math.max(1, win - (Math.floor(now / 1000) % win));
+}
+
 export function rlKey(kind: string, id: string): string {
   return `${kind}:${sha256Hex(id + (process.env.IP_HASH_SALT ?? "")).slice(0, 32)}`;
 }
@@ -44,6 +50,8 @@ export async function limit(kind: keyof typeof LIMITS, id: string): Promise<bool
   if (process.env.E2E === "true" && process.env.NODE_ENV !== "production") return true;
   // Local development: everyone on this machine shares one IP bucket (several testers, e2e), so
   // limits are 50x looser outside production. Production limits are unchanged.
-  const factor = process.env.NODE_ENV === "production" ? 1 : 50;
+  // V-8: RATE_LIMIT_STRICT=true applies the real production limits locally (for verification).
+  const strict = process.env.NODE_ENV === "production" || process.env.RATE_LIMIT_STRICT === "true";
+  const factor = strict ? 1 : 50;
   return (await hit(rlKey(kind, id), max * factor, win)).ok;
 }

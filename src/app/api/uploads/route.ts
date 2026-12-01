@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { findHold } from "@/server/domain/booking";
 import { deleteUploadForHold, processUpload } from "@/server/domain/uploads";
 import { isDomainError } from "@/server/domain/errors";
-import { checkRate, sameOrigin } from "@/server/domain/security";
+import { checkRate, rateLimitMessage, sameOrigin } from "@/server/domain/security";
 import { errorCopy } from "@/lib/errors";
 
 export const runtime = "nodejs";
@@ -15,7 +15,7 @@ const json = (body: object, status = 200) =>
 /** Patient document upload, bound to the browser's active hold (rm_hold cookie). */
 export async function POST(req: Request) {
   if (!sameOrigin(req)) return json({ message: errorCopy("FORBIDDEN") }, 403);
-  if (!(await checkRate("uploadIp"))) return json({ message: errorCopy("RATE_LIMITED") }, 429);
+  if (!(await checkRate("uploadIp"))) return json({ message: rateLimitMessage("uploadIp") }, 429);
   const hold = await findHold((await cookies()).get("rm_hold")?.value);
   if (!hold) return json({ message: errorCopy("HOLD_EXPIRED") }, 401);
   const len = Number(req.headers.get("content-length") ?? 0);

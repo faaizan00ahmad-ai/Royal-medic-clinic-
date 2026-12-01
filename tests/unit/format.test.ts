@@ -107,3 +107,11 @@ describe("date of birth display (persona 3)", () => {
     expect(dobLabel("1959-12-07", "2026-12-01")).toBe("7 December 1959 (age 66)");
   });
 });
+
+describe("rate-limit wait message (persona 8)", () => {
+  it("says how many minutes to wait", async () => {
+    const { rateLimitedCopy } = await import("@/lib/errors");
+    expect(rateLimitedCopy(30)).toBe("Too many attempts. Please try again in 1 minute.");
+    expect(rateLimitedCopy(421)).toBe("Too many attempts. Please try again in 8 minutes.");
+  });
+});
