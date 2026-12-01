@@ -14,8 +14,21 @@ export function ShieldSvg({ id = "cp" }: { id?: string }) {
         <rect width="100" height="120" fill="#17335b" />
         <path d="M0 66 Q50 58 100 66 V120 H0Z" fill="#9b1c2b" />
       </g>
-      <path d="M21 46 H35 L39 38 L44 56 L49 31 L53 46 H61" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M63 20 C63 32 69 32 69 40 M73 20 C73 32 69 32 69 40 M69 40 V54 C69 66 49 64 49 74" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" />
+      <path
+        d="M21 46 H35 L39 38 L44 56 L49 31 L53 46 H61"
+        fill="none"
+        stroke="#fff"
+        strokeWidth="2.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M63 20 C63 32 69 32 69 40 M73 20 C73 32 69 32 69 40 M69 40 V54 C69 66 49 64 49 74"
+        fill="none"
+        stroke="#fff"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+      />
       <circle cx="63" cy="18" r="2.4" fill="#fff" />
       <circle cx="73" cy="18" r="2.4" fill="#fff" />
       <circle cx="49" cy="79" r="6" fill="none" stroke="#fff" strokeWidth="2.5" />
