@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   csvCell,
+  EIRCODE_ROUTING_KEYS,
+  eircodeProblem,
   formatEuro,
   normaliseEircode,
   normalisePhone,
@@ -24,6 +26,15 @@ describe("format helpers", () => {
     expect(normaliseEircode("x91w68e")).toBe("X91 W68E");
     expect(normaliseEircode("D6W 1234")).toBe("D6W 1234");
     expect(normaliseEircode("B12 3456")).toBeNull();
+    // Right shape, but not a real routing key.
+    expect(normaliseEircode("A11 W68E")).toBeNull();
+    expect(normaliseEircode("X99 W68E")).toBeNull();
+    expect(normaliseEircode("x42 ac12")).toBe("X42 AC12");
+    expect(EIRCODE_ROUTING_KEYS.size).toBe(139);
+    expect(eircodeProblem("X91 W68E")).toBeNull();
+    expect(eircodeProblem("")).toMatch(/Enter your Eircode/);
+    expect(eircodeProblem("X91")).toMatch(/7 characters/);
+    expect(eircodeProblem("A11 W68E")).toMatch(/A11 is not an Irish Eircode area/);
   });
   it("phone to E.164", () => {
     expect(normalisePhone("086 123 4567")).toBe("+353861234567");

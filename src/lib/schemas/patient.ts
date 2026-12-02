@@ -1,6 +1,6 @@
 /** Patient registration schema (patient-requirements.md §1), shared by client and server. */
 import { z } from "zod";
-import { normaliseEircode, normalisePhone } from "@/lib/format";
+import { eircodeProblem, normaliseEircode, normalisePhone } from "@/lib/format";
 import { ageOn, isDateStr } from "@/lib/time";
 
 export const SEX_AT_BIRTH = ["FEMALE", "MALE", "INTERSEX"] as const;
@@ -69,7 +69,7 @@ export const PatientBaseSchema = z.object({
     .transform((v, ctx) => {
       const e = normaliseEircode(v);
       if (!e) {
-        ctx.addIssue({ code: "custom", message: "Enter a valid Eircode, e.g. X91 W68E" });
+        ctx.addIssue({ code: "custom", message: eircodeProblem(v) ?? "Enter a valid Eircode" });
         return z.NEVER;
       }
       return e;

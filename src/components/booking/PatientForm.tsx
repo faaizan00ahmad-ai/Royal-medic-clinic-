@@ -119,7 +119,10 @@ export function PatientForm({
         {field("addressLine1", "Address line 1", { auto: "address-line1" })}
         {field("addressLine2", "Address line 2", { auto: "address-line2", required: false })}
         {field("town", "Town or city", { auto: "address-level2" })}
-        {field("eircode", "Eircode", { auto: "postal-code", hint: "e.g. X91 W68E" })}
+        {field("eircode", "Eircode", {
+          auto: "postal-code",
+          hint: "e.g. X91 W68E. Don't know it? Look it up free at finder.eircode.ie",
+        })}
       </div>
 
       {minor ? (
