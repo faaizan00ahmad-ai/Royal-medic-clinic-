@@ -5,7 +5,7 @@ import { Icon, type IconName } from "@/components/ui/Icon";
 import { HoursBlock } from "@/components/site/Hours";
 import { HeroVideo } from "@/components/site/HeroVideo";
 import { MapEmbed } from "@/components/site/MapEmbed";
-import { DayPickerCard, NextAvailableCard } from "@/components/site/NextAvailable";
+import { QuickBook } from "@/components/home/QuickBook";
 import { ServiceImage } from "@/components/site/ServiceImage";
 import { Reviews } from "@/components/site/Reviews";
 import { NextSlotBadge, NextSlotsProvider } from "@/components/home/NextSlots";
@@ -50,7 +50,6 @@ export default async function HomePage() {
     getReviews(),
     getFaqs(),
   ]);
-  const main = services[0];
   const doctor = doctors[0];
   const phone = location.phones[0] ?? "";
   const grid = services.slice(0, 12);
@@ -72,32 +71,37 @@ export default async function HomePage() {
           </p>
           <h1 id="hero-t">{hero.title}</h1>
           <p className="fsub">{hero.intro}</p>
-          <div className="fcta">
-            <Link className="btn book" href="/book">
-              Book now
-            </Link>
-            {phone ? (
-              <a className="btn glass" href={telHref(phone)}>
+          {phone ? (
+            <p className="fcall">
+              Prefer to talk?{" "}
+              <a href={telHref(phone)}>
                 <Icon name="phone" /> Call {phone}
               </a>
-            ) : null}
-          </div>
+            </p>
+          ) : null}
         </div>
       </section>
 
       <div className="hbody">
-        {/* 2. Services, straight after the hero: everything here leads into the booking wizard. */}
+        {/* 2. Quick booking, directly under the video: service + day, then straight to the times. */}
+        <section className="qbsec" aria-labelledby="qb-t">
+          <h2 id="qb-t">Book an appointment</h2>
+          <QuickBook
+            services={services.map((s) => ({ slug: s.slug, name: s.name, priceLabel: priceLabel(s) }))}
+          />
+        </section>
+
+        {/* 3. Services. */}
         <section className="hsec" aria-labelledby="svc-t">
           <div className="hhead">
             <div>
-              <p className="eyebrow">Book online</p>
-              <h2 id="svc-t">Choose a service</h2>
+              <h2 id="svc-t">Our services</h2>
             </div>
             <Link className="small" href="/services">
               All services and prices
             </Link>
           </div>
-          <div className="svcwrap">
+          <div>
             <NextSlotsProvider slugs={grid.map((s) => s.slug)}>
               <ul className="svcgrid">
                 {grid.map((s) => (
@@ -133,22 +137,6 @@ export default async function HomePage() {
                 ))}
               </ul>
             </NextSlotsProvider>
-            {main ? (
-              <aside className="svcside" aria-label="Next available appointment">
-                <NextAvailableCard
-                  service={main.slug}
-                  serviceName={main.name}
-                  meta={`${doctor ? `with ${doctor.name} · ` : ""}${main.durationMin} min · ${priceLabel(main)}`}
-                />
-                <DayPickerCard
-                  service={main.slug}
-                  serviceName={main.name}
-                  doctorName={doctor?.name ?? ""}
-                  priceLabel={priceLabel(main)}
-                  durationMin={main.durationMin}
-                />
-              </aside>
-            ) : null}
           </div>
         </section>
 

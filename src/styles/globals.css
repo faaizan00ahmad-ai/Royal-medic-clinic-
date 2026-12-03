@@ -3527,3 +3527,72 @@ section[aria-labelledby^="st"] > h2:first-child {
     padding: var(--s-16) 20px;
   }
 }
+
+/* ── Home: minimal hero + quick-book bar under the video (Dec 2026) ── */
+.fhero .fcall {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: var(--t-16);
+}
+.fhero .fcall a {
+  color: #fff;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-underline-offset: 3px;
+}
+.qbsec {
+  padding: var(--s-8) 0 var(--s-24);
+  border-bottom: 1px solid var(--line);
+}
+.qbsec h2 {
+  font-size: var(--t-20);
+  margin: 0 0 var(--s-12);
+}
+.qbook {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto;
+  gap: var(--s-12);
+  align-items: end;
+}
+.qfield {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--mut);
+}
+.qfield select {
+  min-height: 54px;
+  width: 100%;
+  padding: 0 40px 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background-color: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--t-16);
+  font-weight: 600;
+}
+.qfield select:disabled {
+  color: var(--mut);
+}
+.qbook .qgo {
+  min-height: 54px;
+  padding: 0 32px;
+  font-size: var(--t-16);
+}
+@media (max-width: 799px) {
+  .qbook {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .qbook .qgo {
+    width: 100%;
+  }
+  .qbsec {
+    padding-top: var(--s-4);
+  }
+}
