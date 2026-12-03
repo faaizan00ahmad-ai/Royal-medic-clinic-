@@ -11,9 +11,14 @@ export interface ProviderEnv {
   RESEND_API_KEY?: string;
   SMTP_HOST?: string;
   NODE_ENV?: string;
+  /** CLIENT DEMO: DEMO_MODE=true forces the console provider (nothing is ever sent). */
+  DEMO_MODE?: string;
 }
 
+const demo = (e: ProviderEnv) => e.DEMO_MODE === "true" || e.DEMO_MODE === "1";
+
 export function selectEmailProvider(e: ProviderEnv): EmailProviderName {
+  if (demo(e)) return "console";
   if (e.RESEND_API_KEY) return "resend";
   if (e.SMTP_HOST) return "smtp";
   return "console";
@@ -24,6 +29,7 @@ export function selectEmailProvider(e: ProviderEnv): EmailProviderName {
  * sent (console provider) and never in production.
  */
 export function devEmailShortcutsEnabled(e: ProviderEnv & { VERCEL_ENV?: string }): boolean {
+  if (demo(e)) return true; // demo: show codes/links on screen, since no email is sent
   return selectEmailProvider(e) === "console" && e.NODE_ENV !== "production" && e.VERCEL_ENV !== "production";
 }
 

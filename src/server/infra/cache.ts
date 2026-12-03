@@ -1,6 +1,7 @@
 import "server-only";
 import { revalidateTag, unstable_cache } from "next/cache";
 import { log } from "./logger";
+import { isDemo } from "./demo";
 
 /** Per-entity cache tags (architecture.md §10.2). Availability never uses these caches. */
 export const TAGS = {
@@ -70,5 +71,8 @@ export function cached<A extends unknown[], R>(
   key: string[],
   tags: string[],
 ) {
+  // CLIENT DEMO: the embedded database is created per server process (and differently at build
+  // time), so cached rows from another database must never be served: read it directly.
+  if (isDemo()) return fn;
   return unstable_cache(fn, key, { tags, revalidate: SAFETY_REVALIDATE_SEC });
 }

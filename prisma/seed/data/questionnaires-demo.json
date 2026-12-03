@@ -1,0 +1,1291 @@
+{
+  "meta": {
+    "status": "DRAFT FOR CLINICAL REVIEW",
+    "notice": "This is patient intake to inform the doctor, not a triage or diagnostic tool. The clinic's doctor must review and approve every questionnaire, question and safety message before go-live, and record the approval in admin.",
+    "generated": "2026-11-29",
+    "conventions": {
+      "types": [
+        "text",
+        "textarea",
+        "yesno",
+        "single",
+        "multi",
+        "scale",
+        "date",
+        "file"
+      ],
+      "yesnoValues": [
+        "yes",
+        "no"
+      ],
+      "options": "Array of {value,label}. Store value. Show label. Version the label with the answer.",
+      "showIf": "{questionId, equals} or {questionId, in:[...]}. For multi answers, 'in' means any selected value matches. questionId may use the 'patient.' prefix to reference registration fields (e.g. patient.sexAtBirth). Hidden questions are never required.",
+      "redFlag": "{when:{equals|in|gte}, severity:'emergency'|'urgent', message}. Show the message on screen as soon as the condition matches. Never block, diagnose or score. Store and highlight to the clinician. Never send by email.",
+      "scale": "min and max included (0 to 10 unless stated).",
+      "file": "accept = MIME types. multiple = several files. maxSizeMb default 10. Store privately (signed URLs, clinician access only).",
+      "serviceKeys": "Service slugs from research-seo-content.md section 1.3. '*' = attach to every bookable service. Aliases (e.g. phone-consultation, sick-certificate) map the prototype's existing services.",
+      "scores": "AUDIT-C (g_audit1-3, 0-12) and PHQ-2 (phq1+phq2, 0-6) may be computed for the clinician view only. Patients do not see scores."
+    },
+    "ageRules": "PENDING Dr Khalid's approval: smoking, alcohol and recreational-drug questions are hidden under 12; occupation under 16; pregnancy under 12 and for patients recorded male at birth. Bands use patient.ageBand: child (<12), young-teen (12-15), older-teen (16-17), adult (18+)."
+  },
+  "questionnaires": [
+    {
+      "key": "general",
+      "title": "General pre-consultation health questionnaire",
+      "serviceKeys": [
+        "*"
+      ],
+      "general": true,
+      "status": "draft_for_clinical_review",
+      "version": 1,
+      "sections": [
+        {
+          "title": "Before you start",
+          "questions": [
+            {
+              "id": "g_emergency_check",
+              "label": "Do you have any of these right now?",
+              "type": "multi",
+              "required": true,
+              "options": [
+                {
+                  "value": "chest_pain",
+                  "label": "Severe chest pain, or chest pain spreading to the arm, jaw or back"
+                },
+                {
+                  "value": "breathing",
+                  "label": "Severe difficulty breathing"
+                },
+                {
+                  "value": "stroke",
+                  "label": "Face drooping, arm or leg weakness, or slurred speech"
+                },
+                {
+                  "value": "bleeding",
+                  "label": "Bleeding that will not stop"
+                },
+                {
+                  "value": "collapse",
+                  "label": "Fainting, collapse or a seizure"
+                },
+                {
+                  "value": "allergy",
+                  "label": "Swelling of the lips, tongue or throat"
+                },
+                {
+                  "value": "selfharm",
+                  "label": "Thoughts of ending your life, with a plan"
+                },
+                {
+                  "value": "none",
+                  "label": "None of these"
+                }
+              ],
+              "help": "This is not a diagnosis. It checks that this booking is the right place for you today.",
+              "redFlag": {
+                "when": {
+                  "in": [
+                    "chest_pain",
+                    "breathing",
+                    "stroke",
+                    "bleeding",
+                    "collapse",
+                    "allergy",
+                    "selfharm"
+                  ]
+                },
+                "severity": "emergency",
+                "message": "If this is happening now, do not wait for your appointment. Call 112 or 999, or go to your nearest Emergency Department. Royal Medics is not an emergency service. You can still save your answers so the doctor can see them."
+              }
+            }
+          ]
+        },
+        {
+          "title": "Reason for your visit",
+          "questions": [
+            {
+              "id": "g_reason",
+              "label": "What is the main reason for your visit?",
+              "type": "textarea",
+              "required": true,
+              "help": "A few words is fine, e.g. \"sore throat for 4 days\" or \"blood pressure check\"."
+            }
+          ]
+        },
+        {
+          "title": "Medicines and allergies",
+          "questions": [
+            {
+              "id": "g_meds",
+              "label": "Do you take any medicines or supplements (including the contraceptive pill, inhalers, creams, herbal or online products)?",
+              "type": "yesno",
+              "required": true
+            },
+            {
+              "id": "g_meds_list",
+              "label": "Please list them with the dose if you know it",
+              "type": "textarea",
+              "required": true,
+              "showIf": {
+                "questionId": "g_meds",
+                "equals": "yes"
+              },
+              "help": "You can also upload a photo of your prescription or boxes at the end."
+            },
+            {
+              "id": "g_allergies",
+              "label": "Do you have any allergies to medicines, foods, latex, plasters or anything else?",
+              "type": "yesno",
+              "required": true
+            },
+            {
+              "id": "g_allergy_list",
+              "label": "What are you allergic to?",
+              "type": "text",
+              "required": true,
+              "showIf": {
+                "questionId": "g_allergies",
+                "equals": "yes"
+              }
+            },
+            {
+              "id": "g_allergy_reaction",
+              "label": "What happened when you reacted (e.g. rash, swelling, breathing difficulty)?",
+              "type": "textarea",
+              "required": true,
+              "showIf": {
+                "questionId": "g_allergies",
+                "equals": "yes"
+              }
+            }
+          ]
+        },
+        {
+          "title": "Supporting documents (optional)",
+          "questions": [
+            {
+              "id": "g_uploads",
+              "label": "Upload previous blood results, reports, referral letters or relevant clinical photos",
+              "type": "file",
+              "required": false,
+              "multiple": true,
+              "accept": [
+                "application/pdf",
+                "image/jpeg",
+                "image/png",
+                "image/heic"
+              ],
+              "maxSizeMb": 10,
+              "help": "Files are stored securely and seen only by the clinic team. Please do not upload photos of intimate areas. The doctor will examine you in person, with a chaperone available."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "gp-consultation",
+      "title": "GP consultation",
+      "serviceKeys": [
+        "gp-consultation",
+        "phone-consultation",
+        "sick-certificate"
+      ],
+      "general": false,
+      "status": "draft_for_clinical_review",
+      "version": 1,
+      "sections": [
+        {
+          "title": "About this appointment",
+          "questions": [
+            {
+              "id": "gp_type",
+              "label": "What is this appointment mainly for?",
+              "type": "single",
+              "required": true,
+              "options": [
+                {
+                  "value": "new",
+                  "label": "A new problem"
+                },
+                {
+                  "value": "ongoing",
+                  "label": "Review of an ongoing condition"
+                },
+                {
+                  "value": "prescription",
+                  "label": "Repeat prescription or medication review"
+                },
+                {
+                  "value": "certificate",
+                  "label": "Sick or fitness-to-work certificate"
+                },
+                {
+                  "value": "form",
+                  "label": "A form or medical report"
+                },
+                {
+                  "value": "referral",
+                  "label": "Referral to a specialist"
+                },
+                {
+                  "value": "results",
+                  "label": "Discussing test results"
+                },
+                {
+                  "value": "other",
+                  "label": "Something else"
+                }
+              ]
+            },
+            {
+              "id": "gp_cert_seen",
+              "label": "Have you been seen by a Royal Medics doctor for this illness in the last 7 days?",
+              "type": "yesno",
+              "required": true,
+              "showIf": {
+                "questionId": "gp_type",
+                "in": [
+                  "certificate"
+                ]
+              },
+              "help": "Certificates are issued after the doctor has assessed you. If you have not been seen, this appointment will be a full consultation."
+            },
+            {
+              "id": "gp_cert_dates",
+              "label": "Which dates do you need the certificate to cover?",
+              "type": "text",
+              "required": true,
+              "showIf": {
+                "questionId": "gp_type",
+                "in": [
+                  "certificate"
+                ]
+              }
+            },
+            {
+              "id": "gp_referral_to",
+              "label": "Which specialty or hospital, if you know?",
+              "type": "text",
+              "required": false,
+              "showIf": {
+                "questionId": "gp_type",
+                "in": [
+                  "referral"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "urgent-care",
+      "title": "Urgent care (same day)",
+      "serviceKeys": [
+        "urgent-care"
+      ],
+      "general": false,
+      "status": "draft_for_clinical_review",
+      "version": 1,
+      "sections": [
+        {
+          "title": "Safety check",
+          "questions": [
+            {
+              "id": "urg_emergency",
+              "label": "Do you have any of these now?",
+              "type": "multi",
+              "required": true,
+              "options": [
+                {
+                  "value": "chest",
+                  "label": "Chest pain or pressure"
+                },
+                {
+                  "value": "breath",
+                  "label": "Struggling to breathe or unable to finish sentences"
+                },
+                {
+                  "value": "blue",
+                  "label": "Blue, grey or very pale lips or skin"
+                },
+                {
+                  "value": "fast",
+                  "label": "Face drooping, arm weakness or speech problems"
+                },
+                {
+                  "value": "headache",
+                  "label": "Sudden, severe \"worst ever\" headache"
+                },
+                {
+                  "value": "confused",
+                  "label": "New confusion, or very drowsy and hard to wake"
+                },
+                {
+                  "value": "rash",
+                  "label": "A rash that does not fade when a glass is pressed on it, with fever"
+                },
+                {
+                  "value": "bleeding",
+                  "label": "Heavy bleeding that will not stop"
+                },
+                {
+                  "value": "injury",
+                  "label": "Serious injury, suspected broken bone with deformity, or a deep wound"
+                },
+                {
+                  "value": "none",
+                  "label": "None of these"
+                }
+              ],
+              "redFlag": {
+                "when": {
+                  "in": [
+                    "chest",
+                    "breath",
+                    "blue",
+                    "fast",
+                    "headache",
+                    "confused",
+                    "rash",
+                    "bleeding",
+                    "injury"
+                  ]
+                },
+                "severity": "emergency",
+                "message": "If this is happening now, do not wait for your appointment. Call 112 or 999, or go to your nearest Emergency Department. Royal Medics is not an emergency service. You can still save your answers so the doctor can see them."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "chest-pain-cardiac",
+      "title": "Chest pain and cardiac assessment",
+      "serviceKeys": [
+        "chest-pain-cardiac-assessment",
+        "heart-screening"
+      ],
+      "general": false,
+      "status": "draft_for_clinical_review",
+      "version": 1,
+      "sections": [
+        {
+          "title": "Safety check",
+          "questions": [
+            {
+              "id": "cp_now",
+              "label": "Do you have chest pain now, or in the last 12 hours have you had chest pain that was severe, crushing or spreading to your arm, jaw, neck or back, or came with sweating, feeling sick or breathlessness?",
+              "type": "yesno",
+              "required": true,
+              "redFlag": {
+                "when": {
+                  "equals": "yes"
+                },
+                "severity": "emergency",
+                "message": "This could be a heart problem that needs emergency care. If this is happening now, do not wait for your appointment. Call 112 or 999, or go to your nearest Emergency Department. Royal Medics is not an emergency service. You can still save your answers so the doctor can see them."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "palpitations",
+      "title": "Palpitations assessment",
+      "serviceKeys": [
+        "palpitations-assessment"
+      ],
+      "general": false,
+      "status": "draft_for_clinical_review",
+      "version": 1,
+      "sections": [
+        {
+          "title": "Safety check",
+          "questions": [
+            {
+              "id": "palp_now",
+              "label": "Are you having palpitations now together with chest pain, severe breathlessness, fainting or feeling very unwell?",
+              "type": "yesno",
+              "required": true,
+              "redFlag": {
+                "when": {
+                  "equals": "yes"
+                },
+                "severity": "emergency",
+                "message": "If this is happening now, do not wait for your appointment. Call 112 or 999, or go to your nearest Emergency Department. Royal Medics is not an emergency service. You can still save your answers so the doctor can see them."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "respiratory",
+      "title": "Respiratory assessment",
+      "serviceKeys": [
+        "respiratory-assessment"
+      ],
+      "general": false,
+      "status": "draft_for_clinical_review",
+      "version": 1,
+      "sections": [
+        {
+          "title": "Safety check",
+          "questions": [
+            {
+              "id": "resp_emergency",
+              "label": "Do you have any of these now?",
+              "type": "multi",
+              "required": true,
+              "options": [
+                {
+                  "value": "breath",
+                  "label": "Struggling to breathe or unable to finish sentences"
+                },
+                {
+                  "value": "blue",
+                  "label": "Blue or grey lips"
+                },
+                {
+                  "value": "chest",
+                  "label": "Chest pain"
+                },
+                {
+                  "value": "blood",
+                  "label": "Coughing up more than a teaspoon of blood"
+                },
+                {
+                  "value": "inhaler",
+                  "label": "Asthma reliever inhaler not helping"
+                },
+                {
+                  "value": "none",
+                  "label": "None of these"
+                }
+              ],
+              "redFlag": {
+                "when": {
+                  "in": [
+                    "breath",
+                    "blue",
+                    "chest",
+                    "blood",
+                    "inhaler"
+                  ]
+                },
+                "severity": "emergency",
+                "message": "If this is happening now, do not wait for your appointment. Call 112 or 999, or go to your nearest Emergency Department. Royal Medics is not an emergency service. You can still save your answers so the doctor can see them."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "endocrine",
+      "title": "Endocrine check-up (diabetes and thyroid)",
+      "serviceKeys": [
+        "endocrine-check-up",
+        "diabetes-check"
+      ],
+      "general": false,
+      "status": "draft_for_clinical_review",
+      "version": 1,
+      "sections": [
+        {
+          "title": "Safety check",
+          "questions": [
+            {
+              "id": "endo_dka",
+              "label": "Do you have diabetes and, right now, vomiting, tummy pain, fast or deep breathing, confusion or very high sugar readings that will not come down?",
+              "type": "yesno",
+              "required": true,
+              "redFlag": {
+                "when": {
+                  "equals": "yes"
+                },
+                "severity": "emergency",
+                "message": "If this is happening now, do not wait for your appointment. Call 112 or 999, or go to your nearest Emergency Department. Royal Medics is not an emergency service. You can still save your answers so the doctor can see them."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "womens-health",
+      "title": "Women's health",
+      "serviceKeys": [
+        "womens-health",
+        "smear-test"
+      ],
+      "general": false,
+      "status": "draft_for_clinical_review",
+      "version": 1,
+      "sections": [
+        {
+          "title": "Safety check",
+          "questions": [
+            {
+              "id": "wh_emergency",
+              "label": "Do you have any of these now?",
+              "type": "multi",
+              "required": true,
+              "options": [
+                {
+                  "value": "ectopic",
+                  "label": "Possibly pregnant with severe pain low in the tummy on one side, or shoulder-tip pain"
+                },
+                {
+                  "value": "bleeding",
+                  "label": "Very heavy bleeding (soaking a pad every hour) with dizziness or fainting"
+                },
+                {
+                  "value": "fever",
+                  "label": "Severe pelvic pain with fever"
+                },
+                {
+                  "value": "none",
+                  "label": "None of these"
+                }
+              ],
+              "redFlag": {
+                "when": {
+                  "in": [
+                    "ectopic",
+                    "bleeding",
+                    "fever"
+                  ]
+                },
+                "severity": "emergency",
+                "message": "If this is happening now, do not wait for your appointment. Call 112 or 999, or go to your nearest Emergency Department. Royal Medics is not an emergency service. You can still save your answers so the doctor can see them."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "mens-health",
+      "title": "Men's health",
+      "serviceKeys": [
+        "mens-health",
+        "mens-health-package"
+      ],
+      "general": false,
+      "status": "draft_for_clinical_review",
+      "version": 1,
+      "sections": [
+        {
+          "title": "Safety check",
+          "questions": [
+            {
+              "id": "mh_emergency",
+              "label": "Do you have any of these now?",
+              "type": "multi",
+              "required": true,
+              "options": [
+                {
+                  "value": "torsion",
+                  "label": "Sudden, severe pain in a testicle (started within the last few hours)"
+                },
+                {
+                  "value": "retention",
+                  "label": "Unable to pass urine at all, with a painful swollen bladder"
+                },
+                {
+                  "value": "priapism",
+                  "label": "An erection lasting more than 4 hours"
+                },
+                {
+                  "value": "none",
+                  "label": "None of these"
+                }
+              ],
+              "redFlag": {
+                "when": {
+                  "in": [
+                    "torsion",
+                    "retention",
+                    "priapism"
+                  ]
+                },
+                "severity": "emergency",
+                "message": "If this is happening now, do not wait for your appointment. Call 112 or 999, or go to your nearest Emergency Department. Royal Medics is not an emergency service. You can still save your answers so the doctor can see them."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "sti-screening",
+      "title": "STI screening",
+      "serviceKeys": [
+        "sti-screening"
+      ],
+      "general": false,
+      "status": "draft_for_clinical_review",
+      "version": 1,
+      "sections": [
+        {
+          "title": "Time-sensitive check",
+          "questions": [
+            {
+              "id": "sti_pep",
+              "label": "In the last 72 hours, have you had sex that might have put you at risk of HIV (for example condomless sex with someone who has HIV or whose status you do not know, or a sexual assault)?",
+              "type": "yesno",
+              "required": true,
+              "redFlag": {
+                "when": {
+                  "equals": "yes"
+                },
+                "severity": "urgent",
+                "message": "Medicine to prevent HIV (PEP) works best as soon as possible and must be started within 72 hours. Please do not wait for this appointment: go to an Emergency Department or a public STI clinic today. Call 112 or 999 if you are in danger."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "occupational-health",
+      "title": "Occupational health assessment",
+      "serviceKeys": [
+        "occupational-health",
+        "medicals",
+        "driving-medical"
+      ],
+      "general": false,
+      "status": "draft_for_clinical_review",
+      "version": 1,
+      "sections": [
+        {
+          "title": "Your assessment",
+          "questions": [
+            {
+              "id": "occ_type",
+              "label": "What type of assessment do you need?",
+              "type": "single",
+              "required": true,
+              "options": [
+                {
+                  "value": "driving",
+                  "label": "Driving licence medical report (NDLS)"
+                },
+                {
+                  "value": "spsv",
+                  "label": "Taxi or SPSV medical"
+                },
+                {
+                  "value": "pre_employment",
+                  "label": "Pre-employment medical"
+                },
+                {
+                  "value": "fitness",
+                  "label": "Fitness to work or return to work"
+                },
+                {
+                  "value": "work_problem",
+                  "label": "Health problem related to work"
+                },
+                {
+                  "value": "sport",
+                  "label": "Sports or fitness medical"
+                },
+                {
+                  "value": "travel",
+                  "label": "Pre-travel medical form"
+                },
+                {
+                  "value": "other",
+                  "label": "Other"
+                }
+              ]
+            },
+            {
+              "id": "occ_licence_group",
+              "label": "Which licence category?",
+              "type": "single",
+              "required": true,
+              "showIf": {
+                "questionId": "occ_type",
+                "in": [
+                  "driving",
+                  "spsv"
+                ]
+              },
+              "options": [
+                {
+                  "value": "group1",
+                  "label": "Group 1 (car, motorbike, tractor)"
+                },
+                {
+                  "value": "group2",
+                  "label": "Group 2 (truck, bus)"
+                },
+                {
+                  "value": "unsure",
+                  "label": "Not sure"
+                }
+              ]
+            },
+            {
+              "id": "occ_organisation",
+              "label": "Which employer or organisation is the assessment for?",
+              "type": "text",
+              "required": false,
+              "showIf": {
+                "questionId": "occ_type",
+                "in": [
+                  "pre_employment",
+                  "fitness",
+                  "work_problem",
+                  "sport",
+                  "other"
+                ]
+              }
+            },
+            {
+              "id": "occ_role",
+              "label": "Describe your job or role and its main physical tasks",
+              "type": "textarea",
+              "required": false,
+              "showIf": {
+                "questionId": "occ_type",
+                "in": [
+                  "pre_employment",
+                  "fitness",
+                  "work_problem"
+                ]
+              }
+            },
+            {
+              "id": "occ_hazards",
+              "label": "Does your work involve any of these?",
+              "type": "multi",
+              "required": false,
+              "showIf": {
+                "questionId": "occ_type",
+                "in": [
+                  "pre_employment",
+                  "fitness",
+                  "work_problem"
+                ]
+              },
+              "options": [
+                {
+                  "value": "heights",
+                  "label": "Working at heights"
+                },
+                {
+                  "value": "lifting",
+                  "label": "Heavy lifting"
+                },
+                {
+                  "value": "nights",
+                  "label": "Night or shift work"
+                },
+                {
+                  "value": "driving",
+                  "label": "Driving for work"
+                },
+                {
+                  "value": "noise",
+                  "label": "Loud noise"
+                },
+                {
+                  "value": "chemicals",
+                  "label": "Chemicals or dust"
+                },
+                {
+                  "value": "healthcare",
+                  "label": "Healthcare or food handling"
+                },
+                {
+                  "value": "none",
+                  "label": "None of these"
+                }
+              ]
+            },
+            {
+              "id": "occ_driving_conditions",
+              "label": "Do you have, or have you had, any of these?",
+              "type": "multi",
+              "required": true,
+              "showIf": {
+                "questionId": "occ_type",
+                "in": [
+                  "driving",
+                  "spsv"
+                ]
+              },
+              "options": [
+                {
+                  "value": "seizure",
+                  "label": "Epilepsy, seizures or fits"
+                },
+                {
+                  "value": "blackout",
+                  "label": "Blackouts or unexplained fainting"
+                },
+                {
+                  "value": "diabetes",
+                  "label": "Diabetes treated with insulin or tablets"
+                },
+                {
+                  "value": "heart",
+                  "label": "Heart condition"
+                },
+                {
+                  "value": "sleep",
+                  "label": "Sleep apnoea or excessive daytime sleepiness"
+                },
+                {
+                  "value": "vision",
+                  "label": "Eyesight problem (other than glasses)"
+                },
+                {
+                  "value": "stroke",
+                  "label": "Stroke or brain condition"
+                },
+                {
+                  "value": "alcohol_drugs",
+                  "label": "Alcohol or drug dependency"
+                },
+                {
+                  "value": "none",
+                  "label": "None of these"
+                }
+              ],
+              "help": "Based on the RSA medical fitness-to-drive guidelines. The doctor will discuss any of these with you."
+            },
+            {
+              "id": "occ_glasses",
+              "label": "Do you wear glasses or contact lenses for driving or distance?",
+              "type": "yesno",
+              "required": false,
+              "showIf": {
+                "questionId": "occ_type",
+                "in": [
+                  "driving",
+                  "spsv"
+                ]
+              },
+              "help": "Please bring them with you."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "preventive-screening",
+      "title": "Preventive health screening",
+      "serviceKeys": [
+        "preventive-health-screening",
+        "executive-health-check",
+        "heart-screening-package",
+        "fatigue-package"
+      ],
+      "general": false,
+      "status": "draft_for_clinical_review",
+      "version": 1,
+      "sections": [
+        {
+          "title": "Your screening",
+          "questions": [
+            {
+              "id": "prev_package",
+              "label": "Which package have you booked or are you interested in?",
+              "type": "single",
+              "required": true,
+              "options": [
+                {
+                  "value": "mens",
+                  "label": "Men's Health Package"
+                },
+                {
+                  "value": "heart",
+                  "label": "Heart Screening Package"
+                },
+                {
+                  "value": "fatigue",
+                  "label": "Fatigue Package"
+                },
+                {
+                  "value": "diabetes",
+                  "label": "Diabetes Check"
+                },
+                {
+                  "value": "executive",
+                  "label": "Executive Health Check"
+                },
+                {
+                  "value": "unsure",
+                  "label": "Not sure, please advise"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "genetic-screening",
+      "title": "Genetic screening",
+      "serviceKeys": [
+        "genetic-screening"
+      ],
+      "general": false,
+      "status": "draft_for_clinical_review",
+      "version": 1,
+      "sections": [
+        {
+          "title": "Reason and family history",
+          "questions": [
+            {
+              "id": "gen_reason",
+              "label": "Why are you interested in genetic screening?",
+              "type": "single",
+              "required": true,
+              "options": [
+                {
+                  "value": "family_history",
+                  "label": "A condition runs in my family"
+                },
+                {
+                  "value": "known_variant",
+                  "label": "A relative has a known gene change (variant)"
+                },
+                {
+                  "value": "carrier",
+                  "label": "Carrier screening before or during pregnancy planning"
+                },
+                {
+                  "value": "dtc",
+                  "label": "I have a result from an online or home DNA test"
+                },
+                {
+                  "value": "other",
+                  "label": "Other"
+                }
+              ]
+            },
+            {
+              "id": "gen_variant_report",
+              "label": "Upload a relative's genetic report, if you have it and they have agreed",
+              "type": "file",
+              "required": false,
+              "showIf": {
+                "questionId": "gen_reason",
+                "in": [
+                  "known_variant"
+                ]
+              },
+              "accept": [
+                "application/pdf",
+                "image/jpeg",
+                "image/png"
+              ]
+            },
+            {
+              "id": "gen_related_partner",
+              "label": "Are you and your partner related by blood (for example cousins)?",
+              "type": "single",
+              "required": false,
+              "showIf": {
+                "questionId": "gen_reason",
+                "in": [
+                  "carrier"
+                ]
+              },
+              "options": [
+                {
+                  "value": "no",
+                  "label": "No"
+                },
+                {
+                  "value": "yes",
+                  "label": "Yes"
+                },
+                {
+                  "value": "prefer_not",
+                  "label": "Prefer not to say"
+                }
+              ],
+              "help": "Optional. It can affect which carrier tests are useful."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "premarital-couples",
+      "title": "Premarital and couples screening",
+      "serviceKeys": [
+        "premarital-couples-screening"
+      ],
+      "general": false,
+      "status": "draft_for_clinical_review",
+      "version": 1,
+      "sections": [
+        {
+          "title": "Your screening",
+          "questions": [
+            {
+              "id": "pm_attending",
+              "label": "Who is attending?",
+              "type": "single",
+              "required": true,
+              "options": [
+                {
+                  "value": "alone",
+                  "label": "Just me"
+                },
+                {
+                  "value": "partner_same",
+                  "label": "My partner and me (my partner has a separate booking)"
+                },
+                {
+                  "value": "partner_later",
+                  "label": "My partner will book later"
+                }
+              ],
+              "help": "Each person has their own booking, questionnaire and confidential results."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "minor-surgery",
+      "title": "Minor surgical procedures",
+      "serviceKeys": [
+        "minor-surgery"
+      ],
+      "general": false,
+      "status": "draft_for_clinical_review",
+      "version": 1,
+      "sections": [
+        {
+          "title": "Your procedure",
+          "questions": [
+            {
+              "id": "ms_procedure",
+              "label": "Which procedure are you booking for?",
+              "type": "single",
+              "required": true,
+              "options": [
+                {
+                  "value": "lump_cyst",
+                  "label": "Lump or cyst removal"
+                },
+                {
+                  "value": "skin_tag",
+                  "label": "Skin tag removal"
+                },
+                {
+                  "value": "lesion",
+                  "label": "Mole or skin lesion removal or biopsy"
+                },
+                {
+                  "value": "toenail",
+                  "label": "Ingrown toenail"
+                },
+                {
+                  "value": "injection",
+                  "label": "Joint or soft-tissue injection"
+                },
+                {
+                  "value": "abscess",
+                  "label": "Abscess drainage"
+                },
+                {
+                  "value": "other",
+                  "label": "Other or not sure"
+                }
+              ]
+            },
+            {
+              "id": "ms_changes",
+              "label": "Has it changed recently?",
+              "type": "multi",
+              "required": false,
+              "showIf": {
+                "questionId": "ms_procedure",
+                "in": [
+                  "lump_cyst",
+                  "skin_tag",
+                  "lesion",
+                  "other"
+                ]
+              },
+              "options": [
+                {
+                  "value": "growing",
+                  "label": "Growing"
+                },
+                {
+                  "value": "colour",
+                  "label": "Changing colour or shape"
+                },
+                {
+                  "value": "bleeding",
+                  "label": "Bleeding"
+                },
+                {
+                  "value": "itch",
+                  "label": "Itchy"
+                },
+                {
+                  "value": "painful",
+                  "label": "Painful"
+                },
+                {
+                  "value": "infected",
+                  "label": "Red, hot or discharging"
+                },
+                {
+                  "value": "none",
+                  "label": "None of these"
+                }
+              ]
+            },
+            {
+              "id": "ms_circulation",
+              "label": "Do you have diabetes or poor circulation in your feet?",
+              "type": "yesno",
+              "required": true,
+              "showIf": {
+                "questionId": "ms_procedure",
+                "in": [
+                  "toenail"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "dermatology",
+      "title": "Dermatology (GP skin assessment)",
+      "serviceKeys": [
+        "dermatology",
+        "mole-check"
+      ],
+      "general": false,
+      "status": "draft_for_clinical_review",
+      "version": 1,
+      "sections": [
+        {
+          "title": "Safety check",
+          "questions": [
+            {
+              "id": "derm_emergency",
+              "label": "Do you have any of these now?",
+              "type": "multi",
+              "required": true,
+              "options": [
+                {
+                  "value": "anaphylaxis",
+                  "label": "Rash with swelling of the lips, tongue or throat, or difficulty breathing"
+                },
+                {
+                  "value": "nonblanching",
+                  "label": "A rash that does not fade under a glass, with fever or feeling very unwell"
+                },
+                {
+                  "value": "blistering",
+                  "label": "Widespread blistering or peeling skin, especially with fever or sore mouth or eyes"
+                },
+                {
+                  "value": "none",
+                  "label": "None of these"
+                }
+              ],
+              "redFlag": {
+                "when": {
+                  "in": [
+                    "anaphylaxis",
+                    "nonblanching",
+                    "blistering"
+                  ]
+                },
+                "severity": "emergency",
+                "message": "If this is happening now, do not wait for your appointment. Call 112 or 999, or go to your nearest Emergency Department. Royal Medics is not an emergency service. You can still save your answers so the doctor can see them."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "blood-tests",
+      "title": "Blood tests and diagnostic investigations",
+      "serviceKeys": [
+        "blood-tests",
+        "blood-collection"
+      ],
+      "general": false,
+      "status": "draft_for_clinical_review",
+      "version": 1,
+      "sections": [
+        {
+          "title": "Your blood test",
+          "questions": [
+            {
+              "id": "bt_requested_by",
+              "label": "Who asked for this blood test?",
+              "type": "single",
+              "required": true,
+              "options": [
+                {
+                  "value": "self",
+                  "label": "My own request"
+                },
+                {
+                  "value": "rm_doctor",
+                  "label": "A Royal Medics doctor"
+                },
+                {
+                  "value": "other_doctor",
+                  "label": "Another doctor or hospital"
+                },
+                {
+                  "value": "employer",
+                  "label": "Employer, insurer or other organisation"
+                },
+                {
+                  "value": "other",
+                  "label": "Other"
+                }
+              ]
+            },
+            {
+              "id": "bt_form",
+              "label": "Upload the request form or letter, if you have one",
+              "type": "file",
+              "required": false,
+              "showIf": {
+                "questionId": "bt_requested_by",
+                "in": [
+                  "other_doctor",
+                  "employer",
+                  "other"
+                ]
+              },
+              "accept": [
+                "application/pdf",
+                "image/jpeg",
+                "image/png"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

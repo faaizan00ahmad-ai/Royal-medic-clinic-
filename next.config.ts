@@ -35,7 +35,11 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
   typedRoutes: false,
-  serverExternalPackages: ["@electric-sql/pglite", "sharp"],
+  serverExternalPackages: ["@electric-sql/pglite", "@electric-sql/pglite-socket", "sharp"],
+  // CLIENT DEMO: the embedded database reads the migrations and seed data at runtime.
+  outputFileTracingIncludes: {
+    "/**": ["./prisma/migrations/**/*.sql", "./prisma/seed/data/*.json"],
+  },
   experimental: {
     serverActions: { allowedOrigins: [appHost], bodySizeLimit: "1mb" },
     authInterrupts: true,

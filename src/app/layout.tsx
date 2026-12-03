@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { connection } from "next/server";
 import "@/styles/globals.css";
+import { demoAppUrl, isDemo } from "@/server/infra/demo";
 
 // One self-hosted UI family for headings, body and controls (next/font: no layout shift, no third-party request).
 const sans = Plus_Jakarta_Sans({
@@ -12,7 +13,10 @@ const sans = Plus_Jakarta_Sans({
   adjustFontFallback: true,
 });
 
-const APP_URL = process.env.APP_URL ?? "http://localhost:3000";
+// CLIENT DEMO: the first request on a cold Vercel instance creates and seeds the embedded database.
+export const maxDuration = 60;
+
+const APP_URL = (isDemo() ? demoAppUrl() : process.env.APP_URL) ?? "http://localhost:3000";
 
 export const metadata: Metadata = {
   metadataBase: new URL(APP_URL),
@@ -25,6 +29,8 @@ export const metadata: Metadata = {
   applicationName: "Royal Medics",
   openGraph: { type: "website", locale: "en_IE", siteName: "Royal Medics Clinic", images: ["/brand/og.png"] },
   formatDetection: { telephone: false },
+  // CLIENT DEMO: keep the demo out of search engines.
+  ...(isDemo() ? { robots: { index: false, follow: false } } : {}),
 };
 
 export const viewport: Viewport = {
@@ -35,10 +41,19 @@ export const viewport: Viewport = {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   // D-15: nonce-based CSP needs per-request rendering (STRICT_PUBLIC_CSP=true, read at build time).
-  if (process.env.STRICT_PUBLIC_CSP === "true") await connection();
+  // CLIENT DEMO: pages render per request from the live embedded database (never from build-time data).
+  if (process.env.STRICT_PUBLIC_CSP === "true" || isDemo()) await connection();
   return (
     <html lang="en-IE" className={sans.variable}>
-      <body>{children}</body>
+      <body>
+        {isDemo() ? (
+          <div className="testbar demo-banner" role="note">
+            Demo – bookings reset periodically, no real appointments. Payments are simulated and no emails are
+            sent.
+          </div>
+        ) : null}
+        {children}
+      </body>
     </html>
   );
 }

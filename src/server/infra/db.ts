@@ -1,6 +1,7 @@
 import "server-only";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@/generated/prisma/client";
+import { isDemo } from "./demo";
 
 const g = globalThis as unknown as { prisma?: PrismaClient };
 
@@ -15,16 +16,23 @@ function poolMax(): number {
   return process.env.VERCEL ? 1 : 10;
 }
 
-function create(): PrismaClient {
+function create(demoUrl?: string): PrismaClient {
   const connectionString =
-    process.env.DATABASE_URL ?? "postgresql://postgres:postgres@127.0.0.1:5433/postgres?sslmode=disable";
+    demoUrl ??
+    process.env.DATABASE_URL ??
+    "postgresql://postgres:postgres@127.0.0.1:5433/postgres?sslmode=disable";
   return new PrismaClient({
-    adapter: new PrismaPg({ connectionString, max: poolMax() }),
+    // The demo's embedded PGlite is a single Postgres session: one pooled connection.
+    adapter: new PrismaPg({ connectionString, max: demoUrl ? 1 : poolMax() }),
   });
 }
 
-export const db: PrismaClient = g.prisma ?? create();
-if (process.env.NODE_ENV !== "production") g.prisma = db;
+// CLIENT DEMO: start the embedded database (migrate + seed) before the client is created.
+const demoUrl =
+  isDemo() && !g.prisma ? (await (await import("./demoDb")).ensureDemoDatabase()).url : undefined;
+
+export const db: PrismaClient = g.prisma ?? create(demoUrl);
+if (process.env.NODE_ENV !== "production" || isDemo()) g.prisma = db;
 
 export type Db = PrismaClient;
 /** Interactive transaction client type. */
