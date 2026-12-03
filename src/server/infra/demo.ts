@@ -15,8 +15,8 @@ export const demoSkip2fa = (): boolean => isDemo() && process.env.DEMO_SKIP_2FA 
 /** Demo admin login. Override with DEMO_ADMIN_* env vars; defaults are documented in DEMO.md. */
 export const DEMO_ADMIN = {
   email: (process.env.DEMO_ADMIN_EMAIL || "demo-admin@example.test").toLowerCase(),
-  username: (process.env.DEMO_ADMIN_USERNAME || "demo").toLowerCase(),
-  password: process.env.DEMO_ADMIN_PASSWORD || "Demo-bfQYvaNDqNaoNXbu",
+  username: (process.env.DEMO_ADMIN_USERNAME || "admin").toLowerCase(),
+  password: process.env.DEMO_ADMIN_PASSWORD || "edu",
   name: "Dr Khalid Siddig",
 };
 

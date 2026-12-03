@@ -67,11 +67,10 @@ export default async function HomePage() {
           ]}
         />
         <div className="fin">
-          <p className="eyebrow">
-            {location.name} · {location.addressLine2 || location.town}
-          </p>
-          <h1 id="hero-t">{hero.title}</h1>
-          <p className="fsub">{hero.intro}</p>
+          {/* CLIENT DEMO: hero text removed (buttons only); the heading stays for screen readers and SEO. */}
+          <h1 id="hero-t" className="sr-only">
+            {hero.title}
+          </h1>
           <div className="fcta">
             <Link className="btn book" href="/book">
               Book now

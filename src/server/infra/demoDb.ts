@@ -81,7 +81,7 @@ async function start(): Promise<Started> {
         publish: true,
         require2fa: !demoSkip2fa(),
         questionnaireFile: "questionnaires-demo.json",
-        owner: { ...DEMO_ADMIN, weakAllowed: false },
+        owner: { ...DEMO_ADMIN, weakAllowed: true }, // demo login is "admin" / "edu" (DEMO.md),
         log: () => {},
       });
     } finally {

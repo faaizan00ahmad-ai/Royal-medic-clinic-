@@ -33,10 +33,12 @@ Cold start: the first request on a new instance creates and seeds the database
 |          |                                              |
 | -------- | -------------------------------------------- |
 | URL      | `https://<your-demo>.vercel.app/admin/login` |
-| Username | `demo` (or email `demo-admin@example.test`)  |
-| Password | `Demo-bfQYvaNDqNaoNXbu`                      |
+| Username | `admin` (or email `demo-admin@example.test`) |
+| Password | `edu`                                        |
 
-This is a throwaway demo login with no real data behind it. To use your own, set
+This is a deliberately simple demo login with no real data behind it (the 12-character
+minimum is relaxed for this demo login only). Anyone with the link can try it, so keep
+2-step verification on, or change the password, if the URL is shared beyond the client. To use your own, set
 `DEMO_ADMIN_USERNAME`, `DEMO_ADMIN_EMAIL` and/or `DEMO_ADMIN_PASSWORD` (12+ characters)
 in Vercel before the first request.
 
