@@ -74,8 +74,8 @@ test("new patient books (pay at clinic), changes the time on the way, and can ma
 }) => {
   await page.goto("/book");
   // Two-route chooser: registered patients go to Pippo, new patients book here.
-  await expect(page.getByRole("link", { name: "Book with Pippo" })).toHaveAttribute("href", /pippo\.ie/);
-  await page.getByRole("link", { name: "Book on our website" }).click();
+  await expect(page.getByRole("link", { name: /Open Pippo/ })).toHaveAttribute("href", /pippo\.ie/);
+  await page.getByRole("link", { name: /Book online here/ }).click();
   await page.waitForURL(/route=web/);
   await page.getByRole("radio", { name: /^GP Consultation, 15 minutes/ }).click();
   await pickFirstSlot(page);

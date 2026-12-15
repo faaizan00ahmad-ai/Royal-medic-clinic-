@@ -28,8 +28,12 @@ function create(demoUrl?: string): PrismaClient {
 }
 
 // CLIENT DEMO: start the embedded database (migrate + seed) before the client is created.
+// With DATABASE_URL set (e.g. Neon connected on Vercel) the demo uses that shared database instead,
+// so every server instance sees the same logins and bookings.
 const demoUrl =
-  isDemo() && !g.prisma ? (await (await import("./demoDb")).ensureDemoDatabase()).url : undefined;
+  isDemo() && !process.env.DATABASE_URL && !g.prisma
+    ? (await (await import("./demoDb")).ensureDemoDatabase()).url
+    : undefined;
 
 export const db: PrismaClient = g.prisma ?? create(demoUrl);
 if (process.env.NODE_ENV !== "production" || isDemo()) g.prisma = db;

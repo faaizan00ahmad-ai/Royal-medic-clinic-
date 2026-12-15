@@ -11,6 +11,7 @@ import { initials } from "@/lib/format";
 import { logoutAction } from "../login/actions";
 import { DiaryPoller } from "../_lib/DiaryPoller";
 import { devRelaxedSecurity } from "@/server/infra/devflags";
+import { isDemo } from "@/server/infra/demo";
 
 export const metadata: Metadata = {
   title: { default: "Clinic admin", template: "%s · Admin · Royal Medics" },
@@ -49,7 +50,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     <>
       {devRelaxedSecurity() ? (
         <div className="testbar" style={{ background: "#9b1c2b", color: "#fff" }} role="status">
-          DEV MODE: 2FA and password policy relaxed (local development only)
+          {isDemo()
+            ? "DEMO: sign-in without 2-step verification. Do not enter real patient information."
+            : "DEV MODE: 2FA and password policy relaxed (local development only)"}
         </div>
       ) : null}
       {paymentsAreMocked() ? (
