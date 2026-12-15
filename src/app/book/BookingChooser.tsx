@@ -58,7 +58,11 @@ export function BookingChooser({
             Open Pippo <span aria-hidden="true">↗</span>
           </a>
           <span className="route-stores">
-            Get the app: <a href={pippo.ios} target="_blank" rel="noopener noreferrer">App Store</a> ·{" "}
+            Get the app:{" "}
+            <a href={pippo.ios} target="_blank" rel="noopener noreferrer">
+              App Store
+            </a>{" "}
+            ·{" "}
             <a href={pippo.android} target="_blank" rel="noopener noreferrer">
               Google Play
             </a>

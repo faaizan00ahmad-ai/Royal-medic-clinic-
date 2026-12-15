@@ -42,11 +42,11 @@ they choose the website route. Patients who are mid-booking, returning from paym
 
 Settings (Vercel environment variables):
 
-| Variable | Default | Meaning |
-|---|---|---|
-| `BOOKING_ROUTES` | `both` | `both` = chooser, `web` = website only, `pippo` = Pippo only |
-| `PIPPO_BOOKING_URL` | `https://app.pippo.ie/login` | Replace with the clinic's own Pippo link from Lanas |
-| `PIPPO_IOS_URL`, `PIPPO_ANDROID_URL` | Pippo app store pages | App download links |
+| Variable                             | Default                      | Meaning                                                      |
+| ------------------------------------ | ---------------------------- | ------------------------------------------------------------ |
+| `BOOKING_ROUTES`                     | `both`                       | `both` = chooser, `web` = website only, `pippo` = Pippo only |
+| `PIPPO_BOOKING_URL`                  | `https://app.pippo.ie/login` | Replace with the clinic's own Pippo link from Lanas          |
+| `PIPPO_IOS_URL`, `PIPPO_ANDROID_URL` | Pippo app store pages        | App download links                                           |
 
 To avoid double-bookings, give the website its own times: in Admin → Hours, set the website's bookable
 hours to a block the clinic reserves in Socrates (for example Tue and Thu 2–5pm), and in Admin → Services
