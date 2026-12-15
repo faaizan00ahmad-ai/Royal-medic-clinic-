@@ -3553,3 +3553,29 @@ section[aria-labelledby^="st"] > h2:first-child {
     display: none;
   }
 }
+
+/* Two-route booking chooser (Pippo for registered patients, website for new/private). */
+.chooser .routes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+}
+.chooser .route {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.chooser .route h2 {
+  margin: 0;
+}
+.chooser .route ul {
+  margin: 0 0 4px;
+  padding-left: 18px;
+}
+.chooser .route .actions {
+  margin-top: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}

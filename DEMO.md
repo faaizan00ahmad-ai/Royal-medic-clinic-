@@ -28,6 +28,31 @@ own copy. That is fine for a walk-through; it is not a real database.
 Cold start: the first request on a new instance creates and seeds the database
 (about 5–10 seconds), then pages are fast.
 
+## Two booking routes (Pippo + website)
+
+`/book` opens a chooser:
+
+- **Already a patient here? Book with Pippo.** Opens Pippo (web, App Store, Google Play). Pippo books
+  straight into the clinic's Socrates diary and takes payment in the app.
+- **New patient or private service? Book on our website.** Opens this site's booking (`/book?route=web`).
+
+Every "Book" button on the site leads to the chooser; the service or time a visitor picked is kept when
+they choose the website route. Patients who are mid-booking, returning from payment or following a
+"book again" link skip the chooser.
+
+Settings (Vercel environment variables):
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `BOOKING_ROUTES` | `both` | `both` = chooser, `web` = website only, `pippo` = Pippo only |
+| `PIPPO_BOOKING_URL` | `https://app.pippo.ie/login` | Replace with the clinic's own Pippo link from Lanas |
+| `PIPPO_IOS_URL`, `PIPPO_ANDROID_URL` | Pippo app store pages | App download links |
+
+To avoid double-bookings, give the website its own times: in Admin → Hours, set the website's bookable
+hours to a block the clinic reserves in Socrates (for example Tue and Thu 2–5pm), and in Admin → Services
+keep online booking on only for services meant for the website route. Reception copies website bookings
+into that Socrates block.
+
 ## Demo admin login
 
 |          |                                              |

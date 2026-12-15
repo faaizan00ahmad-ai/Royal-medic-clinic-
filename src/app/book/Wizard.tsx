@@ -45,6 +45,8 @@ interface Props {
   cancellationText: string;
   clinicPhone: string;
   mocked: boolean;
+  /** Set when both booking routes are on: links registered patients to Pippo. */
+  pippoUrl?: string;
   notice?: string;
 }
 
@@ -492,6 +494,16 @@ export function Wizard(p: Props) {
       </h1>
       <p className="small" style={{ margin: "6px 0 14px" }}>
         Questions about booking? Call <a href={telHref(p.clinicPhone)}>{p.clinicPhone}</a>.
+        {p.pippoUrl ? (
+          <>
+            {" "}
+            Already a registered patient?{" "}
+            <a href={p.pippoUrl} target="_blank" rel="noopener noreferrer">
+              Book with Pippo
+            </a>
+            .
+          </>
+        ) : null}
       </p>
       <nav aria-label="Booking progress">
         <ol className="steps">

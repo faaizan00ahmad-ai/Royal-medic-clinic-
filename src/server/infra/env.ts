@@ -52,6 +52,14 @@ const Schema = z.object({
   /** CLIENT DEMO BRANCH: embedded database, mock payments, console email (see DEMO.md). */
   DEMO_MODE: z.string().optional(),
   DEMO_SKIP_2FA: z.string().optional(),
+  /**
+   * Two-route booking: registered patients book in Pippo (synced to Socrates), new patients
+   * and private services book on this site. "both" shows a chooser, "web" or "pippo" only one.
+   */
+  BOOKING_ROUTES: z.enum(["both", "web", "pippo"]).default("both"),
+  PIPPO_BOOKING_URL: z.string().url().default("https://app.pippo.ie/login"),
+  PIPPO_IOS_URL: z.string().url().default("https://apps.apple.com/ie/app/pippo/id6443560803"),
+  PIPPO_ANDROID_URL: z.string().url().default("https://play.google.com/store/apps/details?id=com.cwh.pippo"),
 });
 
 export type Env = z.infer<typeof Schema>;
