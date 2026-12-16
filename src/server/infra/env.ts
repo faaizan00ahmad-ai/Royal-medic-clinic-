@@ -56,7 +56,8 @@ const Schema = z.object({
    * Two-route booking: registered patients book in Pippo (synced to Socrates), new patients
    * and private services book on this site. "both" shows a chooser, "web" or "pippo" only one.
    */
-  BOOKING_ROUTES: z.enum(["both", "web", "pippo"]).default("both"),
+  // "web" until the clinic decides how the Pippo and website diaries share doctor time.
+  BOOKING_ROUTES: z.enum(["both", "web", "pippo"]).default("web"),
   PIPPO_BOOKING_URL: z.string().url().default("https://app.pippo.ie/login"),
   PIPPO_IOS_URL: z.string().url().default("https://apps.apple.com/ie/app/pippo/id6443560803"),
   PIPPO_ANDROID_URL: z.string().url().default("https://play.google.com/store/apps/details?id=com.cwh.pippo"),
@@ -92,6 +93,10 @@ export function env(): Env {
   const raw: Record<string, string | undefined> = Object.fromEntries(
     Object.entries(process.env).map(([k, v]) => [k, blank(v)]),
   );
+  // Demo mode fakes payments, email and storage and relaxes sign-in: never on a real deployment.
+  // The hosted client demo is built from the demo branch, which keeps its own copy of this check.
+  if (isDemo() && isProductionDeployment())
+    throw new Error("DEMO_MODE must not be set on a production deployment");
   if (isDemo()) applyDemoEnv(raw);
   const parsed = Schema.safeParse(raw);
   if (!parsed.success) {

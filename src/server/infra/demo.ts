@@ -1,5 +1,6 @@
 /**
- * CLIENT DEMO BRANCH ONLY (never merged into main).
+ * CLIENT DEMO MODE. Local walk-throughs only on main: env() refuses DEMO_MODE on a production
+ * deployment. The hosted client demo is built from the demo branch.
  *
  * DEMO_MODE=true runs the whole site with no external services:
  * - an embedded PGlite database inside the server process (migrated + seeded on start),

@@ -79,6 +79,7 @@ jobs:
         run: npm run test:e2e -- --project chromium
         env:
           E2E: "true"
+          BOOKING_ROUTES: both
       - name: Lighthouse CI (mobile budgets on public pages)
         run: |
           npx next start -p 3100 &

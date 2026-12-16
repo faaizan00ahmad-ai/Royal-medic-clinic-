@@ -36,6 +36,10 @@ describe("production environment guards", () => {
     prod({});
     expect(() => env()).not.toThrow();
   });
+  it("refuses demo mode (fake payments, no emails, relaxed sign-in)", () => {
+    prod({ DEMO_MODE: "true", DEMO_SKIP_2FA: "true" });
+    expect(() => env()).toThrow(/DEMO_MODE/);
+  });
   it("refuses DEV_SKIP_2FA and DEV_ALLOW_WEAK_PASSWORDS", () => {
     prod({ DEV_SKIP_2FA: "true" });
     expect(() => env()).toThrow(/DEV_SKIP_2FA/);
