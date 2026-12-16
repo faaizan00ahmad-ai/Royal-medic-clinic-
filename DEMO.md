@@ -10,23 +10,20 @@ services**: no Supabase, no Stripe, no email provider. It can be deployed on a f
 | Part                 | In this demo                                                                                                                                                                  |
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Clinic content       | Real seed content: address, phones, hours, services, prices, FAQs. No reviews, Medical Council number or patients are invented.                                               |
-| Database             | Embedded PGlite (Postgres compiled to WASM) **inside the server process**. Migrated and seeded automatically on start.                                                        |
+| Database             | Locally: embedded PGlite inside the server process. Hosted: Neon Postgres (`DATABASE_URL`), migrated and seeded during the Vercel build.                                      |
 | Bookings             | Work end to end. A booking on the website shows in Admin → Appointments straight away.                                                                                        |
 | Health questionnaire | The clinic's own draft wording, shortened to about 6 questions per booking (5 general + 1 for the service, plus follow-ups). Built by `scripts/make-demo-questionnaires.mjs`. |
-| Uploads              | Encrypted as usual, stored on local disk (`.storage/`) or, on Vercel, in `/tmp`.                                                                                              |
+| Uploads              | Encrypted as usual, stored on local disk (`.storage/`) or, on Vercel, in private Vercel Blob. Max 4 MB per file.                                                              |
 | Payments             | Simulated ("TEST MODE" page, no money taken). Stripe keys are ignored even if set.                                                                                            |
 | Email                | Never sent. Every message is stored in Admin → Emails (email log). Resend/SMTP settings are ignored even if set. No SMS.                                                      |
 | Search engines       | `noindex` and `robots.txt` disallow everything.                                                                                                                               |
-| Banner               | "Demo – bookings reset periodically, no real appointments" on every page.                                                                                                     |
+| Banner               | A small closable "Demo site: test data only" note on the website, and a red demo bar in the admin.                                                                            |
 
-**Data lifetime.** Locally the demo database is kept in `./.pglite-demo/`, so bookings
-survive restarts. On Vercel it lives in the function instance (`/tmp`): it stays while
-the instance is warm and **resets to the clean seed on a cold start** (after some idle
-time, or a new deployment). If Vercel runs two instances at the same moment, each has its
-own copy. That is fine for a walk-through; it is not a real database.
-
-Cold start: the first request on a new instance creates and seeds the database
-(about 5–10 seconds), then pages are fast.
+**Data lifetime.** Locally the demo database is kept in `./.pglite-demo/` (or in memory
+with `DEMO_DB_DIR=memory://`). On Vercel the demo uses Neon Postgres, so bookings, emails
+and settings **persist** between visits and deployments. Each deployment re-runs the
+seed, which only fills in missing data and resets the demo admin password. To start
+clean, cancel test bookings in Admin → Appointments or reset the Neon branch.
 
 ## Two booking routes (Pippo + website)
 
@@ -68,10 +65,9 @@ deploy applies it to the demo admin. Share it privately with the client; never c
 
 **2-step verification stays on.** On first sign-in the admin asks you to scan a QR code
 with an authenticator app (Google/Microsoft Authenticator, 1Password …) and shows
-recovery codes. Because the database resets on a cold start, you may need to set it up
-again after a reset (delete the old entry in the app first). For a smoother client
+recovery codes. For a smoother client
 walk-through you can switch it off with `DEMO_SKIP_2FA=true` (demo only; the admin then
-shows a red "2FA relaxed" bar).
+shows this in its red demo bar).
 
 ## Deploy to Vercel Hobby (you do these steps)
 
