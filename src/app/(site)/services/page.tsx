@@ -43,7 +43,7 @@ export default async function ServicesPage() {
     <section className="sec">
       <p className="eyebrow">What we offer</p>
       <h1>Services</h1>
-      <p className="lead">Swipe through our catalogue. Tap any card for details, or book in a few taps.</p>
+      <p className="lead">Pick a category or search. Tap a card for details, or book in a few taps.</p>
       <Catalogue rails={rails} items={items} />
       <section className="railsec" aria-labelledby="exp-t">
         <div className="railhead">

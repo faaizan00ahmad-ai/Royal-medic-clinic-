@@ -22,7 +22,7 @@ export interface CatRail {
   tag: string;
 }
 
-/** Services catalogue: filter chips, search, horizontal rails and a detail sheet (prototype). */
+/** Services catalogue: filter chips, search, a grid per category and a detail sheet. */
 export function Catalogue({ rails, items }: { rails: CatRail[]; items: CatItem[] }) {
   const [filter, setFilter] = useState("all");
   const [q, setQ] = useState("");
@@ -57,14 +57,9 @@ export function Catalogue({ rails, items }: { rails: CatRail[]; items: CatItem[]
     };
   }, [open]);
 
-  const scroll = (el: HTMLElement, dir: number) => {
-    const rail = el.closest(".railsec")?.querySelector<HTMLElement>(".rail");
-    rail?.scrollBy({ left: dir * Math.max(240, rail.clientWidth * 0.8), behavior: "smooth" });
-  };
-
   return (
     <>
-      <div className="toolbar">
+      <div className="toolbar sticky-tools">
         <div className="chipbar" role="group" aria-label="Filter services">
           {[{ key: "all", title: "All" }, ...rails].map((c) => (
             <button
@@ -114,69 +109,45 @@ export function Catalogue({ rails, items }: { rails: CatRail[]; items: CatItem[]
                 {rail.sub} · {list.length} {list.length === 1 ? "item" : "items"}
               </p>
             </div>
-            <div className="railbtns">
-              <button
-                type="button"
-                aria-label={`Scroll ${rail.title} left`}
-                onClick={(e) => scroll(e.currentTarget, -1)}
-              >
-                ‹
-              </button>
-              <button
-                type="button"
-                aria-label={`Scroll ${rail.title} right`}
-                onClick={(e) => scroll(e.currentTarget, 1)}
-              >
-                ›
-              </button>
-            </div>
           </div>
-          <div className="railwrap">
-            <div className="rail" tabIndex={0} role="region" aria-label={`${rail.title} carousel`}>
-              {list.map((it) => (
-                <article className="rcard" key={it.slug}>
-                  <div className="rimg">
-                    {/* eslint-disable-next-line @next/next/no-img-element -- small static art; next/image adds no value for SVG */}
-                    <img
-                      src={it.imageUrl || artFor(it.slug)}
-                      alt=""
-                      loading="lazy"
-                      width={290}
-                      height={150}
-                    />
-                    <span className="rtag">{rail.tag}</span>
-                  </div>
-                  <div className="rbody">
-                    <h3>
-                      <button
-                        type="button"
-                        style={{ all: "unset", cursor: "pointer" }}
-                        onClick={(e) => {
-                          opener.current = e.currentTarget;
-                          setOpen(it);
-                        }}
-                      >
-                        {it.name}
-                      </button>
-                    </h3>
-                    <p className="rmeta">{it.meta}</p>
-                    <p className="rtext">{it.text}</p>
-                  </div>
-                  <div className="rfoot">
-                    <span className="price">{it.price || " "}</span>
-                    {it.bookable ? (
-                      <Link className="btn sm" href={`/book?service=${it.slug}`}>
-                        Book
-                      </Link>
-                    ) : (
-                      <Link className="rcta" href={`/services/${it.slug}`}>
-                        Details ›
-                      </Link>
-                    )}
-                  </div>
-                </article>
-              ))}
-            </div>
+          <div className="cgrid">
+            {list.map((it) => (
+              <article className="rcard" key={it.slug}>
+                <div className="rimg">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- small static art; next/image adds no value for SVG */}
+                  <img src={it.imageUrl || artFor(it.slug)} alt="" loading="lazy" width={290} height={150} />
+                  <span className="rtag">{rail.tag}</span>
+                </div>
+                <div className="rbody">
+                  <h3>
+                    <button
+                      type="button"
+                      style={{ all: "unset", cursor: "pointer" }}
+                      onClick={(e) => {
+                        opener.current = e.currentTarget;
+                        setOpen(it);
+                      }}
+                    >
+                      {it.name}
+                    </button>
+                  </h3>
+                  <p className="rmeta">{it.meta}</p>
+                  <p className="rtext">{it.text}</p>
+                </div>
+                <div className="rfoot">
+                  <span className="price">{it.price || " "}</span>
+                  {it.bookable ? (
+                    <Link className="btn sm" href={`/book?service=${it.slug}`}>
+                      Book
+                    </Link>
+                  ) : (
+                    <Link className="btn ghost sm" href={`/services/${it.slug}`}>
+                      Details
+                    </Link>
+                  )}
+                </div>
+              </article>
+            ))}
           </div>
         </section>
       ))}

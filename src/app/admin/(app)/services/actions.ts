@@ -2,7 +2,12 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { runAdmin, str, bool } from "../../_lib/action";
-import { deleteService, saveService, ServiceSchema } from "@/server/domain/admin-catalogue";
+import {
+  deleteService,
+  saveService,
+  ServiceSchema,
+  setServiceBookable,
+} from "@/server/domain/admin-catalogue";
 
 export async function saveServiceAction(_p: unknown, f: FormData) {
   return runAdmin("services.manage", async ({ actor }) => {
@@ -47,4 +52,12 @@ export async function deleteServiceAction(_p: unknown, f: FormData) {
   });
   if (r.ok) redirect("/admin/services");
   return r;
+}
+
+export async function toggleBookableAction(_p: unknown, f: FormData) {
+  return runAdmin("services.manage", async ({ actor }) => {
+    const s = await setServiceBookable(actor, str(f, "id"), str(f, "to") === "on");
+    revalidatePath("/admin/services");
+    return s.bookableOnline ? `${s.name}: online booking on.` : `${s.name}: now "enquire" only.`;
+  });
 }

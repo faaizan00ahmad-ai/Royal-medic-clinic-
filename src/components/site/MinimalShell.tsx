@@ -3,6 +3,7 @@ import { Icon } from "@/components/ui/Icon";
 import { getLocation } from "@/server/domain/content";
 import { paymentsAreMocked } from "@/server/domain/payments";
 import { telHref } from "@/lib/format";
+import { isDemo } from "@/server/infra/demo";
 
 /** Focused layout for booking and manage pages: no analytics, no marketing nav. */
 export async function MinimalShell({ children }: { children: React.ReactNode }) {
@@ -10,8 +11,10 @@ export async function MinimalShell({ children }: { children: React.ReactNode }) 
   const phone = location.phones[0] ?? "";
   return (
     <>
-      {paymentsAreMocked() ? (
-        <div className="testbar" role="status">TEST MODE: payments are simulated and no money is taken.</div>
+      {paymentsAreMocked() && !isDemo() ? (
+        <div className="testbar" role="status">
+          TEST MODE: payments are simulated and no money is taken.
+        </div>
       ) : null}
       <a className="skip" href="#main">
         Skip to content

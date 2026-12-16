@@ -1,5 +1,7 @@
 import "server-only";
+import { randomBytes } from "node:crypto";
 import { z } from "zod";
+import { demoAppUrl, isDemo } from "./demo";
 
 /**
  * Environment validated once at first use. In production, payment, email and storage
@@ -47,6 +49,17 @@ const Schema = z.object({
   GOOGLE_PLACES_API_KEY: z.string().optional(),
   GOOGLE_PLACE_ID: z.string().optional(),
   NEXT_PUBLIC_GA4_ID: z.string().optional(),
+  /** CLIENT DEMO BRANCH: embedded database, mock payments, console email (see DEMO.md). */
+  DEMO_MODE: z.string().optional(),
+  DEMO_SKIP_2FA: z.string().optional(),
+  /**
+   * Two-route booking: registered patients book in Pippo (synced to Socrates), new patients
+   * and private services book on this site. "both" shows a chooser, "web" or "pippo" only one.
+   */
+  BOOKING_ROUTES: z.enum(["both", "web", "pippo"]).default("both"),
+  PIPPO_BOOKING_URL: z.string().url().default("https://app.pippo.ie/login"),
+  PIPPO_IOS_URL: z.string().url().default("https://apps.apple.com/ie/app/pippo/id6443560803"),
+  PIPPO_ANDROID_URL: z.string().url().default("https://play.google.com/store/apps/details?id=com.cwh.pippo"),
 });
 
 export type Env = z.infer<typeof Schema>;
@@ -76,7 +89,10 @@ const blank = (v: string | undefined) => (v && v.trim() !== "" ? v : undefined);
 
 export function env(): Env {
   if (cached) return cached;
-  const raw = Object.fromEntries(Object.entries(process.env).map(([k, v]) => [k, blank(v)]));
+  const raw: Record<string, string | undefined> = Object.fromEntries(
+    Object.entries(process.env).map(([k, v]) => [k, blank(v)]),
+  );
+  if (isDemo()) applyDemoEnv(raw);
   const parsed = Schema.safeParse(raw);
   if (!parsed.success) {
     const names = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");
@@ -88,7 +104,7 @@ export function env(): Env {
     throw new Error(
       "SMTP settings are all-or-nothing: set SMTP_HOST, SMTP_USER and SMTP_PASS (and SMTP_PORT/SMTP_SECURE), or none of them.",
     );
-  if (isProductionDeployment()) {
+  if (isProductionDeployment() && !isDemo()) {
     const missing = (
       ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "SUPABASE_URL", "SUPABASE_SECRET_KEY"] as const
     ).filter((k) => !e[k]);
@@ -97,6 +113,8 @@ export function env(): Env {
       throw new Error(
         "Production requires an email provider: RESEND_API_KEY or SMTP_HOST/SMTP_USER/SMTP_PASS",
       );
+  }
+  if (isProductionDeployment()) {
     for (const k of [
       "TOKEN_HMAC_SECRET",
       "MANAGE_TOKEN_SECRET",
@@ -118,11 +136,46 @@ export function env(): Env {
         throw new Error(`${k} is a development-only flag and must not be set in production`);
     if (process.env.SEED_OWNER_PASSWORD && process.env.SEED_OWNER_PASSWORD.length < 12)
       throw new Error("SEED_OWNER_PASSWORD must be at least 12 characters in production");
-    if (e.DEV_SHOW_UNAPPROVED_QUESTIONNAIRES === "true")
+    if (e.DEV_SHOW_UNAPPROVED_QUESTIONNAIRES === "true" && !isDemo())
       throw new Error("DEV_SHOW_UNAPPROVED_QUESTIONNAIRES is not allowed in production");
   }
   cached = e;
   return e;
+}
+
+/**
+ * CLIENT DEMO: no external services. Payment, email and storage keys are ignored (mock
+ * payments, console email, local/temporary disk), APP_URL falls back to the Vercel URL, and
+ * during `next build` only, missing secrets get throwaway values so the build needs none.
+ * At runtime on Vercel the real (generated) secrets from DEMO.md are still required.
+ */
+function applyDemoEnv(raw: Record<string, string | undefined>) {
+  for (const k of [
+    "STRIPE_SECRET_KEY",
+    "STRIPE_WEBHOOK_SECRET",
+    "RESEND_API_KEY",
+    "SMTP_HOST",
+    "SMTP_PORT",
+    "SMTP_SECURE",
+    "SMTP_USER",
+    "SMTP_PASS",
+    "SUPABASE_URL",
+    "SUPABASE_SECRET_KEY",
+  ])
+    raw[k] = undefined;
+  raw.APP_URL ??= demoAppUrl();
+  if (process.env.NEXT_PHASE === "phase-production-build") {
+    const r = () => randomBytes(32).toString("base64url");
+    raw.DATA_ENCRYPTION_KEYS ??= `build1:${randomBytes(32).toString("base64")}`;
+    for (const k of [
+      "TOKEN_HMAC_SECRET",
+      "MANAGE_TOKEN_SECRET",
+      "SESSION_SECRET",
+      "IP_HASH_SALT",
+      "CRON_SECRET",
+    ])
+      raw[k] ??= r();
+  }
 }
 
 export const isProd = () => isProductionDeployment();

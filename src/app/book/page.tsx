@@ -8,6 +8,8 @@ import { paymentsAreMocked } from "@/server/domain/payments";
 import { getBookingSettings } from "@/server/domain/content/booking";
 import { renderMarkdown } from "@/components/site/Markdown";
 import { priceLabel } from "@/lib/format";
+import { env } from "@/server/infra/env";
+import { BookingChooser } from "./BookingChooser";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +22,30 @@ export default async function BookPage({
   const one = (k: string) => (typeof sp[k] === "string" ? sp[k] : undefined);
   const jar = await cookies();
   const again = one("again")?.slice(0, 200);
+  const e = env();
+  const pippo = { web: e.PIPPO_BOOKING_URL, ios: e.PIPPO_IOS_URL, android: e.PIPPO_ANDROID_URL };
+  const routes = e.BOOKING_ROUTES;
+  // Show the two-route chooser first, unless the patient already picked the website route,
+  // is mid-booking (held time, payment return) or followed a "book again" link.
+  const midBooking = !!again || !!one("payment") || !!jar.get("rm_hold")?.value;
+  if (routes === "pippo" || (routes === "both" && one("route") !== "web" && !midBooking)) {
+    const location = await getLocation();
+    const params = new URLSearchParams();
+    for (const k of ["service", "date", "time"]) {
+      const v = one(k);
+      if (v) params.set(k, v.slice(0, 200));
+    }
+    params.set("route", "web");
+    return (
+      <section className="sec">
+        <BookingChooser
+          pippo={pippo}
+          webHref={routes === "pippo" ? null : `/book?${params.toString()}`}
+          clinicPhone={location.phones[0] ?? ""}
+        />
+      </section>
+    );
+  }
   const [services, doctorsBy, emergency, intro, location, settings, hold, known] = await Promise.all([
     getServices(),
     bookableDoctorsByService(),
@@ -76,6 +102,7 @@ export default async function BookPage({
         cancellationText={settings.policies.cancellationText}
         clinicPhone={location.phones[0] ?? ""}
         mocked={paymentsAreMocked()}
+        pippoUrl={routes === "both" ? pippo.web : undefined}
       />
     </section>
   );

@@ -12,6 +12,7 @@ const PAGES = [
   "/about",
   "/privacy",
   "/book",
+  "/book?route=web",
 ];
 
 for (const path of PAGES) {
@@ -26,7 +27,7 @@ for (const path of PAGES) {
 }
 
 test("booking time step has no serious accessibility violations", async ({ page }) => {
-  await page.goto("/book?service=gp-consultation");
+  await page.goto("/book?service=gp-consultation&route=web");
   await expect(page.getByRole("heading", { name: "Pick a time" })).toBeVisible();
   await expect(page.locator(".slots .slot").first()).toBeVisible({ timeout: 20_000 });
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze();

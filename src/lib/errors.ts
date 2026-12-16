@@ -24,6 +24,10 @@ export const ERROR_COPY: Record<string, string> = {
 /** Persona 8: "Too many attempts. Please try again in 7 minutes." */
 export function rateLimitedCopy(seconds: number): string {
   const m = Math.max(1, Math.ceil(seconds / 60));
+  if (m > 90) {
+    const h = Math.ceil(m / 60);
+    return `Too many attempts. Please try again in about ${h} hours, or phone the clinic.`;
+  }
   return `Too many attempts. Please try again in ${m} minute${m === 1 ? "" : "s"}.`;
 }
 

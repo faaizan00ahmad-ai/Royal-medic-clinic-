@@ -3,7 +3,9 @@ import type { MetadataRoute } from "next";
 const APP_URL = (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
 
 export default function robots(): MetadataRoute.Robots {
-  const production = process.env.VERCEL_ENV === "production" || !process.env.VERCEL_ENV;
+  // CLIENT DEMO: never indexed.
+  const demo = process.env.DEMO_MODE === "true" || process.env.DEMO_MODE === "1";
+  const production = !demo && (process.env.VERCEL_ENV === "production" || !process.env.VERCEL_ENV);
   return {
     rules: production
       ? [

@@ -7,6 +7,7 @@ import { submitBooking } from "@/server/domain/booking/submit";
 import {
   cancelBookingsInClosure,
   listAppointments,
+  searchPatients,
   setAppointmentStatus,
 } from "@/server/domain/booking/staff";
 import {
@@ -16,6 +17,7 @@ import {
   DoctorSchema,
   saveDoctor,
   saveWeeklyHours,
+  setServiceBookable,
 } from "@/server/domain/admin-catalogue";
 import { confirmMockPayment, handleStripeEvent } from "@/server/domain/payments";
 import { createQuestionnaire, getDraftView, saveDraftFor } from "@/server/domain/questionnaires/builder";
@@ -409,5 +411,29 @@ describe("persona fixes", () => {
     expect((await db.appointment.findUniqueOrThrow({ where: { id: theirs.appointmentId } })).status).toBe(
       "CONFIRMED",
     );
+  });
+});
+
+describe("admin quick actions", () => {
+  it("toggles online booking, refuses without a price, and checks roles", async () => {
+    const free = await db.service.create({
+      data: { slug: "aw-free", name: "AW Free", durationMin: 15, priceCents: null, bookableOnline: false },
+    });
+    await expect(setServiceBookable(as("admin"), free.id, true)).rejects.toThrow();
+    await expect(setServiceBookable(as("reception"), serviceId, false)).rejects.toThrow();
+    await setServiceBookable(as("admin"), serviceId, false);
+    expect((await db.service.findUniqueOrThrow({ where: { id: serviceId } })).bookableOnline).toBe(false);
+    await setServiceBookable(as("admin"), serviceId, true);
+    expect((await db.service.findUniqueOrThrow({ where: { id: serviceId } })).bookableOnline).toBe(true);
+    expect(await db.auditLog.count({ where: { entityId: serviceId } })).toBeGreaterThanOrEqual(2);
+  });
+
+  it("finds patients by date of birth typed the Irish way", async () => {
+    await book("dob@aw.test", 21 * 60);
+    for (const q of ["07/07/1977", "7-7-1977", "1977-07-07"]) {
+      const found = await searchPatients(as("reception"), q);
+      expect(found.some((p) => p.email === "dob@aw.test")).toBe(true);
+    }
+    expect(await searchPatients(as("reception"), "31/02/1977")).toEqual([]);
   });
 });

@@ -1,6 +1,7 @@
 "use client";
 import { useActionState, useEffect, useRef, useState } from "react";
 import type { ActionResult } from "@/lib/errors";
+import { keepFieldsOnSubmit } from "@/lib/formSubmit";
 
 type Action = (prev: unknown, form: FormData) => Promise<ActionResult<string | null>>;
 
@@ -45,7 +46,8 @@ export function ActionForm({
       className={className}
       style={style}
       onSubmit={(e) => {
-        if (confirm && !window.confirm(confirm)) e.preventDefault();
+        if (confirm && !window.confirm(confirm)) return e.preventDefault();
+        keepFieldsOnSubmit(formAction)(e);
       }}
       aria-busy={pending}
     >

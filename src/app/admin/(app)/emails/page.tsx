@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { requireStaff } from "../../_lib/auth";
+import { TestEmailButton } from "../_components/TestEmailButton";
 import { AdminHead } from "../../_lib/ui";
 import { ActionForm, Submit } from "../../_lib/ActionForm";
 import { listTemplates, messageLog } from "@/server/domain/notifications/admin";
@@ -9,16 +11,24 @@ import { saveTemplateAction, testTemplateAction } from "./actions";
 export const metadata = { title: "Emails" };
 export const dynamic = "force-dynamic";
 
-export default async function Emails({ searchParams }: { searchParams: Promise<{ log?: string }> }) {
+export default async function Emails({
+  searchParams,
+}: {
+  searchParams: Promise<{ log?: string; st?: string }>;
+}) {
   const { actor } = await requireStaff("emails.manage");
   const sp = await searchParams;
-  const [templates, log] = await Promise.all([listTemplates(actor), messageLog(actor, 60)]);
+  const [templates, all] = await Promise.all([listTemplates(actor), messageLog(actor, 60)]);
+  const st = sp.st === "FAILED" || sp.st === "SENT" ? sp.st : "";
+  const log = st ? all.filter((m) => m.status === st) : all;
   return (
     <>
       <AdminHead
         title="Emails"
         intro="The automatic emails patients receive. Health answers are never included."
-      />
+      >
+        <TestEmailButton />
+      </AdminHead>
       <p className="note">
         Placeholders you can use: {PLACEHOLDERS.map((p) => `{${p}}`).join(" ")}. There is deliberately no
         placeholder for health information.
@@ -60,6 +70,24 @@ export default async function Emails({ searchParams }: { searchParams: Promise<{
         <div className="col">
           <div className="card">
             <h2 style={{ fontSize: "1.05rem", marginBottom: 8 }}>Email log</h2>
+            <div className="chipbar" role="group" aria-label="Filter emails" style={{ marginBottom: 8 }}>
+              {(
+                [
+                  ["", "All"],
+                  ["SENT", "Sent"],
+                  ["FAILED", "Failed"],
+                ] as const
+              ).map(([v, l]) => (
+                <Link
+                  key={l}
+                  href={v ? `?st=${v}` : "?"}
+                  className={`fchip${st === v ? " on" : ""}`}
+                  aria-current={st === v ? "true" : undefined}
+                >
+                  {l} ({v ? all.filter((m) => m.status === v).length : all.length})
+                </Link>
+              ))}
+            </div>
             <p className="small mut">
               Last 60 emails. Without an email provider configured (local development), the message text is
               kept here so you can read it.

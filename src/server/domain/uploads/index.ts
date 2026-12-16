@@ -55,8 +55,9 @@ export async function processUpload(input: {
   const clinical = await getSetting("clinical");
   if (!clinical.uploadsEnabled) throw new DomainError("FORBIDDEN", "Uploads are switched off");
   if (input.bytes.length === 0) throw new DomainError("VALIDATION", "The file is empty.");
-  if (input.bytes.length > clinical.maxUploadMB * 1024 * 1024)
-    throw new DomainError("VALIDATION", `Files must be ${clinical.maxUploadMB} MB or smaller.`);
+  const maxMB = Math.min(clinical.maxUploadMB, 4); // hosting ceiling: 4.5 MB per request
+  if (input.bytes.length > maxMB * 1024 * 1024)
+    throw new DomainError("VALIDATION", `Files must be ${maxMB} MB or smaller.`);
   const count = await db.patientUpload.count({
     where: { appointmentId: input.appointmentId, deletedAt: null },
   });

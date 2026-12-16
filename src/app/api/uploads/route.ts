@@ -19,7 +19,8 @@ export async function POST(req: Request) {
   const hold = await findHold((await cookies()).get("rm_hold")?.value);
   if (!hold) return json({ message: errorCopy("HOLD_EXPIRED") }, 401);
   const len = Number(req.headers.get("content-length") ?? 0);
-  if (len > 11 * 1024 * 1024) return json({ message: "Files must be 10 MB or smaller." }, 413);
+  // Vercel functions refuse bodies over 4.5 MB, so the real ceiling is 4 MB (plus form overhead).
+  if (len > 4.4 * 1024 * 1024) return json({ message: "Files must be 4 MB or smaller." }, 413);
   let form: FormData;
   try {
     form = await req.formData();

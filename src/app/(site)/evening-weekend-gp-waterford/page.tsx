@@ -35,6 +35,16 @@ export default async function EveningPage() {
         <b>Friday and Saturday evening clinics until 10pm</b> in Waterford city centre. Same prices in the
         evening, and you can book online in a few minutes.
       </p>
+      <div className="row quickacts">
+        <Link className="btn" href={gp ? `/book?service=${gp.slug}` : "/book"}>
+          Book an evening appointment{gp ? ` · ${priceLabel(gp)}` : ""}
+        </Link>
+        {phone ? (
+          <a className="btn ghost" href={telHref(phone)}>
+            Call {phone}
+          </a>
+        ) : null}
+      </div>
       <div className="dash2" style={{ marginTop: 20 }}>
         <div className="col">
           {gp ? (
@@ -64,7 +74,7 @@ export default async function EveningPage() {
         <div className="col">
           <div className="card">
             <h2 style={{ fontSize: "1.05rem", marginBottom: 8 }}>Opening hours</h2>
-            <HoursBlock hours={hours} note="Other days are subject to appointment availability." />
+            <HoursBlock hours={hours} />
           </div>
           <div className="card">
             <h2 style={{ fontSize: "1.05rem", marginBottom: 8 }}>Find us</h2>

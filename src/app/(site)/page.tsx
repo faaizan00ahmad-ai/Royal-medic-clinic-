@@ -8,7 +8,6 @@ import { MapEmbed } from "@/components/site/MapEmbed";
 import { QuickBook } from "@/components/home/QuickBook";
 import { ServiceImage } from "@/components/site/ServiceImage";
 import { Reviews } from "@/components/site/Reviews";
-import { NextSlotBadge, NextSlotsProvider } from "@/components/home/NextSlots";
 import { HeroPoster } from "@/components/home/HeroPoster";
 import {
   addressLine,
@@ -23,7 +22,8 @@ import {
   getSeoSettings,
   mapsEmbedUrl,
 } from "@/server/domain/content";
-import { initials, priceLabel, telHref } from "@/lib/format";
+import { formatEuro, initials, priceLabel, telHref } from "@/lib/format";
+import { minutesToHHMM } from "@/lib/time";
 
 export const revalidate = 300;
 
@@ -50,9 +50,15 @@ export default async function HomePage() {
     getReviews(),
     getFaqs(),
   ]);
+  const main = services[0];
   const doctor = doctors[0];
   const phone = location.phones[0] ?? "";
-  const grid = services.slice(0, 12);
+  const grid = services.slice(0, 6); // 6 fills 1, 2 or 3 columns evenly; the rest are one click away
+  const lateDays = hours
+    .filter((h) => h.ranges.some(([, e]) => e >= 21 * 60))
+    .map((h) => ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][h.weekday]!);
+  const lateUntil = Math.max(0, ...hours.flatMap((h) => h.ranges.map(([, e]) => e)));
+  const fromPrice = main?.priceCents ?? NaN; // the GP consultation, not the cheapest test
 
   return (
     <>
@@ -91,6 +97,41 @@ export default async function HomePage() {
           />
         </section>
 
+        {/* Quick facts: the four things patients check first. */}
+        <ul className="facts" aria-label="At a glance">
+          {lateDays.length ? (
+            <li>
+              <Icon name="clock" size={18} />
+              <span>
+                <b>Open late</b> {lateDays.join(" & ")} until {minutesToHHMM(lateUntil)}
+              </span>
+            </li>
+          ) : null}
+          {Number.isFinite(fromPrice) ? (
+            <li>
+              <Icon name="tag" size={18} />
+              <span>
+                <b>
+                  {main?.name ?? "GP visits"} {formatEuro(fromPrice)}
+                </b>{" "}
+                price shown before you book
+              </span>
+            </li>
+          ) : null}
+          <li>
+            <Icon name="cal" size={18} />
+            <span>
+              <b>Book online</b> in about 2 minutes, no account
+            </span>
+          </li>
+          <li>
+            <Icon name="map" size={18} />
+            <span>
+              <b>City centre</b> {location.addressLine2 || "Waterford"}
+            </span>
+          </li>
+        </ul>
+
         {/* 3. Services. */}
         <section className="hsec" aria-labelledby="svc-t">
           <div className="hhead">
@@ -102,41 +143,43 @@ export default async function HomePage() {
             </Link>
           </div>
           <div>
-            <NextSlotsProvider slugs={grid.map((s) => s.slug)}>
-              <ul className="svcgrid">
-                {grid.map((s) => (
-                  <li className="scard" key={s.slug}>
-                    <Link className="simg" href={`/services/${s.slug}`} tabIndex={-1} aria-hidden="true">
-                      <ServiceImage
-                        slug={s.slug}
-                        imageUrl={s.imageUrl}
-                        sizes="(max-width: 640px) 92vw, (max-width: 1100px) 45vw, 280px"
-                      />
-                      {s.categoryName ? <span className="rtag">{s.categoryName}</span> : null}
+            <ul className="svcgrid">
+              {grid.map((s) => (
+                <li className="scard" key={s.slug}>
+                  <Link className="simg" href={`/services/${s.slug}`} tabIndex={-1} aria-hidden="true">
+                    <ServiceImage
+                      slug={s.slug}
+                      imageUrl={s.imageUrl}
+                      sizes="(max-width: 640px) 92vw, (max-width: 1100px) 45vw, 280px"
+                    />
+                    {s.categoryName ? <span className="rtag">{s.categoryName}</span> : null}
+                  </Link>
+                  <div className="sbody">
+                    <h3>
+                      <Link href={`/services/${s.slug}`}>{s.name}</Link>
+                    </h3>
+                    <p className="smeta">
+                      {s.durationMin} min · {s.channels.map((c) => CHANNEL[c] ?? c).join(" or ")}
+                    </p>
+                  </div>
+                  <div className="sfoot">
+                    <span className="price">{priceLabel(s)}</span>
+                    <Link
+                      className="btn sm"
+                      href={`/book?service=${s.slug}`}
+                      aria-label={`Book ${s.name}, ${priceLabel(s)}`}
+                    >
+                      Book
                     </Link>
-                    <div className="sbody">
-                      <h3>
-                        <Link href={`/services/${s.slug}`}>{s.name}</Link>
-                      </h3>
-                      <p className="smeta">
-                        {s.durationMin} min · {s.channels.map((c) => CHANNEL[c] ?? c).join(" or ")}
-                      </p>
-                      <NextSlotBadge slug={s.slug} />
-                    </div>
-                    <div className="sfoot">
-                      <span className="price">{priceLabel(s)}</span>
-                      <Link
-                        className="btn sm"
-                        href={`/book?service=${s.slug}`}
-                        aria-label={`Book ${s.name}, ${priceLabel(s)}`}
-                      >
-                        Book
-                      </Link>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </NextSlotsProvider>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            {services.length > grid.length ? (
+              <Link className="btn ghost svcmore" href="/services">
+                See all services and prices
+              </Link>
+            ) : null}
           </div>
         </section>
 
@@ -185,12 +228,11 @@ export default async function HomePage() {
                   {doctor.title}
                   {doctor.qualifications ? ` · ${doctor.qualifications}` : ""}
                 </p>
-                <p className="imc">
-                  <Icon name="lock" size={16} />{" "}
-                  {doctor.imcNumber
-                    ? `Irish Medical Council registration no. ${doctor.imcNumber}`
-                    : "Irish Medical Council registration number: to be confirmed"}
-                </p>
+                {doctor.imcNumber ? (
+                  <p className="imc">
+                    <Icon name="lock" size={16} /> Irish Medical Council registration no. {doctor.imcNumber}
+                  </p>
+                ) : null}
                 {doctor.bio ? <p className="dbio">{doctor.bio}</p> : null}
                 {doctor.expertise.length ? (
                   <div className="tags">
@@ -240,9 +282,11 @@ export default async function HomePage() {
         </section>
 
         {/* 6. Reviews (live Google data only; never invented). */}
-        <section className="hsec" aria-label="Patient reviews">
-          <Reviews reviews={reviews} />
-        </section>
+        {reviews.configured ? (
+          <section className="hsec" aria-label="Patient reviews">
+            <Reviews reviews={reviews} />
+          </section>
+        ) : null}
 
         {/* 7. Location and hours. */}
         <section className="hsec" aria-labelledby="loc-t">

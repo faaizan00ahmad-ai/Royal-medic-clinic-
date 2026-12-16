@@ -50,10 +50,24 @@ function DoctorForm({ d, ownOnly }: { d: Doc | null; ownOnly: boolean }) {
         Areas of interest (comma separated)
         <input name="expertise" defaultValue={d?.expertise.join(", ") ?? ""} />
       </label>
-      <label className="field">
-        Photo URL (optional)
-        <input name="photoUrl" defaultValue={d?.photoUrl ?? ""} readOnly={ownOnly} />
-      </label>
+      <div className="photofield">
+        {d?.photoUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element -- admin preview of a pasted link
+          <img src={d.photoUrl} alt="" width={64} height={64} />
+        ) : (
+          <span className="avatar" aria-hidden="true">
+            {(d?.name ?? "?").replace(/^Dr\.?\s+/i, "").slice(0, 1)}
+          </span>
+        )}
+        <label className="field" style={{ flex: 1 }}>
+          Photo link (optional)
+          <span className="hint">
+            A friendly head-and-shoulders photo builds trust. Square, at least 400 × 400 pixels, starting
+            https://
+          </span>
+          <input name="photoUrl" defaultValue={d?.photoUrl ?? ""} readOnly={ownOnly} inputMode="url" />
+        </label>
+      </div>
       {!ownOnly ? (
         <>
           <label className="chk">

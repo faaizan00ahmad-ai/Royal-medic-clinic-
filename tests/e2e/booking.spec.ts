@@ -73,6 +73,10 @@ test("new patient books (pay at clinic), changes the time on the way, and can ma
   page,
 }) => {
   await page.goto("/book");
+  // Two-route chooser: registered patients go to Pippo, new patients book here.
+  await expect(page.getByRole("link", { name: /Open Pippo/ })).toHaveAttribute("href", /pippo\.ie/);
+  await page.getByRole("link", { name: /Book online here/ }).click();
+  await page.waitForURL(/route=web/);
   await page.getByRole("radio", { name: /^GP Consultation, 15 minutes/ }).click();
   await pickFirstSlot(page);
   await page.getByRole("button", { name: "Continue", exact: true }).click();
@@ -105,7 +109,7 @@ test("new patient books (pay at clinic), changes the time on the way, and can ma
 });
 
 test("online payment via the mock checkout confirms the booking", async ({ page }) => {
-  await page.goto("/book?service=gp-consultation");
+  await page.goto("/book?service=gp-consultation&route=web");
   await pickFirstSlot(page);
   await page.getByRole("button", { name: "Continue", exact: true }).click();
   await fillDetails(page, `e2e-pay-${Date.now()}@example.test`);
@@ -123,7 +127,7 @@ test("online payment via the mock checkout confirms the booking", async ({ page 
 
 test("public pages render with no horizontal scroll on a phone @mobile", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
-  for (const path of ["/", "/services", "/prices", "/contact", "/book"]) {
+  for (const path of ["/", "/services", "/prices", "/contact", "/book", "/book?route=web"]) {
     await page.goto(path);
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

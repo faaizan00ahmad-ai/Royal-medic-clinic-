@@ -1,6 +1,7 @@
 import "server-only";
 import { db, type Tx } from "@/server/infra/db";
 import { flag } from "@/server/infra/env";
+import { isDemo } from "@/server/infra/demo";
 import { getSetting } from "@/server/infra/settings";
 import { VersionContentSchema, type SectionDef } from "@/lib/schemas/questionnaire";
 
@@ -15,7 +16,8 @@ export interface ResolvedQuestionnaire {
 
 /** Unapproved (seeded draft wording) versions are shown only with the dev flag. */
 export function showUnapproved(): boolean {
-  return flag(process.env.DEV_SHOW_UNAPPROVED_QUESTIONNAIRES);
+  // CLIENT DEMO: the seeded draft wording is shown (the demo banner says nothing is real).
+  return flag(process.env.DEV_SHOW_UNAPPROVED_QUESTIONNAIRES) || isDemo();
 }
 
 /**

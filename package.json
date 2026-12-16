@@ -28,13 +28,17 @@
     "db:studio": "prisma studio",
     "db:setup": "prisma migrate deploy && prisma generate && prisma db seed",
     "seed": "prisma db seed",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "demo": "DEMO_MODE=true next dev"
   },
   "dependencies": {
     "@date-fns/tz": "1.5.0",
+    "@electric-sql/pglite": "0.6.1",
+    "@electric-sql/pglite-socket": "0.3.1",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
     "@supabase/supabase-js": "2.119.2",
+    "@vercel/blob": "2.9.0",
     "bcryptjs": "3.0.3",
     "date-fns": "4.4.0",
     "fflate": "0.8.3",
@@ -56,8 +60,6 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
-    "@electric-sql/pglite": "0.6.1",
-    "@electric-sql/pglite-socket": "0.3.1",
     "@eslint/eslintrc": "3.3.7",
     "@playwright/test": "1.65.1",
     "@types/node": "20.19.43",
@@ -80,6 +82,9 @@
   },
   "overrides": {
     "effect": "3.22.5",
-    "postcss": "8.5.34"
+    "postcss": "8.5.34",
+    "@vercel/cli-config": {
+      "zod": "$zod"
+    }
   }
 }

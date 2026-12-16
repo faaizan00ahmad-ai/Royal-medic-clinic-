@@ -48,6 +48,10 @@ export async function holdSlot(input: z.input<typeof HoldRequestSchema>): Promis
   if (!parsed.success) return { ok: false, error: "VALIDATION", message: errorCopy("SLOT_INVALID") };
   if (!(await checkRate("holdIp")))
     return { ok: false, error: "RATE_LIMITED", message: rateLimitMessage("holdIp") };
+  // A-4: only a browser that already holds a live slot may swap it freely; fresh holds are capped per IP.
+  const previous = (await cookies()).get(HOLD_COOKIE)?.value;
+  if (!(previous && (await findHold(previous))) && !(await checkRate("holdNewIp")))
+    return { ok: false, error: "RATE_LIMITED", message: rateLimitMessage("holdNewIp") };
   try {
     const svc = await serviceBySlug(parsed.data.serviceSlug);
     if (!svc || !svc.bookableOnline)
@@ -136,6 +140,8 @@ export async function submit(payload: unknown): Promise<ActionResult<{ redirect:
     };
   if (!(await checkRate("submitIp")))
     return { ok: false, error: "RATE_LIMITED", message: rateLimitMessage("submitIp") };
+  if (!(await checkRate("submitIpDay")))
+    return { ok: false, error: "RATE_LIMITED", message: rateLimitMessage("submitIpDay") };
   const jar = await cookies();
   const holdToken = jar.get(HOLD_COOKIE)?.value;
   if (!holdToken) return { ok: false, error: "HOLD_EXPIRED", message: errorCopy("HOLD_EXPIRED") };

@@ -40,7 +40,7 @@ export function MapEmbed({
     );
 
   return (
-    <div className="mapbox card">
+    <div className={src ? "mapbox card" : "mapbox mapbox-static card"}>
       <div>
         <p style={{ margin: "0 0 6px", fontWeight: 650 }}>{address}</p>
         <p className="small mut" style={{ margin: "0 0 12px" }}>

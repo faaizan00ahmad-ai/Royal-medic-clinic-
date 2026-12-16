@@ -2,7 +2,9 @@ import "server-only";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join, normalize, sep } from "node:path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { del as blobDel, get as blobGet, put as blobPut } from "@vercel/blob";
 import { env } from "../env";
+import { isDemo } from "../demo";
 
 /**
  * Storage adapter: Supabase Storage (private bucket for encrypted patient files,
@@ -16,7 +18,9 @@ export interface Storage {
   putPublic(key: string, data: Uint8Array, contentType: string): Promise<string>;
 }
 
-const ROOT = join(process.cwd(), ".storage");
+// CLIENT DEMO: on Vercel only /tmp is writable, so demo uploads live there (reset on cold start).
+const ROOT =
+  isDemo() && process.env.VERCEL ? "/tmp/royal-medics-demo-storage" : join(process.cwd(), ".storage");
 function safePath(area: "private" | "public", key: string): string {
   if (!/^[a-z0-9/_-]+(\.[a-z0-9]+)?$/i.test(key) || key.includes(".."))
     throw new Error("Invalid storage key");
@@ -75,18 +79,49 @@ function supabaseStorage(client: Pick<SupabaseClient, "storage">): Storage {
   };
 }
 
+/**
+ * CLIENT DEMO: Vercel Blob (private store) when BLOB_READ_WRITE_TOKEN is set, so uploads are
+ * shared by every server instance. Files are already encrypted before they reach storage.
+ */
+const vercelBlob: Storage = {
+  async putPrivate(key, data) {
+    safePath("private", key); // same key validation as disk
+    await blobPut(`private/${key}`, Buffer.from(data), {
+      access: "private",
+      contentType: "application/octet-stream",
+      addRandomSuffix: false,
+      allowOverwrite: false,
+    });
+  },
+  async getPrivate(key) {
+    safePath("private", key);
+    const r = await blobGet(`private/${key}`, { access: "private", useCache: false });
+    if (!r || r.statusCode !== 200) throw new Error("storage download failed: not found");
+    return Buffer.from(await new Response(r.stream).arrayBuffer());
+  },
+  async deletePrivate(key) {
+    safePath("private", key);
+    await blobDel(`private/${key}`);
+  },
+  async putPublic() {
+    throw new Error("Public media uploads are not available in the demo");
+  },
+};
+
 let instance: Storage | undefined;
 export function storage(): Storage {
   if (instance) return instance;
   const e = env();
   instance =
-    e.SUPABASE_URL && e.SUPABASE_SECRET_KEY
+    !isDemo() && e.SUPABASE_URL && e.SUPABASE_SECRET_KEY
       ? supabaseStorage(
           createClient(e.SUPABASE_URL, e.SUPABASE_SECRET_KEY, {
             auth: { persistSession: false, autoRefreshToken: false },
           }),
         )
-      : localDisk;
+      : isDemo() && process.env.BLOB_READ_WRITE_TOKEN
+        ? vercelBlob
+        : localDisk;
   return instance;
 }
 

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 import { sendEnquiry } from "./actions";
 import { track } from "@/components/site/Analytics";
+import { keepFieldsOnSubmit } from "@/lib/formSubmit";
 
 export function ContactForm() {
   const [state, action, pending] = useActionState(sendEnquiry, null);
@@ -20,7 +21,14 @@ export function ContactForm() {
     );
 
   return (
-    <form action={action} onSubmit={() => track("contact_submit")} noValidate>
+    <form
+      action={action}
+      onSubmit={(e) => {
+        track("contact_submit");
+        keepFieldsOnSubmit(action)(e);
+      }}
+      noValidate
+    >
       {state && !state.ok ? (
         <p className="alert" role="alert">
           {state.message}

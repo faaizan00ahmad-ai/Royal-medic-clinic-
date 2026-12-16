@@ -26,7 +26,27 @@ export default async function Jobs() {
         title="Background jobs"
         intro="Emails, reminders and refunds are sent by background jobs. Failed jobs retry automatically; dead ones need a look."
       />
-      <div className="tablewrap">
+      {(() => {
+        const dead = jobs.filter((j) => j.status === "DEAD").length;
+        const failing = jobs.filter((j) => j.status === "FAILED").length;
+        const waiting = jobs.filter((j) => j.status === "PENDING").length;
+        const last = jobs
+          .filter((j) => j.completedAt)
+          .sort((a, b) => b.completedAt!.getTime() - a.completedAt!.getTime())[0];
+        const ok = !dead && !failing;
+        return (
+          <div className={`jobhealth ${ok ? "ok" : "bad"}`} role="status">
+            <b>{ok ? "✓ Background jobs are healthy" : "⚠ Some jobs need attention"}</b>
+            <span>
+              {last ? `Last finished ${fmtWhen(last.completedAt!)}` : "No finished jobs yet"} · {waiting}{" "}
+              waiting
+              {failing ? ` · ${failing} retrying` : ""}
+              {dead ? ` · ${dead} stopped (use Retry)` : ""}
+            </span>
+          </div>
+        );
+      })()}
+      <div className="tablewrap stack">
         <table>
           <thead>
             <tr>
