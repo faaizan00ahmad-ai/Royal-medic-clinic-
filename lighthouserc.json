@@ -8,8 +8,7 @@
         "http://localhost:3100/prices",
         "http://localhost:3100/contact"
       ],
-      "numberOfRuns": 1,
-      "settings": { "preset": "mobile" }
+      "numberOfRuns": 1
     },
     "assert": {
       "assertions": {
