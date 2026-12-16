@@ -14,10 +14,13 @@ import { isLockContention } from "@/server/domain/errors";
 import { can, canViewClinical, ROLE_PERMISSIONS } from "@/server/domain/staff/permissions";
 import type { StaffUser } from "@/server/domain/audit";
 
+// The first configured key encrypts: "k2" from tests/setup-env.ts, or CI's own key.
+const activeKeyId = process.env.DATA_ENCRYPTION_KEYS!.split(",")[0]!.split(":")[0];
+
 describe("crypto envelope", () => {
   it("round-trips and binds to AAD", () => {
     const { data, keyId } = encrypt("secret answers", "QuestionnaireResponse:a:v");
-    expect(keyId).toBe("k2");
+    expect(keyId).toBe(activeKeyId);
     expect(decrypt(data, "QuestionnaireResponse:a:v").toString()).toBe("secret answers");
     expect(() => decrypt(data, "QuestionnaireResponse:b:v")).toThrow();
   });
@@ -30,7 +33,7 @@ describe("crypto envelope", () => {
   it("decrypts with an older (rotated) key", () => {
     const { data } = encrypt("old", "aad");
     const buf = Buffer.from(data);
-    expect(buf.subarray(2, 2 + buf[1]!).toString()).toBe("k2");
+    expect(buf.subarray(2, 2 + buf[1]!).toString()).toBe(activeKeyId);
   });
 });
 
