@@ -1458,3 +1458,694 @@
 .c4-portrait .cx-photo {
   border-radius: 50%;
 }
+
+/* =====================================================================
+   REFINEMENT PASS: rhythm, photos, footers and motion
+   ===================================================================== */
+.cx {
+  --sec: clamp(80px, 10vw, 136px);
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.cx a svg {
+  transition: transform 0.3s var(--ease);
+}
+.cx a:hover svg {
+  transform: translateX(3px);
+}
+.cx a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+/* photos */
+.cx-pic {
+  position: relative;
+  margin: 0;
+  overflow: hidden;
+  background: linear-gradient(135deg, #e9e4dd, #d9d2c8);
+}
+.cx-pic img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 30%;
+  transition: transform 1.4s var(--ease);
+}
+.cx-pic:hover img {
+  transform: scale(1.04);
+}
+.cx-pic figcaption {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  padding: 8px 12px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(6px);
+  color: #111;
+}
+.cx-fill {
+  position: absolute !important;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+}
+.c1-filmframe,
+.c2-film,
+.c3-film,
+.c4-filmframe {
+  position: relative;
+  overflow: hidden;
+  background: #222 !important;
+}
+.c1-filmframe::after,
+.c2-film::after,
+.c3-film::after,
+.c4-filmframe::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.05), rgba(0, 0, 0, 0.45));
+  pointer-events: none;
+}
+.c1-play,
+.c2-film > span,
+.c3-film > span,
+.c4-filmframe > span,
+.c2-film > p,
+.c3-film > p {
+  position: relative;
+  z-index: 2;
+}
+.c1-play,
+.c2-film > span,
+.c3-film > span,
+.c4-filmframe > span {
+  transition: transform 0.4s var(--ease);
+  box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.5);
+  animation: cx-pulse 2.8s ease-out infinite;
+}
+.c1-filmframe:hover .c1-play,
+.c2-film:hover > span,
+.c3-film:hover > span,
+.c4-filmframe:hover > span {
+  transform: scale(1.08);
+}
+.c2-film > p,
+.c3-film > p {
+  position: absolute;
+}
+
+/* portrait caption: quieter */
+.cx-portrait figcaption {
+  z-index: 2;
+  font-size: 10px;
+  padding: 6px 10px;
+  opacity: 0.85;
+}
+
+/* shared footer */
+.cx-foot {
+  display: block !important;
+  padding: 48px clamp(20px, 4vw, 40px) 104px !important;
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
+}
+.cx-foot-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+.cx-foot nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  font-size: 14px;
+  opacity: 0.8;
+}
+.cx-foot nav a:hover {
+  opacity: 1;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.cx-foot-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 22px;
+  border-radius: 99px;
+  font-weight: 600;
+  font-size: 14px;
+  background: #111;
+  color: #fff !important;
+}
+.cx-foot-note {
+  margin-top: 28px !important;
+  font-size: 12px;
+  opacity: 0.6;
+}
+.c1-foot {
+  background: #f8ece3;
+  border-color: #e3d0c3;
+}
+.c1-foot .cx-mark {
+  font: 400 24px var(--serif);
+}
+.c1-foot .cx-foot-cta {
+  background: #231b17;
+  border-radius: 6px;
+}
+.c2-foot {
+  max-width: 1440px;
+  margin: 0 auto;
+  background: #fff;
+}
+.c2-foot .cx-mark {
+  font-weight: 800;
+  text-transform: uppercase;
+}
+.c2-foot .cx-foot-cta {
+  border-radius: 10px;
+}
+.c3-foot .cx-mark {
+  font: 400 24px var(--inst);
+}
+.c3-foot .cx-foot-cta {
+  background: #1f3a2c;
+}
+.c4-foot .cx-mark {
+  font-weight: 700;
+}
+
+/* switcher */
+.cx-switch {
+  bottom: 14px;
+  padding: 4px;
+}
+.cx-switch a {
+  padding: 8px 12px;
+  transition: background 0.2s;
+}
+.cx-switch a:not([aria-current]):hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+/* ---------- 1 · ATELIER ---------- */
+.c1-hero {
+  min-height: 100svh;
+}
+.c1-bg {
+  opacity: 0.34;
+  animation: cx-kenburns 18s var(--ease) both;
+}
+.c1-copy {
+  padding: 24px 24px 150px;
+}
+.c1 h1 {
+  font-size: clamp(40px, 6vw, 88px);
+  line-height: 1;
+  margin: 22px 0 28px;
+}
+.c1-sub {
+  font-size: 16px;
+  margin-bottom: 30px;
+}
+.c1-float {
+  width: 264px;
+  padding: 12px 12px 14px;
+}
+.c1-thumb {
+  aspect-ratio: 16 / 9;
+  border-radius: 6px;
+  margin-bottom: 4px;
+}
+.c1-float strong,
+.c1-float span {
+  padding: 0 4px;
+}
+.c1-practice {
+  max-width: 1120px;
+  display: grid;
+  grid-template-columns: 0.85fr 1fr;
+  gap: clamp(40px, 7vw, 96px);
+  align-items: center;
+  text-align: left;
+  justify-items: stretch;
+  padding: var(--sec) 24px;
+}
+.c1-practice > div {
+  display: grid;
+  gap: 24px;
+  justify-items: start;
+}
+.c1-arch {
+  aspect-ratio: 4 / 5;
+  border-radius: 999px 999px 14px 14px;
+}
+.c1-lead {
+  font-size: clamp(24px, 2.6vw, 34px);
+  line-height: 1.35;
+}
+.c1-areas {
+  padding-bottom: var(--sec);
+}
+.c1-areas .d {
+  text-align: right;
+}
+.c1-exp,
+.c1-film {
+  padding-top: var(--sec);
+  padding-bottom: var(--sec);
+}
+.c1-exp h2 {
+  margin-bottom: 56px;
+}
+.c1-three article {
+  border-top: 1px solid rgba(255, 255, 255, 0.15);
+  padding-top: 22px;
+}
+
+/* ---------- 2 · PRECISION ---------- */
+.c2-grid {
+  grid-template-columns: 1.2fr 0.85fr 0.6fr;
+  padding: 8px 40px 0;
+}
+.c2 h1 {
+  font-size: clamp(40px, 4.4vw, 68px);
+  line-height: 1;
+}
+.c2 h1 .l1 {
+  display: block;
+}
+.c2 h1 .l2 {
+  display: block;
+  color: #a3a3a3;
+}
+.c2-left {
+  padding-bottom: 56px;
+}
+.c2-stats {
+  margin-top: 52px;
+  padding-top: 24px;
+  border-top: 1px solid #eee;
+}
+.c2-portrait {
+  height: min(66vh, 600px);
+}
+.c2-areas {
+  padding: var(--sec) 40px;
+}
+.c2-card {
+  min-height: 220px;
+  border: 1px solid transparent;
+  transition:
+    background 0.35s var(--ease),
+    color 0.35s var(--ease),
+    transform 0.35s var(--ease);
+}
+.c2-card:hover {
+  transform: translateY(-4px);
+}
+.c2-card:hover .go {
+  opacity: 1;
+  background: #fff;
+  color: #0d0d0d;
+}
+.c2-inside {
+  max-width: 1440px;
+  margin: 0 auto;
+  background: #fff;
+  padding: 0 40px var(--sec);
+  display: grid;
+  grid-template-columns: 1.45fr 1fr;
+  gap: 14px;
+}
+.c2-inside .cx-pic {
+  height: clamp(320px, 38vw, 520px);
+  border-radius: 22px;
+}
+.c2-band {
+  padding: var(--sec) 40px;
+}
+.c2-film > p {
+  bottom: 16px;
+}
+
+/* ---------- 3 · SANCTUARY ---------- */
+.c3-hero::before {
+  content: "";
+  position: absolute;
+  inset: -20%;
+  background:
+    radial-gradient(circle at 30% 30%, rgba(171, 196, 170, 0.45), transparent 35%),
+    radial-gradient(circle at 70% 70%, rgba(214, 226, 205, 0.6), transparent 40%);
+  animation: cx-drift 22s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+.c3-top,
+.c3-grid {
+  position: relative;
+}
+.c3-alt {
+  margin-top: 30px !important;
+}
+.c3-doc .av {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  flex: none;
+}
+.c3-portrait .cx-photo {
+  object-position: 50% 15%;
+}
+.c3-terms {
+  padding: var(--sec) 24px calc(var(--sec) * 0.7);
+  text-align: left;
+}
+.c3-split {
+  display: grid;
+  grid-template-columns: 1fr 1.05fr;
+  gap: clamp(36px, 6vw, 80px);
+  align-items: center;
+}
+.c3-pic {
+  aspect-ratio: 4 / 3;
+  border-radius: 28px;
+}
+.c3-split h2 {
+  margin: 16px 0 18px;
+}
+.c3-split p:not(.c3-eyebrow) {
+  color: #4d6155;
+  font-size: 18px;
+  line-height: 1.6;
+}
+.c3-three article {
+  transition:
+    transform 0.35s var(--ease),
+    box-shadow 0.35s var(--ease);
+}
+.c3-three article:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 18px 40px rgba(31, 58, 44, 0.1);
+}
+.c3-areas {
+  padding-bottom: var(--sec);
+}
+.c3-areas h2 {
+  margin-bottom: 8px;
+}
+
+/* ---------- 4 · HUMAN ---------- */
+.c4-hero > .c4-mono {
+  margin-top: clamp(32px, 5vw, 64px);
+}
+.c4-stage {
+  margin-top: 56px;
+}
+.c4-orbit {
+  border: 0;
+}
+.c4-orbit::before,
+.c4-orbit::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  animation: cx-spin 60s linear infinite;
+}
+.c4-orbit::before {
+  border: 1.5px dashed #cfc9b0;
+}
+.c4-orbit::after {
+  background: radial-gradient(circle at 50% 0.9%, #141414 0 6px, transparent 7px);
+  animation-duration: 24s;
+}
+.c4-portrait figcaption {
+  bottom: 10%;
+}
+.c4-portrait .cx-photo {
+  object-position: 50% 20%;
+}
+.c4-tag {
+  z-index: 3;
+}
+.c4-tag.white {
+  left: 2%;
+  bottom: 8%;
+}
+.c4-why {
+  padding: var(--sec) 32px;
+}
+.c4 h2 mark {
+  font-family: var(--inst);
+  font-style: italic;
+  font-weight: 400;
+}
+.c4-cards article {
+  padding: 12px 12px 28px;
+}
+.c4-cards article > :not(.cx-pic) {
+  padding: 0 14px;
+}
+.c4-cards .c4-mono {
+  display: block;
+  margin-top: 20px;
+}
+.c4-cards h3 {
+  margin-top: 10px;
+}
+.c4-cardpic {
+  aspect-ratio: 16 / 10;
+  border-radius: 12px;
+}
+.c4-film {
+  padding-bottom: var(--sec);
+}
+
+/* ---------- motion ---------- */
+@keyframes cx-rise {
+  from {
+    opacity: 0;
+    transform: translateY(26px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes cx-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes cx-unveil {
+  from {
+    clip-path: inset(100% 0 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes cx-float {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-10px);
+  }
+}
+@keyframes cx-kenburns {
+  from {
+    transform: scale(1.12);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+@keyframes cx-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes cx-drift {
+  to {
+    transform: translate(6%, -4%) scale(1.08);
+  }
+}
+@keyframes cx-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.55);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 22px rgba(255, 255, 255, 0);
+  }
+}
+.c1-top,
+.c2-top,
+.c3-top,
+.c4-top {
+  animation: cx-fade 0.9s var(--ease) both;
+}
+.c1-copy > *,
+.c2-left > *,
+.c3-copy > *,
+.c4-hero > :not(.c4-top):not(.c4-stage) {
+  animation: cx-rise 0.9s var(--ease) both;
+}
+.c1-copy > :nth-child(2),
+.c2-left > :nth-child(2),
+.c3-copy > :nth-child(2),
+.c4-hero > :nth-child(3) {
+  animation-delay: 0.12s;
+}
+.c1-copy > :nth-child(3),
+.c2-left > :nth-child(3),
+.c3-copy > :nth-child(3),
+.c4-hero > :nth-child(4) {
+  animation-delay: 0.24s;
+}
+.c1-copy > :nth-child(n + 4),
+.c2-left > :nth-child(n + 4),
+.c3-copy > :nth-child(n + 4),
+.c4-hero > :nth-child(n + 5) {
+  animation-delay: 0.36s;
+}
+.c2-portrait,
+.c3-portrait {
+  animation: cx-unveil 1.3s 0.2s var(--ease) both;
+}
+.c4-stage {
+  animation: cx-rise 1.1s 0.45s var(--ease) both;
+}
+.c1-float,
+.c2-chip,
+.c3-glass,
+.c4-tag {
+  animation:
+    cx-rise 0.9s 0.7s var(--ease) both,
+    cx-float 5s 1.6s ease-in-out infinite alternate;
+}
+.c4-tag.yellow {
+  animation-delay: 0.9s, 2.2s;
+}
+.c4-tag.white {
+  animation-delay: 1.1s, 1.2s;
+}
+.c2-right .c2-big,
+.c3-icons {
+  animation: cx-rise 0.9s 0.8s var(--ease) both;
+}
+.cx-anim .rv {
+  opacity: 0;
+  transform: translateY(28px);
+  transition:
+    opacity 0.9s var(--ease) var(--rv-d, 0ms),
+    transform 0.9s var(--ease) var(--rv-d, 0ms);
+}
+.cx-anim .rv.in {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---------- responsive refinements ---------- */
+@media (max-width: 980px) {
+  .c1-practice,
+  .c3-split,
+  .c2-inside {
+    grid-template-columns: 1fr;
+  }
+  .c1-arch {
+    max-width: 420px;
+  }
+  .c2-grid {
+    grid-template-columns: 1.1fr 0.9fr;
+  }
+  .c4-tag.yellow {
+    right: -2%;
+  }
+}
+@media (max-width: 640px) {
+  .c1 h1 {
+    font-size: clamp(34px, 10vw, 48px);
+    letter-spacing: 0.03em;
+  }
+  .c1-copy {
+    padding: 28px 20px 36px;
+  }
+  .c1-float {
+    width: auto;
+    animation: none;
+  }
+  .c1-practice {
+    padding: 72px 20px;
+  }
+  .c1-arch {
+    width: 78%;
+    justify-self: center;
+  }
+  .c1-areas .d {
+    text-align: left;
+  }
+  .c2 h1 {
+    font-size: clamp(38px, 11vw, 52px);
+  }
+  .c2-grid {
+    grid-template-columns: 1fr;
+  }
+  .c2-left {
+    padding-bottom: 32px;
+  }
+  .c2-inside {
+    padding: 0 20px 72px;
+  }
+  .c2-inside .cx-pic {
+    height: 280px;
+  }
+  .c3 h1 {
+    font-size: clamp(40px, 12vw, 56px);
+  }
+  .c3-portrait {
+    height: 360px;
+    border-radius: 160px 160px 0 0;
+  }
+  .c3-terms {
+    padding: 72px 20px 48px;
+  }
+  .c3-film {
+    aspect-ratio: 4 / 3;
+  }
+  .c4 h1 {
+    font-size: clamp(36px, 10.5vw, 48px);
+  }
+  .c4-stage {
+    margin-top: 40px;
+  }
+  .c4-tag.blue {
+    left: -2%;
+  }
+  .c4-tag.yellow {
+    right: -2%;
+    bottom: -4%;
+  }
+  .cx-foot-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cx *,
+  .cx *::before,
+  .cx *::after {
+    animation: none !important;
+  }
+}

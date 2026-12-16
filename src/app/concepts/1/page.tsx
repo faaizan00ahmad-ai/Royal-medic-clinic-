@@ -1,5 +1,17 @@
 import Link from "next/link";
-import { AREAS, ConceptSwitch, FILM_TEXT, INTRO, Mark, PHOTOS, TAG_A, THREE, VIDEO_TEXT } from "../shared";
+import {
+  AREAS,
+  ConceptSwitch,
+  FILM_TEXT,
+  INTRO,
+  Footer,
+  Mark,
+  PHOTOS,
+  Photo,
+  TAG_A,
+  THREE,
+  VIDEO_TEXT,
+} from "../shared";
 
 export const metadata = { title: "1 · Atelier" };
 
@@ -22,10 +34,10 @@ export default function Atelier() {
           </Link>
         </header>
         <div className="c1-copy">
-          <p className="c1-eyebrow">GP and consultant-led specialist care</p>
+          <p className="c1-eyebrow">Primary care · Consultant-led specialist care</p>
           <h1>
             {TAG_A.map((l) => (
-              <span key={l}>{l.replace(".", "")}</span>
+              <span key={l}>{l}</span>
             ))}
           </h1>
           <p className="c1-sub">{INTRO}</p>
@@ -34,6 +46,7 @@ export default function Atelier() {
           </Link>
         </div>
         <aside className="c1-float">
+          <Photo src={PHOTOS.videoCall} className="c1-thumb" />
           <strong>Video consultations</strong>
           <span>{VIDEO_TEXT}</span>
           <Link href="/contact">Ask about video</Link>
@@ -41,14 +54,17 @@ export default function Atelier() {
       </section>
 
       <section className="c1-practice">
-        <p className="c1-eyebrow">Our clinic</p>
-        <p className="c1-lead">
-          More than a GP practice. A premium, modern and accessible medical centre where you benefit from the
-          expertise of experienced doctors and consultants.
-        </p>
-        <Link href="/about" className="c1-btn">
-          Learn more
-        </Link>
+        <Photo src={PHOTOS.consultRoom} className="c1-arch" />
+        <div>
+          <p className="c1-eyebrow">More than a GP practice</p>
+          <p className="c1-lead">
+            A premium, modern and accessible medical centre, where you benefit from the expertise of
+            experienced doctors and consultants.
+          </p>
+          <Link href="/about" className="c1-btn">
+            About our clinic
+          </Link>
+        </div>
       </section>
 
       <section className="c1-areas">
@@ -84,6 +100,7 @@ export default function Atelier() {
 
       <section className="c1-film">
         <div className="c1-filmframe">
+          <Photo src={PHOTOS.reception} className="cx-fill" />
           <span className="c1-play" aria-hidden="true">
             ▶
           </span>
@@ -95,12 +112,7 @@ export default function Atelier() {
         </div>
       </section>
 
-      <footer className="c1-foot">
-        <Mark id="c1f" />
-        <Link href="/book" className="c1-btn">
-          Book an appointment
-        </Link>
-      </footer>
+      <Footer id="c1f" className="c1-foot" />
     </div>
   );
 }

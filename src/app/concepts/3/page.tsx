@@ -6,8 +6,10 @@ import {
   ConceptSwitch,
   FILM_TEXT,
   INTRO,
+  Footer,
   Mark,
   PHOTOS,
+  Photo,
   Portrait,
   TAG_A,
   THREE,
@@ -28,8 +30,8 @@ export default function Sanctuary() {
           <Mark id="c3m" />
           <nav>
             <Link href="/services">Specialties</Link>
-            <Link href="/about">Our doctors</Link>
-            <Link href="/faqs">How it works</Link>
+            <Link href="/about">About us</Link>
+            <Link href="/faqs">FAQs</Link>
             <Link href="/contact">Contact</Link>
           </nav>
           <Link href="/book" className="c3-btn sm">
@@ -59,10 +61,10 @@ export default function Sanctuary() {
           <div className="c3-side">
             <div className="c3-glass">
               <div className="c3-doc">
-                <span className="av" aria-hidden="true" />
+                <Photo src={PHOTOS.womanDoctor} className="av" />
                 <span>
                   <strong>Video consultation</strong>
-                  <small>GP or specialist</small>
+                  <small>GP or consultant</small>
                 </span>
               </div>
               <p className="c3-small">Book a video visit</p>
@@ -94,9 +96,14 @@ export default function Sanctuary() {
       </section>
 
       <section className="c3-terms">
-        <p className="c3-eyebrow">A broader approach</p>
-        <h2>Healthcare, under one roof.</h2>
-        <p>{BROADER}</p>
+        <div className="c3-split">
+          <Photo src={PHOTOS.appointment} className="c3-pic" />
+          <div>
+            <p className="c3-eyebrow">A broader approach</p>
+            <h2>Different areas of expertise, under one roof.</h2>
+            <p>{BROADER}</p>
+          </div>
+        </div>
         <div className="c3-three">
           {THREE.map((s) => (
             <article key={s.k}>
@@ -120,12 +127,14 @@ export default function Sanctuary() {
           <Link href="/services">+ Other specialist services</Link>
         </div>
         <div className="c3-film">
+          <Photo src={PHOTOS.receptionTeam} className="cx-fill" />
           <span aria-hidden="true">▶</span>
           <p>
             <strong>Meet Royal Medics.</strong> {FILM_TEXT}
           </p>
         </div>
       </section>
+      <Footer id="c3f" className="c3-foot" />
     </div>
   );
 }

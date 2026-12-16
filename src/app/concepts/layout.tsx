@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Cormorant_Garamond, IBM_Plex_Mono, Instrument_Serif, Manrope } from "next/font/google";
 import "./concepts.css";
+import { Motion } from "./Motion";
 
 // Design concepts for client approval only: four homepage directions, not linked from the site.
 const cormorant = Cormorant_Garamond({
@@ -34,6 +35,7 @@ export default function ConceptsLayout({ children }: { children: React.ReactNode
   return (
     <div className={`cx ${cormorant.variable} ${instrument.variable} ${manrope.variable} ${mono.variable}`}>
       {children}
+      <Motion />
     </div>
   );
 }

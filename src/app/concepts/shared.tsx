@@ -33,7 +33,23 @@ export const PHOTOS = {
   manDoctor2: px(5722163),
   reception: px(7108284, 1800),
   receptionTeam: px(4269274, 1800),
+  consult: px(7579831),
+  consultRoom: px(7108327),
+  appointment: px(7108319),
+  videoCall: px(7195091),
+  videoCall2: px(7195424),
 };
+
+/** A stock photo in a frame; class names place and shape it per concept. */
+export function Photo({ src, className = "", label }: { src: string; className?: string; label?: string }) {
+  return (
+    <figure className={`cx-pic ${className}`}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- remote stock placeholder */}
+      <img src={src} alt="" loading="lazy" />
+      {label ? <figcaption>{label}</figcaption> : null}
+    </figure>
+  );
+}
 
 export function Portrait({
   className = "",
@@ -89,13 +105,37 @@ export function Arrow() {
 export function ConceptSwitch({ current }: { current: number }) {
   return (
     <nav className="cx-switch" aria-label="Concepts">
-      <Link href="/concepts">All concepts</Link>
+      <Link href="/concepts">Concepts</Link>
       {[1, 2, 3, 4].map((n) => (
         <Link key={n} href={`/concepts/${n}`} aria-current={n === current ? "page" : undefined}>
           {n}
         </Link>
       ))}
     </nav>
+  );
+}
+
+/** Shared footer: same content in every concept, styled per concept. */
+export function Footer({ id, className }: { id: string; className: string }) {
+  return (
+    <footer className={`cx-foot ${className}`}>
+      <div className="cx-foot-row">
+        <Mark id={id} />
+        <nav aria-label="Footer">
+          <Link href="/services">Specialties</Link>
+          <Link href="/about">About us</Link>
+          <Link href="/faqs">FAQs</Link>
+          <Link href="/contact">Contact</Link>
+        </nav>
+        <Link href="/book" className="cx-foot-cta">
+          Book an appointment <Arrow />
+        </Link>
+      </div>
+      <p className="cx-foot-note">
+        In an emergency call 112 or 999. Concept for discussion: photos are placeholders until the clinic’s
+        own shoot.
+      </p>
+    </footer>
   );
 }
 

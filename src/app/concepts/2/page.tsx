@@ -6,8 +6,10 @@ import {
   ConceptSwitch,
   FILM_TEXT,
   INTRO,
+  Footer,
   Mark,
   PHOTOS,
+  Photo,
   Portrait,
   VIDEO_TEXT,
 } from "../shared";
@@ -30,16 +32,15 @@ export default function Precision() {
             <Link href="/contact">Contact</Link>
           </nav>
           <Link href="/book" className="c2-btn sm">
-            Book a consultation
+            Book online
           </Link>
         </header>
         <div className="c2-grid">
           <div className="c2-left">
             <p className="c2-kicker">Expert care · Specialist minds · One destination</p>
             <h1>
-              Consultant-led <em>care.</em>
-              <br />
-              Closer to you.
+              <span className="l1">Consultant&#8209;led</span> <em>care.</em>
+              <span className="l2">Closer to you.</span>
             </h1>
             <p className="c2-sub">{INTRO}</p>
             <Link href="/book" className="c2-btn">
@@ -48,7 +49,7 @@ export default function Precision() {
             <dl className="c2-stats">
               <div>
                 <dt>GP</dt>
-                <dd>Comprehensive primary care</dd>
+                <dd>Primary healthcare</dd>
               </div>
               <div>
                 <dt>5+</dt>
@@ -56,7 +57,7 @@ export default function Precision() {
               </div>
               <div>
                 <dt>Video</dt>
-                <dd>Consultations</dd>
+                <dd>Consultations by video</dd>
               </div>
             </dl>
           </div>
@@ -70,9 +71,9 @@ export default function Precision() {
               </span>
             </div>
             <p className="c2-big">
-              Specialist
+              One
               <br />
-              <em>expertise</em>
+              <em>destination.</em>
             </p>
           </div>
         </div>
@@ -106,6 +107,11 @@ export default function Precision() {
         </div>
       </section>
 
+      <section className="c2-inside">
+        <Photo src={PHOTOS.consult} className="c2-pic-a" label="Experienced doctors and consultants" />
+        <Photo src={PHOTOS.reception} className="c2-pic-b" label="A premium, modern clinic" />
+      </section>
+
       <section className="c2-band">
         <div>
           <p className="c2-kicker light">Video consultations</p>
@@ -118,10 +124,12 @@ export default function Precision() {
           </Link>
         </div>
         <div className="c2-film">
+          <Photo src={PHOTOS.videoCall} className="cx-fill" />
           <span aria-hidden="true">▶</span>
           <p>{FILM_TEXT}</p>
         </div>
       </section>
+      <Footer id="c2f" className="c2-foot" />
     </div>
   );
 }
