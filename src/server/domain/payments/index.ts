@@ -119,6 +119,10 @@ export async function confirmPaid(
   info: PaidInfo,
 ): Promise<{ appointmentId: string; outcome: "confirmed" | "already" | "late_refund" }> {
   return db.$transaction(async (tx) => {
+    // Lock the payment first: the Stripe webhook and the patient's return page can confirm the
+    // same payment at the same moment. Without the lock both read PENDING, and the second took
+    // the "hold lapsed" path below with a stale appointment status (second receipt and email).
+    await tx.$queryRaw`SELECT id FROM "Payment" WHERE id = ${paymentId} FOR UPDATE`;
     const payment = await tx.payment.findUniqueOrThrow({
       where: { id: paymentId },
       include: { appointment: true },
