@@ -4,6 +4,9 @@ import { env, resetEnvCache } from "@/server/infra/env";
 const saved = { ...process.env };
 const strong = "x".repeat(40);
 function prod(extra: Record<string, string>) {
+  // CI sets these job-wide for the e2e run; a real production config never has them.
+  for (const k of ["DEV_SHOW_UNAPPROVED_QUESTIONNAIRES", "SEED_REQUIRE_2FA", "E2E", "DEMO_MODE"])
+    delete process.env[k];
   Object.assign(process.env, {
     VERCEL_ENV: "production",
     APP_URL: "https://www.royalclinicmedics.ie",
