@@ -48,16 +48,20 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   );
   return (
     <>
-      {devRelaxedSecurity() ? (
-        <div className="testbar" style={{ background: "#9b1c2b", color: "#fff" }} role="status">
-          {isDemo()
-            ? "DEMO: sign-in without 2-step verification. Do not enter real patient information."
-            : "DEV MODE: 2FA and password policy relaxed (local development only)"}
-        </div>
-      ) : null}
-      {paymentsAreMocked() ? (
-        <div className="testbar" role="status">
-          TEST MODE: payments are simulated (no Stripe keys configured).
+      {devRelaxedSecurity() || paymentsAreMocked() ? (
+        <div className="adminbar" role="status">
+          {[
+            isDemo() ? "DEMO: test data only, do not enter real patient information" : null,
+            devRelaxedSecurity()
+              ? isDemo()
+                ? "sign-in without 2-step verification"
+                : "DEV MODE: 2FA and password policy relaxed"
+              : null,
+            paymentsAreMocked() ? "payments simulated" : null,
+            isDemo() ? "no emails sent" : null,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
         </div>
       ) : null}
       <a className="skip" href="#main">

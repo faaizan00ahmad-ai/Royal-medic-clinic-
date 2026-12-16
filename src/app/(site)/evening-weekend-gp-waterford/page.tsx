@@ -64,7 +64,7 @@ export default async function EveningPage() {
         <div className="col">
           <div className="card">
             <h2 style={{ fontSize: "1.05rem", marginBottom: 8 }}>Opening hours</h2>
-            <HoursBlock hours={hours} note="Other days are subject to appointment availability." />
+            <HoursBlock hours={hours} />
           </div>
           <div className="card">
             <h2 style={{ fontSize: "1.05rem", marginBottom: 8 }}>Find us</h2>

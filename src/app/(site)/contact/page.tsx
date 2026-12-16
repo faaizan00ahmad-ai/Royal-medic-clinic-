@@ -81,7 +81,7 @@ export default async function ContactPage() {
             <h2 style={{ fontSize: "1.05rem", marginBottom: 8 }}>Opening hours</h2>
             <HoursBlock
               hours={hours}
-              note="Other days are subject to appointment availability. For emergencies call 112 or 999."
+              note="Extra sessions are sometimes added on other days: see online booking. For emergencies call 112 or 999."
             />
             {closures.length ? (
               <div className="note" style={{ marginTop: 12, marginBottom: 0 }}>

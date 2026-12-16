@@ -37,7 +37,11 @@ export const LIMITS = {
   loginIpAccount: [10, 900], // per account from one IP
   loginAccount: [5, 900],
   holdIp: [20, 600],
+  // A browser re-picking a time releases its own hold first. Holds made without a live hold
+  // (new browser, cleared cookies, scripts) are capped so one IP cannot sit on the diary.
+  holdNewIp: [4, 1200],
   submitIp: [10, 3600],
+  submitIpDay: [6, 86400],
   contactIp: [5, 3600],
   manageIp: [60, 600],
   availabilityIp: [120, 60],

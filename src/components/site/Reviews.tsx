@@ -5,6 +5,7 @@ import type { ReviewsView } from "@/server/domain/content";
  * attribution and a link. Without a Places key it shows only a link (no fake reviews).
  */
 export function Reviews({ reviews }: { reviews: ReviewsView }) {
+  if (!reviews.configured) return null; // never show an empty reviews box
   if (reviews.mode === "link")
     return (
       <div

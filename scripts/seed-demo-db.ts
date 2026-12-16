@@ -16,6 +16,10 @@ const DEMO_ADMIN = {
   name: "Dr Khalid Siddig",
 };
 
+// A hosted demo is reachable by anyone with the link: never seed it with the documented local password.
+if (process.env.VERCEL && (process.env.DEMO_ADMIN_PASSWORD ?? "").length < 12)
+  throw new Error("Set DEMO_ADMIN_PASSWORD (12+ characters) in Vercel before seeding a hosted demo database");
+
 const url = process.env.DIRECT_URL ?? process.env.DATABASE_URL;
 if (!url) throw new Error("Set DIRECT_URL (or DATABASE_URL) to the demo database");
 

@@ -84,7 +84,7 @@ export default async function Hours() {
           <div className="card">
             <h2 style={{ fontSize: "1.05rem" }}>Extra sessions</h2>
             <p className="small mut">
-              One-off sessions on other days (“other days subject to availability”).
+              One-off sessions on days the clinic is normally closed. They appear in online booking only.
             </p>
             <ActionForm action={addExtraAction} resetOnSuccess>
               <div className="formgrid">

@@ -1,3 +1,4 @@
+import { DemoBanner } from "@/components/demo/DemoBanner";
 import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { connection } from "next/server";
@@ -46,12 +47,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="en-IE" className={sans.variable}>
       <body>
-        {isDemo() ? (
-          <div className="testbar demo-banner" role="note">
-            Demo – bookings reset periodically, no real appointments. Payments are simulated and no emails are
-            sent.
-          </div>
-        ) : null}
+        {isDemo() ? <DemoBanner /> : null}
         {children}
       </body>
     </html>

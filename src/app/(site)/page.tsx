@@ -196,12 +196,11 @@ export default async function HomePage() {
                   {doctor.title}
                   {doctor.qualifications ? ` · ${doctor.qualifications}` : ""}
                 </p>
-                <p className="imc">
-                  <Icon name="lock" size={16} />{" "}
-                  {doctor.imcNumber
-                    ? `Irish Medical Council registration no. ${doctor.imcNumber}`
-                    : "Irish Medical Council registration number: to be confirmed"}
-                </p>
+                {doctor.imcNumber ? (
+                  <p className="imc">
+                    <Icon name="lock" size={16} /> Irish Medical Council registration no. {doctor.imcNumber}
+                  </p>
+                ) : null}
                 {doctor.bio ? <p className="dbio">{doctor.bio}</p> : null}
                 {doctor.expertise.length ? (
                   <div className="tags">
@@ -251,9 +250,11 @@ export default async function HomePage() {
         </section>
 
         {/* 6. Reviews (live Google data only; never invented). */}
-        <section className="hsec" aria-label="Patient reviews">
-          <Reviews reviews={reviews} />
-        </section>
+        {reviews.configured ? (
+          <section className="hsec" aria-label="Patient reviews">
+            <Reviews reviews={reviews} />
+          </section>
+        ) : null}
 
         {/* 7. Location and hours. */}
         <section className="hsec" aria-labelledby="loc-t">

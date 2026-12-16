@@ -225,7 +225,7 @@ export default async function Settings() {
             </label>
             <label className="field">
               Max upload size (MB)
-              <input name="maxUploadMB" type="number" min={1} max={10} defaultValue={clinical.maxUploadMB} />
+              <input name="maxUploadMB" type="number" min={1} max={4} defaultValue={clinical.maxUploadMB} />
             </label>
             <Submit>Save</Submit>
           </ActionForm>

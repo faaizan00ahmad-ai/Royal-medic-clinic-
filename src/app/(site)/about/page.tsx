@@ -58,11 +58,11 @@ export default async function AboutPage() {
             <p className="small mut" style={{ margin: "0 0 4px" }}>
               {d.qualifications}
             </p>
-            <p className="small" style={{ margin: "0 0 12px" }}>
-              {d.imcNumber
-                ? `Medical Council registration no. ${d.imcNumber}`
-                : "Medical Council registration number: to be confirmed"}
-            </p>
+            {d.imcNumber ? (
+              <p className="small" style={{ margin: "0 0 12px" }}>
+                Medical Council registration no. {d.imcNumber}
+              </p>
+            ) : null}
             <p className="mut" style={{ maxWidth: "65ch" }}>
               {d.bio}
             </p>

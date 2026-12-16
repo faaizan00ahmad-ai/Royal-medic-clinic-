@@ -304,6 +304,8 @@ export interface ReviewsView {
   mapsUri?: string;
   reviews?: { author: string; rating: number; relativeTime: string; text: string }[];
   profileUrl: string;
+  /** False until the clinic sets a Google Place ID or profile link (then the card is hidden). */
+  configured: boolean;
 }
 
 /** Google reviews from the server-side cache (no visitor requests to Google). */
@@ -325,8 +327,9 @@ export const getReviews = cached(
         mapsUri: r.cache.mapsUri,
         reviews: r.cache.reviews,
         profileUrl,
+        configured: true,
       };
-    return { mode: "link", profileUrl };
+    return { mode: "link", profileUrl, configured: Boolean(r.profileUrl || placeId) };
   },
   ["reviews"],
   [TAGS.reviews],

@@ -139,10 +139,8 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
           </div>
           {lead ? (
             <p className="fine">
-              {lead.name}, {lead.title}.{" "}
-              {lead.imcNumber
-                ? `Medical Council registration no. ${lead.imcNumber}.`
-                : "Medical Council registration number to be confirmed."}
+              {lead.name}, {lead.title}.
+              {lead.imcNumber ? ` Medical Council registration no. ${lead.imcNumber}.` : null}
             </p>
           ) : null}
           <p className="fine">

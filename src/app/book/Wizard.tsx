@@ -21,6 +21,9 @@ import type { ResolvedQuestionnaire } from "@/server/domain/questionnaires/resol
 import { ageOn, dobLabel, fmtDateStr } from "@/lib/time";
 import { coverLabel, isFromPrice, telHref } from "@/lib/format";
 
+/** Largest upload the hosting platform accepts in one request (4.5 MB limit, with headroom). */
+const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
+
 export interface WizardService {
   slug: string;
   name: string;
@@ -366,8 +369,14 @@ export function Wizard(p: Props) {
   async function upload(questionKey: string, file: File): Promise<UploadedFile | string> {
     const body = new FormData();
     body.set("questionKey", questionKey);
-    body.set("file", await compressImage(file), file.name);
+    const ready = await compressImage(file);
+    // Hosting refuses request bodies over 4.5 MB, so check here and say so plainly.
+    if (ready.size > MAX_UPLOAD_BYTES)
+      return "Files must be 4 MB or smaller. Try a photo of the page, or bring the document to your appointment.";
+    body.set("file", ready, file.name);
     const r = await fetch("/api/uploads", { method: "POST", body });
+    if (r.status === 413)
+      return "Files must be 4 MB or smaller. Try a photo of the page, or bring the document to your appointment.";
     const j = (await r.json().catch(() => ({}))) as {
       id?: string;
       name?: string;

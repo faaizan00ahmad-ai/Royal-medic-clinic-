@@ -82,6 +82,9 @@
   },
   "overrides": {
     "effect": "3.22.5",
-    "postcss": "8.5.34"
+    "postcss": "8.5.34",
+    "@vercel/cli-config": {
+      "zod": "$zod"
+    }
   }
 }

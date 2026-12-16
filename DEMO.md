@@ -55,17 +55,16 @@ into that Socrates block.
 
 ## Demo admin login
 
-|          |                                              |
-| -------- | -------------------------------------------- |
-| URL      | `https://<your-demo>.vercel.app/admin/login` |
-| Username | `admin` (or email `demo-admin@example.test`) |
-| Password | `edu`                                        |
+|          |                                                        |
+| -------- | ------------------------------------------------------ |
+| URL      | `https://<your-demo>.vercel.app/admin/login`           |
+| Username | `admin` (or email `demo-admin@example.test`)           |
+| Password | Local only: `edu`. Hosted demo: `DEMO_ADMIN_PASSWORD`. |
 
-This is a deliberately simple demo login with no real data behind it (the 12-character
-minimum is relaxed for this demo login only). Anyone with the link can try it, so keep
-2-step verification on, or change the password, if the URL is shared beyond the client. To use your own, set
-`DEMO_ADMIN_USERNAME`, `DEMO_ADMIN_EMAIL` and/or `DEMO_ADMIN_PASSWORD` (12+ characters)
-in Vercel before the first request.
+The short `edu` password only works on your own computer. A hosted demo (Vercel) refuses to
+seed its database until `DEMO_ADMIN_PASSWORD` (12+ characters) is set in Vercel, and each
+deploy applies it to the demo admin. Share it privately with the client; never commit it.
+`DEMO_ADMIN_USERNAME` and `DEMO_ADMIN_EMAIL` change the login name.
 
 **2-step verification stays on.** On first sign-in the admin asks you to scan a QR code
 with an authenticator app (Google/Microsoft Authenticator, 1Password …) and shows
