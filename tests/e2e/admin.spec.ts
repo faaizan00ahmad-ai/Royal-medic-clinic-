@@ -1,3 +1,4 @@
+import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 
 /**
@@ -22,13 +23,22 @@ test("admin pages need a sign-in, and a wrong password is refused", async ({ pag
   await expect(page).toHaveURL(/\/admin\/login/);
 });
 
+// Sign in once and reuse the session: the login rate limit would block one sign-in per test.
+const STATE = path.join("test-results", "admin-session.json");
+
 test.describe("signed in", () => {
-  test.beforeEach(async ({ page }) => {
+  test.beforeAll(async ({ browser }) => {
+    const context = await browser.newContext({ storageState: undefined });
+    const page = await context.newPage();
     await signIn(page);
     await page.waitForURL((u) => !u.pathname.endsWith("/login"), { timeout: 30_000 });
+    await context.storageState({ path: STATE });
+    await context.close();
   });
+  test.use({ storageState: STATE });
 
   test("every admin page opens without an error", async ({ page }) => {
+    await page.goto("/admin");
     const paths = await page
       .locator("nav.admnav a[href^='/admin']")
       .evaluateAll((as) => as.map((a) => (a as HTMLAnchorElement).getAttribute("href")!));
