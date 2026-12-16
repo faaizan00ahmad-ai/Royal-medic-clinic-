@@ -73,8 +73,13 @@ export async function setupWarnings(): Promise<string[]> {
   const out: string[] = [];
   const doctors = await db.doctor.findMany({
     where: { showOnSite: true },
-    select: { name: true, imcNumber: true, photoUrl: true, bio: true },
+    select: { name: true, title: true, imcNumber: true, photoUrl: true, bio: true },
   });
+  // The homepage names specialist areas (cardiology, orthopaedics…): each needs a real arrangement.
+  if (!doctors.some((d) => /consultant|specialist/i.test(d.title)))
+    out.push(
+      "The homepage names specialist areas and consultants: add each consultant (name, specialty, Medical Council Specialist Division number) on the Doctors page, or change the homepage wording, before launch.",
+    );
   for (const d of doctors) {
     if (!d.imcNumber)
       out.push(

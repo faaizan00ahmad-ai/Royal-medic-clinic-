@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { Icon, type IconName } from "@/components/ui/Icon";
+import { Icon } from "@/components/ui/Icon";
+import { SpecIcon, SpecialtyGrid } from "@/components/home/Specialties";
 import { HoursBlock } from "@/components/site/Hours";
 import { HeroVideo } from "@/components/site/HeroVideo";
 import { MapEmbed } from "@/components/site/MapEmbed";
@@ -22,8 +23,7 @@ import {
   getSeoSettings,
   mapsEmbedUrl,
 } from "@/server/domain/content";
-import { formatEuro, initials, priceLabel, telHref } from "@/lib/format";
-import { minutesToHHMM } from "@/lib/time";
+import { initials, priceLabel, telHref } from "@/lib/format";
 
 export const revalidate = 300;
 
@@ -36,15 +36,18 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-const WHY_ICONS: IconName[] = ["clock", "user", "tag", "pulse"];
+/**
+ * Tagline under review by the partners (Dr Siddig, Dec 2026). Option B, "Consultant-led care.
+ * Closer to you.", may only be used once consultants lead the care pathway.
+ */
+const TAGLINE = ["Expert care.", "Specialist minds.", "One destination."];
 const CHANNEL: Record<string, string> = { IN_PERSON: "In person", PHONE: "Phone", VIDEO: "Video" };
 
 export default async function HomePage() {
-  const [services, doctors, hero, why, hours, location, reviews, faqs] = await Promise.all([
+  const [services, doctors, hero, hours, location, reviews, faqs] = await Promise.all([
     getBookableServices(),
     getDoctors(),
     getContent("home.hero"),
-    getContent("home.why"),
     getClinicHours(),
     getLocation(),
     getReviews(),
@@ -54,16 +57,11 @@ export default async function HomePage() {
   const doctor = doctors[0];
   const phone = location.phones[0] ?? "";
   const grid = services.slice(0, 6); // 6 fills 1, 2 or 3 columns evenly; the rest are one click away
-  const lateDays = hours
-    .filter((h) => h.ranges.some(([, e]) => e >= 21 * 60))
-    .map((h) => ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][h.weekday]!);
-  const lateUntil = Math.max(0, ...hours.flatMap((h) => h.ranges.map(([, e]) => e)));
-  const fromPrice = main?.priceCents ?? NaN; // the GP consultation, not the cheapest test
 
   return (
     <>
-      {/* 1. Full-bleed video hero. The poster image is the LCP element; the header overlays it. */}
-      <section className="fhero" aria-labelledby="hero-t">
+      {/* 1. Hero: the three things a visitor must understand in five seconds. */}
+      <section className="fhero h2hero" aria-labelledby="hero-t">
         <HeroPoster imageUrl={hero.imageUrl} />
         <HeroVideo
           sources={[
@@ -72,65 +70,121 @@ export default async function HomePage() {
           ]}
         />
         <div className="fin">
-          {/* CLIENT DEMO: hero text removed (buttons only); the heading stays for screen readers and SEO. */}
-          <h1 id="hero-t" className="sr-only">
-            {hero.title}
+          <p className="eyebrow">Royal Medics · GP and specialist care</p>
+          <h1 id="hero-t" className="tagline">
+            {TAGLINE.map((t) => (
+              <span key={t}>{t} </span>
+            ))}
           </h1>
+          <p className="fsub">
+            Comprehensive primary care and access to experienced doctors and consultants across multiple
+            specialties, under one roof.
+          </p>
           <div className="fcta">
             <Link className="btn book" href="/book">
-              Book now
+              Book an appointment
             </Link>
-            {phone ? (
-              <a className="btn glass" href={telHref(phone)}>
-                <Icon name="phone" /> Call {phone}
-              </a>
-            ) : null}
+            <a className="btn glass" href="#specialties">
+              Explore specialties
+            </a>
           </div>
+          <ul className="proof" aria-label="What we offer">
+            <li>
+              <SpecIcon name="gp" size={20} /> Primary care
+            </li>
+            <li>
+              <SpecIcon name="joined" size={20} /> Consultant specialties
+            </li>
+            <li>
+              <SpecIcon name="video" size={20} /> Video consultations
+            </li>
+          </ul>
         </div>
       </section>
 
       <div className="hbody">
-        {/* Quick facts: the four things patients check first. */}
-        <ul className="facts" aria-label="At a glance">
-          {lateDays.length ? (
-            <li>
-              <Icon name="clock" size={18} />
-              <span>
-                <b>Open late</b> {lateDays.join(" & ")} until {minutesToHHMM(lateUntil)}
-              </span>
-            </li>
-          ) : null}
-          {Number.isFinite(fromPrice) ? (
-            <li>
-              <Icon name="tag" size={18} />
-              <span>
-                <b>
-                  {main?.name ?? "GP visits"} {formatEuro(fromPrice)}
-                </b>{" "}
-                price shown before you book
-              </span>
-            </li>
-          ) : null}
-          <li>
-            <Icon name="cal" size={18} />
-            <span>
-              <b>Book online</b> in about 2 minutes, no account
-            </span>
-          </li>
-          <li>
-            <Icon name="map" size={18} />
-            <span>
-              <b>City centre</b> {location.addressLine2 || "Waterford"}
-            </span>
-          </li>
-        </ul>
+        {/* 2. Specialties: the clinic's main difference, straight after the hero. */}
+        <section className="hsec spband" id="specialties" aria-labelledby="sp-t">
+          <div className="sphead">
+            <p className="eyebrow">Specialist care</p>
+            <h2 id="sp-t">Many areas of expertise. One clinic.</h2>
+            <p>Experienced doctors and consultants across a range of specialties, alongside your GP.</p>
+          </div>
+          <SpecialtyGrid />
+        </section>
 
-        {/* 2. Services, straight after the hero: everything here leads into the booking wizard. */}
+        {/* 3. The approach: primary care and specialist expertise, joined up. */}
+        <section className="hsec" aria-labelledby="ap-t">
+          <div className="hhead">
+            <div>
+              <p className="eyebrow">The Royal Medics approach</p>
+              <h2 id="ap-t">Joined-up care, from first visit to specialist advice</h2>
+            </div>
+          </div>
+          <ol className="approach">
+            <li>
+              <span className="apico">
+                <SpecIcon name="gp" />
+              </span>
+              <b>Start with an experienced doctor</b>
+              <small>A thorough assessment, with time to listen and explain.</small>
+            </li>
+            <li>
+              <span className="apico">
+                <SpecIcon name="joined" />
+              </span>
+              <b>The right specialist expertise</b>
+              <small>When you need more, we guide you to the right specialist without starting again.</small>
+            </li>
+            <li>
+              <span className="apico">
+                <SpecIcon name="plan" />
+              </span>
+              <b>Care that stays joined up</b>
+              <small>Results, next steps and follow-up explained clearly, in one place.</small>
+            </li>
+          </ol>
+        </section>
+
+        {/* 4. Video consultations and the introductory film. */}
+        <section className="hsec vfilm" aria-label="Video consultations and introductory film">
+          <div className="vcard">
+            <span className="apico">
+              <SpecIcon name="video" />
+            </span>
+            <p className="eyebrow">Also available</p>
+            <h2>Video consultations</h2>
+            <p>
+              See a doctor from home or work, where clinically appropriate. Useful for follow-ups, results and
+              advice.
+            </p>
+            <Link className="btn" href="/contact">
+              Ask about video consultations
+            </Link>
+          </div>
+          <figure className="film">
+            <picture>
+              <source type="image/avif" srcSet="/media/hero-poster-960.avif" />
+              <img src="/media/hero-poster.jpg" alt="" loading="lazy" decoding="async" />
+            </picture>
+            <span className="play" aria-hidden="true">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M8 5.5v13l11-6.5z" />
+              </svg>
+            </span>
+            <figcaption>
+              <b>Meet Royal Medics</b>
+              <span>Our clinic, our doctors and our approach. Introductory film coming soon.</span>
+            </figcaption>
+          </figure>
+        </section>
+
+        {/* 5. Book online: everything here leads into the booking wizard. */}
         <section className="hsec" aria-labelledby="svc-t">
           <div className="hhead">
             <div>
               <p className="eyebrow">Book online</p>
-              <h2 id="svc-t">Choose a service</h2>
+              <h2 id="svc-t">Book an appointment</h2>
             </div>
             <Link className="small" href="/services">
               All services and prices
@@ -195,28 +249,7 @@ export default async function HomePage() {
           </div>
         </section>
 
-        {/* 3. Trust: why choose us, with the Medical Council registration slot. */}
-        <section className="hsec" aria-labelledby="why-t">
-          <div className="hhead">
-            <div>
-              <p className="eyebrow">Why Royal Medics</p>
-              <h2 id="why-t">Why patients choose us</h2>
-            </div>
-          </div>
-          <div className="whygrid">
-            {why.map((w, i) => (
-              <div className="card why" key={w.title}>
-                <span className="wico">
-                  <Icon name={WHY_ICONS[i % WHY_ICONS.length]!} size={22} />
-                </span>
-                <b>{w.title}</b>
-                <small>{w.text}</small>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* 4. Doctor. */}
+        {/* 6. Doctors. Consultant profiles are added once each arrangement is confirmed. */}
         {doctor ? (
           <section className="hsec" aria-labelledby="doc-t">
             <div className="card doc hdoc">
@@ -234,7 +267,7 @@ export default async function HomePage() {
                 </span>
               )}
               <div>
-                <p className="eyebrow">Your doctor</p>
+                <p className="eyebrow">Our doctors</p>
                 <h2 id="doc-t">{doctor.name}</h2>
                 <p className="mut" style={{ margin: "2px 0 10px" }}>
                   {doctor.title}
@@ -265,33 +298,6 @@ export default async function HomePage() {
             </div>
           </section>
         ) : null}
-
-        {/* 5. How it works: says exactly what happens next. */}
-        <section className="hsec" aria-labelledby="how-t">
-          <div className="hhead">
-            <div>
-              <p className="eyebrow">How it works</p>
-              <h2 id="how-t">Three steps, about two minutes</h2>
-            </div>
-          </div>
-          <div className="how">
-            <div className="card">
-              <h3>Choose a service and time</h3>
-              <p className="mut small">The price and length are shown before you enter any details.</p>
-            </div>
-            <div className="card">
-              <h3>Your details and a short questionnaire</h3>
-              <p className="mut small">Your answers go to the doctor only and are never sent by email.</p>
-            </div>
-            <div className="card">
-              <h3>Confirm</h3>
-              <p className="mut small">
-                Pay by card, Apple Pay or Google Pay, or at the clinic where offered. Free changes up to 24
-                hours before.
-              </p>
-            </div>
-          </div>
-        </section>
 
         {/* 6. Reviews (live Google data only; never invented). */}
         {reviews.configured ? (

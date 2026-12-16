@@ -1,6 +1,6 @@
 import { DemoBanner } from "@/components/demo/DemoBanner";
 import type { Metadata, Viewport } from "next";
-import { Plus_Jakarta_Sans } from "next/font/google";
+import { Playfair_Display, Plus_Jakarta_Sans } from "next/font/google";
 import { connection } from "next/server";
 import "@/styles/globals.css";
 import { demoAppUrl, isDemo } from "@/server/infra/demo";
@@ -11,6 +11,15 @@ const sans = Plus_Jakarta_Sans({
   weight: ["400", "500", "600", "700", "800"],
   display: "swap",
   variable: "--font-sans",
+  adjustFontFallback: true,
+});
+
+// Display serif for the homepage tagline and section titles, echoing the ROYAL MEDICS wordmark.
+const display = Playfair_Display({
+  subsets: ["latin"],
+  weight: ["500", "600"],
+  display: "swap",
+  variable: "--font-display",
   adjustFontFallback: true,
 });
 
@@ -45,7 +54,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // CLIENT DEMO: pages render per request from the live embedded database (never from build-time data).
   if (process.env.STRICT_PUBLIC_CSP === "true" || isDemo()) await connection();
   return (
-    <html lang="en-IE" className={sans.variable}>
+    <html lang="en-IE" className={`${sans.variable} ${display.variable}`}>
       <body>
         {isDemo() ? <DemoBanner /> : null}
         {children}
