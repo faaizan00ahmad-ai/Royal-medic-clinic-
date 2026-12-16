@@ -2,7 +2,12 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { runAdmin, str, bool } from "../../_lib/action";
-import { deleteService, saveService, ServiceSchema, setServiceBookable } from "@/server/domain/admin-catalogue";
+import {
+  deleteService,
+  saveService,
+  ServiceSchema,
+  setServiceBookable,
+} from "@/server/domain/admin-catalogue";
 
 export async function saveServiceAction(_p: unknown, f: FormData) {
   return runAdmin("services.manage", async ({ actor }) => {

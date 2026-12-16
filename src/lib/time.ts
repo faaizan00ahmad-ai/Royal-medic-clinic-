@@ -149,7 +149,20 @@ export function ageOn(dob: string, onDate: string): number {
   return age;
 }
 
-const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const MONTH_NAMES = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
 
 /** "15 July 1959 (age 67)": unambiguous date of birth for the confirmation step. */
 export function dobLabel(dob: string, today: string): string {

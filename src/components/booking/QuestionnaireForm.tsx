@@ -185,7 +185,10 @@ function Question({
                 {/* Persona 3: the safety line appears next to the answer that triggered it (visible at 200% zoom). */}
                 <span aria-live="polite">
                   {flagged ? (
-                    <span className="small" style={{ display: "block", margin: "0 0 8px 32px", color: "#6c1620", fontWeight: 700 }}>
+                    <span
+                      className="small"
+                      style={{ display: "block", margin: "0 0 8px 32px", color: "#6c1620", fontWeight: 700 }}
+                    >
                       {q.redFlag?.severity === "emergency"
                         ? "If this is happening now, call 112 or 999."
                         : "Please read the safety message below."}{" "}

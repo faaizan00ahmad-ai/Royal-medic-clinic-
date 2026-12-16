@@ -124,9 +124,7 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
           ) : null}
           {s.faqs.length ? (
             <div>
-              <h2 style={{ fontSize: "1.05rem", margin: "4px 0 10px" }}>
-                Questions about {s.name}
-              </h2>
+              <h2 style={{ fontSize: "1.05rem", margin: "4px 0 10px" }}>Questions about {s.name}</h2>
               {s.faqs.map((f) => (
                 <details key={f.q}>
                   <summary>{f.q}</summary>

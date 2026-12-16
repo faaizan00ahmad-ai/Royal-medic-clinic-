@@ -455,7 +455,8 @@ export const ClosureSchema = z.object({
  */
 export async function addBankHolidays(actor: Actor, year: number) {
   assertCan(actor, "hours.manage");
-  if (!Number.isInteger(year) || year < 2024 || year > 2100) throw new DomainError("VALIDATION", "Choose a valid year.");
+  if (!Number.isInteger(year) || year < 2024 || year > 2100)
+    throw new DomainError("VALIDATION", "Choose a valid year.");
   const today = todayLocal(new Date());
   const days = irishPublicHolidays(year).filter((h) => h.date >= today);
   const existing = await db.timeOff.findMany({
@@ -510,7 +511,10 @@ export async function addClosure(actor: Actor, input: z.infer<typeof ClosureSche
     return row;
   });
   invalidate([TAGS.closures]);
-  return { id: t.id, clashes: await closureClashes(t.id, user.role === "DOCTOR" ? (user.doctorId ?? null) : undefined) };
+  return {
+    id: t.id,
+    clashes: await closureClashes(t.id, user.role === "DOCTOR" ? (user.doctorId ?? null) : undefined),
+  };
 }
 
 /**
@@ -522,7 +526,7 @@ export async function closureClashes(closureId: string, onlyDoctorId?: string | 
   if (!t) return [];
   // V-7: a doctor only ever sees (and can act on) their own patients' bookings.
   if (onlyDoctorId !== undefined && t.doctorId && t.doctorId !== onlyDoctorId) return [];
-  const doctorFilter = onlyDoctorId !== undefined ? onlyDoctorId ?? "" : t.doctorId;
+  const doctorFilter = onlyDoctorId !== undefined ? (onlyDoctorId ?? "") : t.doctorId;
   const startDate = dbDateToStr(t.startDate);
   const endDate = dbDateToStr(t.endDate);
   const partial = t.startMin !== null && t.endMin !== null;

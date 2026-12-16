@@ -12,7 +12,13 @@ export interface SummaryItem {
  * problem with a link to the field, focused when it appears so screen-reader and zoom users
  * land on it instead of hunting through a long page.
  */
-export function ErrorSummary({ items, title = "There is a problem" }: { items: SummaryItem[]; title?: string }) {
+export function ErrorSummary({
+  items,
+  title = "There is a problem",
+}: {
+  items: SummaryItem[];
+  title?: string;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const key = items.map((i) => i.target).join("|");
   useEffect(() => {
@@ -23,7 +29,14 @@ export function ErrorSummary({ items, title = "There is a problem" }: { items: S
   }, [key]);
   if (!items.length) return null;
   return (
-    <div className="alert" role="alert" tabIndex={-1} ref={ref} aria-labelledby="err-sum-t" style={{ border: "2px solid var(--bad)" }}>
+    <div
+      className="alert"
+      role="alert"
+      tabIndex={-1}
+      ref={ref}
+      aria-labelledby="err-sum-t"
+      style={{ border: "2px solid var(--bad)" }}
+    >
       <p id="err-sum-t" style={{ fontWeight: 700 }}>
         {title}
       </p>
@@ -35,7 +48,9 @@ export function ErrorSummary({ items, title = "There is a problem" }: { items: S
               onClick={(e) => {
                 e.preventDefault();
                 const el = document.getElementById(i.target);
-                const focusable = el?.matches("input,select,textarea,button") ? el : el?.querySelector<HTMLElement>("input,select,textarea,button");
+                const focusable = el?.matches("input,select,textarea,button")
+                  ? el
+                  : el?.querySelector<HTMLElement>("input,select,textarea,button");
                 focusable?.focus();
                 el?.scrollIntoView({ block: "center" });
               }}

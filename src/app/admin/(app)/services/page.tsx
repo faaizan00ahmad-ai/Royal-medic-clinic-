@@ -21,8 +21,7 @@ export default async function Services({
   const needle = q.trim().toLowerCase();
   const services = all.filter(
     (s) =>
-      (!cat || s.category?.slug === cat) &&
-      (!needle || `${s.name} ${s.slug}`.toLowerCase().includes(needle)),
+      (!cat || s.category?.slug === cat) && (!needle || `${s.name} ${s.slug}`.toLowerCase().includes(needle)),
   );
   const href = (o: { cat?: string; q?: string }) => {
     const p = new URLSearchParams({ ...(cat ? { cat } : {}), ...(q ? { q } : {}), ...o });
@@ -41,7 +40,11 @@ export default async function Services({
       </AdminHead>
       <div className="toolbar" style={{ marginTop: 0 }}>
         <div className="chipbar" role="group" aria-label="Category">
-          <Link className={`fchip${!cat ? " on" : ""}`} href={href({ cat: "" })} aria-current={!cat ? "true" : undefined}>
+          <Link
+            className={`fchip${!cat ? " on" : ""}`}
+            href={href({ cat: "" })}
+            aria-current={!cat ? "true" : undefined}
+          >
             All ({all.length})
           </Link>
           {cats.map(([slug, name]) => (
@@ -98,14 +101,18 @@ export default async function Services({
                     <button
                       type="submit"
                       className={`pill pillbtn ${s.bookableOnline ? "ok" : "grey"}`}
-                      title={s.bookableOnline ? "Click to switch to enquire only" : "Click to allow online booking"}
+                      title={
+                        s.bookableOnline ? "Click to switch to enquire only" : "Click to allow online booking"
+                      }
                       aria-label={`${s.name}: ${s.bookableOnline ? "bookable online" : "enquire only"}. Switch`}
                     >
                       {s.bookableOnline ? "Bookable" : "Enquire"} ⇄
                     </button>
                   </ActionForm>
                 </td>
-                <td data-label="On website">{s.active ? "Yes" : <span className="pill warn">Hidden</span>}</td>
+                <td data-label="On website">
+                  {s.active ? "Yes" : <span className="pill warn">Hidden</span>}
+                </td>
                 <td>
                   <Link className="btn ghost sm" href={`/admin/services/${s.id}`}>
                     Edit
