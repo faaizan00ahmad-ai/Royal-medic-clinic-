@@ -1,3 +1,4 @@
+import { irishPublicHolidays } from "@/lib/irishHolidays";
 import { beforeAll, describe, expect, it } from "vitest";
 import type Stripe from "stripe";
 import { db } from "@/server/infra/db";
@@ -60,7 +61,7 @@ const patient = (email: string) =>
 
 beforeAll(async () => {
   const loc =
-    (await db.location.findFirst()) ??
+    (await db.location.findFirst({ where: { active: true }, orderBy: { sort: "asc" } })) ??
     (await db.location.create({
       data: {
         slug: "aw",
@@ -114,7 +115,8 @@ beforeAll(async () => {
     users[k] = { id: u.id, name: u.name, email: u.email, role: u.role, doctorId: u.doctorId };
   }
   day = addDays(todayLocal(new Date()), 6);
-  while (weekdayOf(day) !== 2) day = addDays(day, 1);
+  const holiday = (d: string) => irishPublicHolidays(Number(d.slice(0, 4))).some((h) => h.date === d);
+  while (weekdayOf(day) !== 2 || holiday(day)) day = addDays(day, 1);
 });
 
 async function book(

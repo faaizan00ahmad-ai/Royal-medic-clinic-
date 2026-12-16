@@ -1,3 +1,4 @@
+import { irishPublicHolidays } from "@/lib/irishHolidays";
 import { beforeAll, describe, expect, it } from "vitest";
 import { strFromU8, unzipSync } from "fflate";
 import { db } from "@/server/infra/db";
@@ -43,7 +44,7 @@ beforeAll(async () => {
       data: { id: `u-${role}`, email: `${role.toLowerCase()}@rb.test`, name: role, role },
     });
   const loc =
-    (await db.location.findFirst()) ??
+    (await db.location.findFirst({ where: { active: true }, orderBy: { sort: "asc" } })) ??
     (await db.location.create({
       data: {
         slug: "rb",
@@ -78,7 +79,8 @@ beforeAll(async () => {
     })),
   });
   day = addDays(todayLocal(new Date()), 5);
-  while (weekdayOf(day) !== 3) day = addDays(day, 1);
+  const holiday = (d: string) => irishPublicHolidays(Number(d.slice(0, 4))).some((h) => h.date === d);
+  while (weekdayOf(day) !== 3 || holiday(day)) day = addDays(day, 1);
 });
 const at = (m: number) => localToUtc(day, m)!;
 
