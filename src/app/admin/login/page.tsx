@@ -15,6 +15,15 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       </p>
       {set ? <p className="note">Your password is set. Please sign in.</p> : null}
       <LoginForm />
+      <details className="small mut" style={{ marginTop: 16 }}>
+        <summary style={{ cursor: "pointer", fontWeight: 600, color: "var(--brand)" }}>
+          Forgot your password or lost your phone?
+        </summary>
+        <p style={{ margin: "8px 0 0" }}>
+          Ask the clinic owner to send you a reset link (Admin → Staff → Send password reset, or Reset
+          2-step). For safety, an account locks for 15 minutes after 5 wrong passwords.
+        </p>
+      </details>
     </AuthShell>
   );
 }

@@ -29,7 +29,7 @@ export async function listQuestionnaires(actor: Actor) {
         orderBy: { version: "desc" },
         select: { id: true, version: true, status: true, clinicalApprovedAt: true, publishedAt: true },
       },
-      services: { include: { service: { select: { id: true, name: true } } } },
+      services: { include: { service: { select: { id: true, name: true, slug: true } } } },
     },
   });
 }

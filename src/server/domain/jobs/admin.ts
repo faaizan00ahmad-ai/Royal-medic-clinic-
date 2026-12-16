@@ -22,6 +22,7 @@ export async function listJobs(actor: Actor) {
       maxAttempts: true,
       runAt: true,
       lastError: true,
+      completedAt: true,
     },
   });
 }

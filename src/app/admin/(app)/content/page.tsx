@@ -45,6 +45,26 @@ export default async function Content() {
         title="Website content"
         intro="Edit every page of the website here. Nothing needs a developer. Changes are live within seconds."
       />
+      <p className="row small viewlinks">
+        <b>View on the website:</b>
+        {(
+          [
+            ["/", "Home"],
+            ["/about", "About"],
+            ["/contact", "Contact"],
+            ["/faqs", "FAQs"],
+            ["/privacy", "Privacy"],
+            ["/terms", "Terms"],
+            ["/cookies", "Cookies"],
+            ["/cancellation-policy", "Cancellation"],
+            ["/accessibility", "Accessibility"],
+          ] as const
+        ).map(([href, l]) => (
+          <a key={href} href={href} target="_blank" rel="noopener noreferrer">
+            {l} ↗
+          </a>
+        ))}
+      </p>
       <div className="dash2">
         <div className="col">
           <ActionForm action={saveBlockAction} className="card">

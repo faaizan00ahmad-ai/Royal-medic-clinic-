@@ -4494,3 +4494,34 @@ a.route:focus-visible {
 .tabs [role="tabpanel"] > .card {
   max-width: 760px;
 }
+.photofield {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.photofield img {
+  border-radius: 50%;
+  object-fit: cover;
+  flex: none;
+}
+.viewlinks {
+  gap: 6px 14px;
+  margin: 0 0 14px;
+}
+.jobhealth {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  align-items: center;
+  border-radius: 16px;
+  padding: 12px 16px;
+  margin-bottom: 14px;
+}
+.jobhealth.ok {
+  background: #e7f6ec;
+  color: #14532d;
+}
+.jobhealth.bad {
+  background: #fdecec;
+  color: #7f1d1d;
+}

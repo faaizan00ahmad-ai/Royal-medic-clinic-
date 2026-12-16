@@ -26,6 +26,17 @@ export default async function Questionnaires() {
         change, so past answers keep the wording the patient saw.
         {showUnapproved() ? " (Development mode: unapproved draft wording is also shown to patients.)" : ""}
       </p>
+      {(() => {
+        const waiting = list.filter((q) =>
+          q.versions.some((v) => v.status === "PUBLISHED" && !v.clinicalApprovedAt),
+        ).length;
+        return waiting ? (
+          <p className="alert" role="status">
+            <b>{waiting}</b> questionnaire{waiting === 1 ? "" : "s"} still need a doctor to approve the
+            wording.
+          </p>
+        ) : null;
+      })()}
       <div className="dash2">
         <div className="col">
           {list.map((q) => {
@@ -59,6 +70,16 @@ export default async function Questionnaires() {
                   <Link className="btn ghost sm" href={`/admin/questionnaires/${q.id}`}>
                     {manage ? "Edit" : "Review"}
                   </Link>
+                  {q.services[0] ? (
+                    <a
+                      className="btn ghost sm"
+                      href={`/book?route=web&service=${q.services[0].service.slug}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Preview as patient ↗
+                    </a>
+                  ) : null}
                   {pub && !pub.clinicalApprovedAt && can(user, "questionnaires.approve") ? (
                     <ActionForm
                       action={approveAction}
