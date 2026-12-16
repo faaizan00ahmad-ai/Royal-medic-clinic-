@@ -4,46 +4,43 @@ import { ActionForm, Submit } from "../../_lib/ActionForm";
 import { listDoctorsForAdmin, listExtraSessions, listHours } from "@/server/domain/admin-catalogue";
 import { dbDateToStr, fmtDateStr, minutesToHHMM, todayLocal } from "@/lib/time";
 import { addExtraAction, deleteExtraAction, saveHoursAction } from "./actions";
+import { HoursEditor } from "./HoursEditor";
 
 export const metadata = { title: "Hours" };
-const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+async function weekText(doctorId: string | null): Promise<Record<number, string>> {
+  const rows = await listHours(doctorId);
+  return Object.fromEntries(
+    [0, 1, 2, 3, 4, 5, 6].map((d) => [
+      d,
+      rows
+        .filter((r) => r.weekday === d)
+        .map((r) => `${minutesToHHMM(r.startMin)}-${minutesToHHMM(r.endMin)}`)
+        .join(", "),
+    ]),
+  );
+}
 
 async function HoursForm({
   doctorId,
   title,
   intro,
+  copyFrom,
 }: {
   doctorId: string | null;
   title: string;
   intro: string;
+  copyFrom?: { label: string; doctorId: string };
 }) {
-  const rows = await listHours(doctorId);
-  const text = (d: number) =>
-    rows
-      .filter((r) => r.weekday === d)
-      .map((r) => `${minutesToHHMM(r.startMin)}-${minutesToHHMM(r.endMin)}`)
-      .join(", ");
+  const initial = await weekText(doctorId);
+  const copy = copyFrom ? { label: copyFrom.label, week: await weekText(copyFrom.doctorId) } : undefined;
   return (
     <div className="card">
       <h2 style={{ fontSize: "1.05rem" }}>{title}</h2>
       <p className="small mut">{intro}</p>
       <ActionForm action={saveHoursAction}>
         <input type="hidden" name="doctorId" value={doctorId ?? ""} />
-        {[1, 2, 3, 4, 5, 6, 0].map((d) => (
-          <label
-            className="field"
-            key={d}
-            style={{ display: "grid", gridTemplateColumns: "110px 1fr", alignItems: "center", gap: 8 }}
-          >
-            {DAYS[d]}
-            <input
-              name={`d${d}`}
-              defaultValue={text(d)}
-              placeholder="Closed (or e.g. 18:00-22:00)"
-              style={{ marginTop: 0 }}
-            />
-          </label>
-        ))}
+        <HoursEditor initial={initial} copyFrom={copy} />
         <Submit>Save hours</Submit>
       </ActionForm>
     </div>
@@ -60,7 +57,7 @@ export default async function Hours() {
     <>
       <AdminHead
         title="Hours"
-        intro="Patients only ever see free times inside these hours. Several ranges per day are allowed, separated by commas."
+        intro="Patients only ever see free times inside these hours. Switch a day on, then pick the start and end times."
       />
       <div className="dash2">
         <div className="col">
@@ -79,6 +76,11 @@ export default async function Hours() {
               doctorId={null}
               title="Clinic opening hours (shown on the website)"
               intro="Display only: shown on Home, Contact and in Google structured data."
+              copyFrom={
+                doctors[0]
+                  ? { label: `${doctors[0].name}'s bookable hours`, doctorId: doctors[0].id }
+                  : undefined
+              }
             />
           ) : null}
           <div className="card">

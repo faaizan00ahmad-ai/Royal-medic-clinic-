@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui/Icon";
 import Link from "next/link";
 import { requireStaff } from "../../_lib/auth";
 import { AdminHead, PayPill, StatusBadge } from "../../_lib/ui";
@@ -73,6 +74,13 @@ export default async function Appointments({
           </Link>
           <Link
             className="fchip"
+            href={`?${qs({ view: "day", date: addDays(todayLocal(new Date()), 1) })}`}
+            style={{ display: "inline-flex", alignItems: "center", textDecoration: "none" }}
+          >
+            Tomorrow
+          </Link>
+          <Link
+            className="fchip"
             href={`?${qs({ date: addDays(date, step) })}`}
             style={{ display: "inline-flex", alignItems: "center", textDecoration: "none" }}
             aria-label="Next"
@@ -80,7 +88,7 @@ export default async function Appointments({
             ›
           </Link>
         </div>
-        <form className="row" method="get">
+        <form className="row filterrow" method="get">
           <input type="hidden" name="view" value={view} />
           <input type="hidden" name="date" value={date} />
           <label className="sr-only" htmlFor="st">
@@ -90,12 +98,13 @@ export default async function Appointments({
             <option value="">All statuses</option>
             {DIARY_STATUSES.map((s) => (
               <option key={s} value={s}>
-                {s.replace("_", " ").toLowerCase()}
+                {s.charAt(0) + s.slice(1).replace("_", " ").toLowerCase()}
               </option>
             ))}
           </select>
           <label className="search" style={{ maxWidth: 260 }}>
             <span className="sr-only">Search by name or reference</span>
+            <Icon name="search" />
             <input name="q" defaultValue={sp.q ?? ""} placeholder="Name or reference" />
           </label>
           <button className="btn ghost sm" type="submit">

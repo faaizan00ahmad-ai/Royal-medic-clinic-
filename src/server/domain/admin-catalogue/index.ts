@@ -185,6 +185,26 @@ export async function saveService(actor: Actor, id: string | null, input: Servic
   }
 }
 
+/** One-click switch between online booking and "enquire" (same rules as the full edit form). */
+export async function setServiceBookable(actor: Actor, id: string, bookableOnline: boolean) {
+  assertCan(actor, "services.manage");
+  const before = await db.service.findUniqueOrThrow({ where: { id } });
+  if (bookableOnline && before.priceCents === null)
+    throw new DomainError("VALIDATION", `Add a price to ${before.name} before turning on online booking.`);
+  const saved = await db.$transaction(async (tx) => {
+    const s = await tx.service.update({ where: { id }, data: { bookableOnline } });
+    await audit(tx, actor, "service.update", {
+      entityType: "Service",
+      entityId: s.id,
+      summary: `${bookableOnline ? "Turned on" : "Turned off"} online booking for ${s.name}`,
+      meta: { changed: ["bookableOnline"] },
+    });
+    return s;
+  });
+  invalidate([TAGS.services, TAGS.prices, TAGS.service(saved.slug)]);
+  return saved;
+}
+
 export async function deleteService(actor: Actor, id: string) {
   assertCan(actor, "services.manage");
   const s = await db.service.findUniqueOrThrow({

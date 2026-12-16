@@ -24,64 +24,9 @@ export function WalkInForm({ services, doctors, today, nowTime }: Props) {
     <ActionForm action={walkInAction} className="dash2" resetOnSuccess>
       <div className="col">
         <div className="card">
-          <h2 style={{ fontSize: "1.05rem", marginBottom: 10 }}>Appointment</h2>
-          <fieldset>
-            <legend>Type</legend>
-            <div className="radios">
-              <label>
-                <input type="radio" name="source" value="WALKIN" defaultChecked /> Walk-in
-              </label>
-              <label>
-                <input type="radio" name="source" value="PHONE" /> Phone booking
-              </label>
-            </div>
-          </fieldset>
+          <h2 style={{ fontSize: "1.05rem", marginBottom: 10 }}>1. Patient</h2>
           <label className="field">
-            Service
-            <select name="serviceId" value={serviceId} onChange={(e) => setServiceId(e.target.value)}>
-              {services.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name} ({s.durationMin} min)
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="field">
-            Doctor
-            <select name="doctorId">
-              {(svcDoctors.length ? svcDoctors : doctors).map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <div className="row2">
-            <label className="field">
-              Date
-              <input type="date" name="date" defaultValue={today} required />
-            </label>
-            <label className="field">
-              Time
-              <input type="time" name="time" step={900} defaultValue={nowTime} required />
-            </label>
-          </div>
-          <label className="field">
-            Admin note (optional, no clinical details)
-            <input name="note" maxLength={500} />
-          </label>
-          <label className="chk">
-            <input type="checkbox" name="sendConfirmation" /> Email a confirmation (if the patient has an
-            email)
-          </label>
-          <Submit>Book</Submit>
-        </div>
-      </div>
-      <div className="col">
-        <div className="card">
-          <h2 style={{ fontSize: "1.05rem", marginBottom: 10 }}>Patient</h2>
-          <label className="field">
-            Find an existing patient (name, email, mobile or date of birth YYYY-MM-DD)
+            Find an existing patient (name, email, mobile or date of birth)
             <input
               value={q}
               onChange={async (e) => {
@@ -152,6 +97,61 @@ export function WalkInForm({ services, doctors, today, nowTime }: Props) {
               </div>
             </>
           ) : null}
+        </div>
+      </div>
+      <div className="col">
+        <div className="card">
+          <h2 style={{ fontSize: "1.05rem", marginBottom: 10 }}>2. Appointment</h2>
+          <fieldset>
+            <legend>Type</legend>
+            <div className="radios">
+              <label>
+                <input type="radio" name="source" value="WALKIN" defaultChecked /> Walk-in
+              </label>
+              <label>
+                <input type="radio" name="source" value="PHONE" /> Phone booking
+              </label>
+            </div>
+          </fieldset>
+          <label className="field">
+            Service
+            <select name="serviceId" value={serviceId} onChange={(e) => setServiceId(e.target.value)}>
+              {services.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name} ({s.durationMin} min)
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            Doctor
+            <select name="doctorId">
+              {(svcDoctors.length ? svcDoctors : doctors).map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="row2">
+            <label className="field">
+              Date
+              <input type="date" name="date" defaultValue={today} required />
+            </label>
+            <label className="field">
+              Time
+              <input type="time" name="time" step={900} defaultValue={nowTime} required />
+            </label>
+          </div>
+          <label className="field">
+            Admin note (optional, no clinical details)
+            <input name="note" maxLength={500} />
+          </label>
+          <label className="chk">
+            <input type="checkbox" name="sendConfirmation" /> Email a confirmation (if the patient has an
+            email)
+          </label>
+          <Submit>Book</Submit>
         </div>
       </div>
     </ActionForm>

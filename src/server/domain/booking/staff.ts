@@ -312,7 +312,10 @@ export async function searchPatients(actor: Actor, q: string) {
   const user = assertCan(actor, "patients.view");
   const s = q.trim();
   if (s.length < 2) return [];
-  const date = /^\d{4}-\d{2}-\d{2}$/.test(s) ? dateStrToDb(s) : null;
+  // Dates as typed in Ireland (15/07/1959, 15-7-1959) or ISO (1959-07-15).
+  const irish = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(s);
+  const iso = irish ? `${irish[3]}-${irish[2]!.padStart(2, "0")}-${irish[1]!.padStart(2, "0")}` : s;
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(iso) && !Number.isNaN(Date.parse(iso)) ? dateStrToDb(iso) : null;
   return db.patient.findMany({
     where: {
       anonymisedAt: null,

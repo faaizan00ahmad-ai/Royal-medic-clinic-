@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Logo } from "@/components/site/Logo";
-import { NavLinks, type NavItem } from "@/components/site/NavLinks";
+import { AdminNav, type AdminNavItem } from "../_lib/AdminNav";
 import { Icon } from "@/components/ui/Icon";
 import { requireStaff } from "../_lib/auth";
 import { can, ROLE_LABELS, type Permission } from "@/server/domain/staff/permissions";
@@ -19,25 +19,25 @@ export const metadata: Metadata = {
 };
 export const dynamic = "force-dynamic";
 
-const NAV: (NavItem & { perm: Permission })[] = [
-  { href: "/admin", label: "Dashboard", icon: "grid", perm: "dashboard.view" },
-  { href: "/admin/appointments", label: "Appointments", icon: "cal", perm: "appointments.view" },
-  { href: "/admin/walk-in", label: "Walk-in", icon: "plus", perm: "appointments.manage" },
-  { href: "/admin/patients", label: "Patients", icon: "user", perm: "patients.view" },
-  { href: "/admin/enquiries", label: "Enquiries", icon: "mail", perm: "enquiries.manage" },
-  { href: "/admin/services", label: "Services", icon: "tag", perm: "services.manage" },
-  { href: "/admin/questionnaires", label: "Questionnaires", icon: "help", perm: "questionnaires.manage" },
-  { href: "/admin/doctors", label: "Doctors", icon: "user", perm: "doctors.manage" },
-  { href: "/admin/hours", label: "Hours", icon: "clock", perm: "hours.manage" },
-  { href: "/admin/closed-days", label: "Closed days", icon: "off", perm: "hours.manage" },
-  { href: "/admin/content", label: "Content", icon: "home", perm: "content.manage" },
-  { href: "/admin/settings", label: "Settings", icon: "home", perm: "settings.manage" },
-  { href: "/admin/emails", label: "Emails", icon: "mail", perm: "emails.manage" },
-  { href: "/admin/staff", label: "Staff", icon: "user", perm: "staff.manage" },
-  { href: "/admin/export", label: "Export", icon: "tag", perm: "export.data" },
-  { href: "/admin/privacy", label: "Privacy", icon: "lock", perm: "privacy.manage" },
-  { href: "/admin/audit", label: "Audit log", icon: "clock", perm: "audit.view" },
-  { href: "/admin/jobs", label: "Jobs", icon: "pulse", perm: "jobs.view" },
+const NAV: (Omit<AdminNavItem, "badge"> & { perm: Permission })[] = [
+  { href: "/admin", label: "Dashboard", icon: "grid", group: "Today", perm: "dashboard.view" },
+  { href: "/admin/appointments", label: "Appointments", icon: "cal", group: "Today", perm: "appointments.view" },
+  { href: "/admin/walk-in", label: "Walk-in / phone", icon: "plus", group: "Today", perm: "appointments.manage" },
+  { href: "/admin/patients", label: "Patients", icon: "user", group: "Patients", perm: "patients.view" },
+  { href: "/admin/enquiries", label: "Enquiries", icon: "mail", group: "Patients", perm: "enquiries.manage" },
+  { href: "/admin/services", label: "Services & prices", icon: "tag", group: "Clinic setup", perm: "services.manage" },
+  { href: "/admin/questionnaires", label: "Questionnaires", icon: "help", group: "Clinic setup", perm: "questionnaires.manage" },
+  { href: "/admin/doctors", label: "Doctors", icon: "user", group: "Clinic setup", perm: "doctors.manage" },
+  { href: "/admin/hours", label: "Hours", icon: "clock", group: "Clinic setup", perm: "hours.manage" },
+  { href: "/admin/closed-days", label: "Closed days", icon: "off", group: "Clinic setup", perm: "hours.manage" },
+  { href: "/admin/content", label: "Website text", icon: "home", group: "Clinic setup", perm: "content.manage" },
+  { href: "/admin/settings", label: "Settings", icon: "lock", group: "System", perm: "settings.manage" },
+  { href: "/admin/emails", label: "Emails", icon: "mail", group: "System", perm: "emails.manage" },
+  { href: "/admin/staff", label: "Staff", icon: "user", group: "System", perm: "staff.manage" },
+  { href: "/admin/export", label: "Export", icon: "tag", group: "System", perm: "export.data" },
+  { href: "/admin/privacy", label: "Privacy requests", icon: "lock", group: "System", perm: "privacy.manage" },
+  { href: "/admin/audit", label: "Audit log", icon: "search", group: "System", perm: "audit.view" },
+  { href: "/admin/jobs", label: "Background jobs", icon: "pulse", group: "System", perm: "jobs.view" },
 ];
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -68,10 +68,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         Skip to content
       </a>
       <div className="shell admin">
-        <header className="topbar" style={{ flexWrap: "wrap" }}>
+        <header className="topbar admtop">
           <Logo href="/admin" tag="Admin" clipId="ca" />
-          <NavLinks items={items} id="anav" label="Admin" />
-          <div className="tools" style={{ order: 2 }}>
+          <div className="tools">
             <Link className="who" href="/admin/account" style={{ textDecoration: "none", color: "inherit" }}>
               <b>{user.name}</b>
               <span>{ROLE_LABELS[user.role]}</span>
@@ -96,9 +95,12 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             ) : null}
           </div>
         </header>
-        <main id="main" tabIndex={-1}>
-          {children}
-        </main>
+        <div className="admgrid">
+          <AdminNav items={items} />
+          <main id="main" tabIndex={-1}>
+            {children}
+          </main>
+        </div>
       </div>
       <DiaryPoller />
     </>
