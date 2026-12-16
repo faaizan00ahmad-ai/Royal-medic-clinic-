@@ -513,6 +513,14 @@ export function Wizard(p: Props) {
         ) : null}
       </p>
       <nav aria-label="Booking progress">
+        <p className="stepnow" aria-hidden="true">
+          <span>
+            Step {step} of {STEPS.length}: <b>{STEPS[step - 1]}</b>
+          </span>
+          <span className="stepbar">
+            <i style={{ width: `${(step / STEPS.length) * 100}%` }} />
+          </span>
+        </p>
         <ol className="steps">
           {STEPS.map((l, i) => {
             const n = i + 1;
@@ -626,12 +634,18 @@ export function Wizard(p: Props) {
 
       {step === 2 && service ? (
         <section aria-labelledby="st2">
-          <p className="small">
-            <button type="button" className="btn ghost sm" onClick={() => setStep(1)}>
-              ← Change service
-            </button>{" "}
-            <b>{service.name}</b> · {service.priceLabel} · {service.durationMin} min
-          </p>
+          <div className="svcsum">
+            <div>
+              <b>{service.name}</b>
+              <small>
+                {service.priceLabel} · {service.durationMin} min
+                {!multiDoctor && service.doctors[0] ? ` · with ${service.doctors[0].name}` : ""}
+              </small>
+            </div>
+            <button type="button" className="linkbtn" onClick={() => setStep(1)}>
+              Change
+            </button>
+          </div>
           {multiDoctor ? (
             <div className="chipbar" role="group" aria-label="Doctor" style={{ marginBottom: 12 }}>
               {[{ id: "any", name: "Any available doctor" }, ...service.doctors].map((d) => (
@@ -649,8 +663,6 @@ export function Wizard(p: Props) {
                 </button>
               ))}
             </div>
-          ) : service.doctors[0] ? (
-            <p className="small mut">With {service.doctors[0].name}</p>
           ) : null}
           <h2 id="st2">Pick a time</h2>
           <p className="small mut">
@@ -679,23 +691,27 @@ export function Wizard(p: Props) {
                 </button>
               </div>
               <div className="days" role="group" aria-label="Days" ref={daysRef}>
-                {avail.days.map((d) => (
-                  <button
-                    key={d.date}
-                    type="button"
-                    className={`day${date === d.date ? " sel" : ""}`}
-                    disabled={!d.count}
-                    aria-pressed={date === d.date}
-                    onClick={() => {
-                      setDate(d.date);
-                      setSlot(null);
-                    }}
-                  >
-                    {fmtDay(d.date)}
-                    <br />
-                    <span className="small">{d.count ? `${d.count} free` : d.open ? "full" : "closed"}</span>
-                  </button>
-                ))}
+                {avail.days
+                  .filter((d) => d.count || d.open || d.date === date)
+                  .map((d) => (
+                    <button
+                      key={d.date}
+                      type="button"
+                      className={`day${date === d.date ? " sel" : ""}`}
+                      disabled={!d.count}
+                      aria-pressed={date === d.date}
+                      onClick={() => {
+                        setDate(d.date);
+                        setSlot(null);
+                      }}
+                    >
+                      {fmtDay(d.date)}
+                      <br />
+                      <span className="small">
+                        {d.count ? `${d.count} free` : d.open ? "full" : "closed"}
+                      </span>
+                    </button>
+                  ))}
               </div>
               {avail.days.every((d) => !d.count) ? (
                 <p className="mut">
@@ -728,7 +744,7 @@ export function Wizard(p: Props) {
               ))}
             </>
           ) : null}
-          <p className="row" style={{ marginTop: 18 }}>
+          <p className="row stickycta" style={{ marginTop: 18 }}>
             <button type="button" className="btn" disabled={!slot || busy} onClick={chooseSlot}>
               {busy ? "Holding your time…" : "Continue"}
             </button>
@@ -843,7 +859,7 @@ export function Wizard(p: Props) {
               </span>
             </label>
           ) : null}
-          <p style={{ marginTop: 16 }}>
+          <p className="stickycta" style={{ marginTop: 16 }}>
             <button type="button" className="btn" disabled={busy} onClick={detailsNext}>
               {busy ? "Please wait…" : "Continue to health questions"}
             </button>
@@ -902,7 +918,7 @@ export function Wizard(p: Props) {
               />
             </div>
           ))}
-          <div className="row" style={{ marginTop: 16 }}>
+          <div className="row stickycta" style={{ marginTop: 16 }}>
             <button type="button" className="btn ghost" onClick={() => setStep(3)}>
               Back
             </button>

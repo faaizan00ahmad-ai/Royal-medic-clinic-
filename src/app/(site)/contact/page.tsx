@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { Icon } from "@/components/ui/Icon";
 import { HoursBlock } from "@/components/site/Hours";
@@ -43,6 +44,19 @@ export default async function ContactPage() {
       <p className="eyebrow">Get in touch</p>
       <h1>Contact and directions</h1>
       <p className="lead">{intro.text}</p>
+      <div className="row quickacts">
+        {l.phones[0] ? (
+          <a className="btn" href={telHref(l.phones[0])}>
+            <Icon name="phone" /> Call {l.phones[0]}
+          </a>
+        ) : null}
+        <a className="btn ghost" href={directionsUrl(l)} target="_blank" rel="noopener noreferrer">
+          <Icon name="map" /> Get directions
+        </a>
+        <Link className="btn ghost" href="/book">
+          <Icon name="cal" /> Book online
+        </Link>
+      </div>
       <div className="dash2" style={{ marginTop: 20 }}>
         <div className="col">
           <div className="card">

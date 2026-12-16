@@ -24,7 +24,8 @@ export default async function PricesPage() {
   const rows: PriceRow[] = services.map((s) => ({
     slug: s.slug,
     name: s.name,
-    detail: s.bookableOnline ? `${s.durationMin} min · ${s.shortDescription}` : s.shortDescription,
+    detail: s.shortDescription,
+    duration: `${s.durationMin} min`,
     price: priceLabel(s),
     bookable: s.bookableOnline,
     group: group(s),

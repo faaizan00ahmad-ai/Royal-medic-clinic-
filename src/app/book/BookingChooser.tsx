@@ -69,6 +69,10 @@ export function BookingChooser({
           </span>
         </div>
       </div>
+      <p className="small mut chooser-foot">
+        <b>Medical card or GP visit card?</b> Please phone <a href={telHref(clinicPhone)}>{clinicPhone}</a>{" "}
+        before booking so we can confirm the fee.
+      </p>
     </div>
   );
 }

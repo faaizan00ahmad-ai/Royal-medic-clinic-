@@ -3709,3 +3709,440 @@ a.route:focus-visible {
     justify-content: center;
   }
 }
+
+/* ── UI pass (Dec 2026) ─────────────────────────────────────────────── */
+/* Home: quick facts under the hero */
+.facts {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.facts li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  background: #fff;
+  border-radius: 16px;
+  padding: 12px 14px;
+  font-size: 0.88rem;
+  line-height: 1.35;
+  color: var(--mut);
+  box-shadow: 0 1px 2px rgb(20 30 60 / 0.06);
+}
+.facts li svg {
+  flex: none;
+  color: var(--brand);
+  margin-top: 2px;
+}
+.facts b {
+  display: block;
+  color: var(--ink);
+  font-weight: 700;
+}
+@media (max-width: 900px) {
+  .facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* Home: 6 services fill 3, 2 or 1 columns evenly */
+.svcgrid.even,
+.hbody .svcgrid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+@media (max-width: 1100px) {
+  .hbody .svcgrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .hbody .svcgrid {
+    grid-template-columns: 1fr;
+  }
+}
+.svcmore {
+  display: flex;
+  justify-content: center;
+  margin-top: 14px;
+  width: 100%;
+}
+.locgrid .mapbox-static {
+  align-self: start;
+}
+.locgrid {
+  align-items: start;
+}
+.locgrid .mapbox-static {
+  min-height: 0;
+}
+@media (max-width: 560px) {
+  .facts {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    margin-inline: -4px;
+    padding: 2px 4px 6px;
+  }
+  .facts li {
+    flex: 0 0 72%;
+    scroll-snap-align: start;
+    padding: 10px 12px;
+    font-size: 0.82rem;
+  }
+  .whygrid {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .card.why {
+    padding: 14px;
+  }
+}
+/* About: single clinic photo shown large with practical details */
+.clinicfeature {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: center;
+  padding: 16px;
+}
+.clinicfeature img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  max-height: 380px;
+  border-radius: 18px;
+  object-fit: cover;
+}
+.clinicfeature h3 {
+  margin: 0 0 8px;
+}
+@media (max-width: 800px) {
+  .clinicfeature {
+    grid-template-columns: 1fr;
+  }
+}
+/* Mobile: keep the last lines of every page clear of the fixed Call/Book bar */
+@media (max-width: 799px) {
+  .shell {
+    margin-bottom: 88px;
+  }
+}
+/* Services: a simple grid per category instead of sideways carousels */
+.cgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 14px;
+}
+.cgrid .rcard {
+  flex: none;
+}
+.price.soft {
+  color: var(--mut);
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+.sticky-tools {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--shell);
+  padding: 10px 0;
+  margin-inline: -4px;
+  padding-inline: 4px;
+}
+@media (max-width: 560px) {
+  .cgrid {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .cgrid .rtext {
+    display: none;
+  }
+  .cgrid .rfoot {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .chipbar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    max-width: 100%;
+  }
+  .chipbar .fchip {
+    flex: none;
+  }
+  .toolbar .search {
+    width: 100%;
+  }
+}
+@media (min-width: 561px) {
+  .chipbar {
+    flex-wrap: wrap;
+  }
+}
+/* Prices: one readable table per group (stacked rows on phones) */
+.ptable {
+  margin-bottom: 16px;
+}
+.ptable h2 {
+  font-size: 1.1rem;
+  margin: 0 0 8px;
+}
+.ptable table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.ptable thead th {
+  text-align: left;
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--mut);
+  font-weight: 700;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+}
+.ptable tbody th,
+.ptable td {
+  padding: 12px 10px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+  text-align: left;
+}
+.ptable tbody tr:last-child > * {
+  border-bottom: 0;
+}
+.ptable tbody th a {
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+.ptable tbody th a:hover {
+  text-decoration: underline;
+}
+.ptable tbody th small {
+  display: block;
+  color: var(--mut);
+  font-weight: 400;
+  font-size: 0.85rem;
+  margin-top: 2px;
+}
+.ptable .plen {
+  white-space: nowrap;
+  color: var(--mut);
+  width: 90px;
+}
+.ptable .pr {
+  width: 120px;
+}
+.ptable .pact {
+  width: 100px;
+  text-align: right;
+}
+@media (max-width: 640px) {
+  .ptable thead {
+    display: none;
+  }
+  .ptable tbody tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 2px 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .ptable tbody tr:last-child {
+    border-bottom: 0;
+  }
+  .ptable tbody th,
+  .ptable td {
+    padding: 0;
+    border: 0;
+    width: auto;
+  }
+  .ptable tbody th {
+    grid-column: 1 / -1;
+  }
+  .ptable .plen {
+    grid-column: 1;
+    font-size: 0.85rem;
+  }
+  .ptable .pr {
+    grid-column: 1;
+  }
+  .ptable .pact {
+    grid-column: 2;
+    grid-row: 2 / span 2;
+    align-self: center;
+  }
+}
+.ptable table {
+  box-shadow: none;
+  border-radius: 0;
+  font-size: 0.95rem;
+}
+.ptable tbody th {
+  background: transparent;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 1rem;
+  color: var(--ink);
+  font-weight: 400;
+}
+.ptable thead th {
+  background: transparent;
+}
+/* FAQs: questions plus a help card */
+.faqlayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 24px;
+  align-items: start;
+  margin-top: 20px;
+}
+.faqside {
+  position: sticky;
+  top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.faqside h2 {
+  font-size: 1.1rem;
+  margin: 0;
+}
+.faqside p {
+  margin: 0;
+}
+.faqside .btn {
+  justify-content: center;
+}
+@media (max-width: 900px) {
+  .faqlayout {
+    grid-template-columns: 1fr;
+  }
+  .faqside {
+    position: static;
+  }
+}
+/* Legal pages: contents list beside a readable column */
+.legal {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+  margin-top: 16px;
+}
+.legal:not(:has(.legaltoc)) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.legaltoc {
+  position: sticky;
+  top: 16px;
+  font-size: 0.9rem;
+}
+.legaltoc ol {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+}
+.legaltoc a {
+  color: var(--ink);
+}
+.legalbody .prose {
+  max-width: 70ch;
+}
+.legalbody h2 {
+  scroll-margin-top: 20px;
+}
+@media (max-width: 900px) {
+  .legal {
+    grid-template-columns: 1fr;
+  }
+  .legaltoc {
+    position: static;
+  }
+}
+.quickacts {
+  margin-top: 14px;
+  gap: 10px;
+}
+@media (max-width: 560px) {
+  .quickacts .btn {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+}
+/* Booking wizard */
+.svcsum {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: #fff;
+  border-radius: 16px;
+  padding: 12px 16px;
+  margin-bottom: 12px;
+  box-shadow: 0 1px 2px rgb(20 30 60 / 0.06);
+}
+.svcsum b {
+  display: block;
+}
+.svcsum small {
+  color: var(--mut);
+}
+.linkbtn {
+  border: 0;
+  background: transparent;
+  color: var(--brand);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+  min-height: 44px;
+  padding: 0 6px;
+}
+.stepnow {
+  display: none;
+}
+@media (max-width: 560px) {
+  .stepnow {
+    display: grid;
+    gap: 6px;
+    margin: 0 0 14px;
+    font-size: 0.9rem;
+  }
+  .stepbar {
+    display: block;
+    height: 6px;
+    border-radius: 999px;
+    background: #e3e7ef;
+    overflow: hidden;
+  }
+  .stepbar i {
+    display: block;
+    height: 100%;
+    background: var(--brand);
+    border-radius: 999px;
+  }
+  .steps {
+    display: none !important;
+  }
+  .stickycta {
+    position: sticky;
+    bottom: 0;
+    z-index: 30;
+    background: linear-gradient(to top, var(--shell) 75%, transparent);
+    padding: 14px 0 12px;
+    margin-bottom: 0;
+  }
+  .stickycta .btn {
+    flex: 1;
+    justify-content: center;
+  }
+}
+.chooser-foot {
+  margin: 16px 0 0;
+  text-align: center;
+}

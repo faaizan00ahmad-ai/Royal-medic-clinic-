@@ -58,3 +58,26 @@ export function renderMarkdown(md: string): string {
 export function Markdown({ md, className = "prose" }: { md: string; className?: string }) {
   return <div className={className} dangerouslySetInnerHTML={{ __html: renderMarkdown(md) }} />;
 }
+
+/** Markdown plus a table of contents: every h2 gets a stable id (added after sanitising). */
+export function renderMarkdownWithToc(md: string): { html: string; toc: { id: string; text: string }[] } {
+  const toc: { id: string; text: string }[] = [];
+  const seen = new Set<string>();
+  const html = renderMarkdown(md).replace(/<h2>([\s\S]*?)<\/h2>/g, (_, inner: string) => {
+    const text = inner
+      .replace(/<[^>]+>/g, "")
+      .replace(/&amp;/g, "&")
+      .trim();
+    let id =
+      text
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "")
+        .slice(0, 60) || "section";
+    while (seen.has(id)) id += "-x";
+    seen.add(id);
+    toc.push({ id, text });
+    return `<h2 id="${id}">${inner}</h2>`;
+  });
+  return { html, toc };
+}

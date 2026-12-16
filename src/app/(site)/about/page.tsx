@@ -179,29 +179,57 @@ export default async function AboutPage() {
         <div className="railhead">
           <h2 id="gal-t">Our clinic</h2>
         </div>
-        <div className="gallery">
-          {(gallery.length
-            ? gallery
-            : [{ id: "w", url: "/images/waiting.jpg", caption: "Our waiting area" }]
-          ).map((g) => (
-            <figure key={g.id}>
-              <Image
-                src={g.url}
-                alt={g.caption || "Clinic photo"}
-                width={420}
-                height={300}
-                sizes="(max-width: 800px) 100vw, 300px"
-              />
-              <figcaption>{g.caption}</figcaption>
-            </figure>
-          ))}
-        </div>
+        {gallery.length > 1 ? (
+          <div className="gallery">
+            {gallery.map((g) => (
+              <figure key={g.id}>
+                <Image
+                  src={g.url}
+                  alt={g.caption || "Clinic photo"}
+                  width={420}
+                  height={300}
+                  sizes="(max-width: 800px) 100vw, 300px"
+                />
+                <figcaption>{g.caption}</figcaption>
+              </figure>
+            ))}
+          </div>
+        ) : (
+          // One photo: show it large beside the practical details instead of a lonely thumbnail.
+          <div className="card clinicfeature">
+            <Image
+              src={gallery[0]?.url ?? "/images/waiting.jpg"}
+              alt={gallery[0]?.caption || "Our waiting area"}
+              width={720}
+              height={480}
+              sizes="(max-width: 800px) 100vw, 560px"
+            />
+            <div>
+              <h3>{gallery[0]?.caption || "Our waiting area"}</h3>
+              <p className="mut">
+                We are on the first floor above Careline Pharmacy on Barronstrand Street, in the pedestrian
+                centre of Waterford. Access is by stairs: if you need help, phone before your visit and we
+                will make arrangements.
+              </p>
+              <div className="row">
+                <Link className="btn" href="/book">
+                  Book an appointment
+                </Link>
+                <Link className="btn ghost" href="/contact">
+                  Directions and hours
+                </Link>
+              </div>
+            </div>
+          </div>
+        )}
       </section>
-      <p style={{ marginTop: "var(--s-32)" }}>
-        <Link className="btn" href="/book">
-          Book an appointment
-        </Link>
-      </p>
+      {gallery.length > 1 ? (
+        <p style={{ marginTop: "var(--s-32)" }}>
+          <Link className="btn" href="/book">
+            Book an appointment
+          </Link>
+        </p>
+      ) : null}
     </section>
   );
 }

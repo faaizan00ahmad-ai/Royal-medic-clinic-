@@ -8,7 +8,6 @@ import { MapEmbed } from "@/components/site/MapEmbed";
 import { DayPickerCard, NextAvailableCard } from "@/components/site/NextAvailable";
 import { ServiceImage } from "@/components/site/ServiceImage";
 import { Reviews } from "@/components/site/Reviews";
-import { NextSlotBadge, NextSlotsProvider } from "@/components/home/NextSlots";
 import { HeroPoster } from "@/components/home/HeroPoster";
 import {
   addressLine,
@@ -23,7 +22,8 @@ import {
   getSeoSettings,
   mapsEmbedUrl,
 } from "@/server/domain/content";
-import { initials, priceLabel, telHref } from "@/lib/format";
+import { formatEuro, initials, priceLabel, telHref } from "@/lib/format";
+import { minutesToHHMM } from "@/lib/time";
 
 export const revalidate = 300;
 
@@ -53,7 +53,12 @@ export default async function HomePage() {
   const main = services[0];
   const doctor = doctors[0];
   const phone = location.phones[0] ?? "";
-  const grid = services.slice(0, 12);
+  const grid = services.slice(0, 6); // 6 fills 1, 2 or 3 columns evenly; the rest are one click away
+  const lateDays = hours
+    .filter((h) => h.ranges.some(([, e]) => e >= 21 * 60))
+    .map((h) => ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][h.weekday]!);
+  const lateUntil = Math.max(0, ...hours.flatMap((h) => h.ranges.map(([, e]) => e)));
+  const fromPrice = main?.priceCents ?? NaN; // the GP consultation, not the cheapest test
 
   return (
     <>
@@ -85,6 +90,41 @@ export default async function HomePage() {
       </section>
 
       <div className="hbody">
+        {/* Quick facts: the four things patients check first. */}
+        <ul className="facts" aria-label="At a glance">
+          {lateDays.length ? (
+            <li>
+              <Icon name="clock" size={18} />
+              <span>
+                <b>Open late</b> {lateDays.join(" & ")} until {minutesToHHMM(lateUntil)}
+              </span>
+            </li>
+          ) : null}
+          {Number.isFinite(fromPrice) ? (
+            <li>
+              <Icon name="tag" size={18} />
+              <span>
+                <b>
+                  {main?.name ?? "GP visits"} {formatEuro(fromPrice)}
+                </b>{" "}
+                price shown before you book
+              </span>
+            </li>
+          ) : null}
+          <li>
+            <Icon name="cal" size={18} />
+            <span>
+              <b>Book online</b> in about 2 minutes, no account
+            </span>
+          </li>
+          <li>
+            <Icon name="map" size={18} />
+            <span>
+              <b>City centre</b> {location.addressLine2 || "Waterford"}
+            </span>
+          </li>
+        </ul>
+
         {/* 2. Services, straight after the hero: everything here leads into the booking wizard. */}
         <section className="hsec" aria-labelledby="svc-t">
           <div className="hhead">
@@ -97,7 +137,7 @@ export default async function HomePage() {
             </Link>
           </div>
           <div className="svcwrap">
-            <NextSlotsProvider slugs={grid.map((s) => s.slug)}>
+            <div>
               <ul className="svcgrid">
                 {grid.map((s) => (
                   <li className="scard" key={s.slug}>
@@ -116,7 +156,6 @@ export default async function HomePage() {
                       <p className="smeta">
                         {s.durationMin} min · {s.channels.map((c) => CHANNEL[c] ?? c).join(" or ")}
                       </p>
-                      <NextSlotBadge slug={s.slug} />
                     </div>
                     <div className="sfoot">
                       <span className="price">{priceLabel(s)}</span>
@@ -131,7 +170,12 @@ export default async function HomePage() {
                   </li>
                 ))}
               </ul>
-            </NextSlotsProvider>
+              {services.length > grid.length ? (
+                <Link className="btn ghost svcmore" href="/services">
+                  See all services and prices
+                </Link>
+              ) : null}
+            </div>
             {main ? (
               <aside className="svcside" aria-label="Next available appointment">
                 <NextAvailableCard
