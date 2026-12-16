@@ -17,6 +17,7 @@ import { runDueJobs } from "@/server/domain/jobs";
 import { signManageToken } from "@/server/infra/tokens";
 import { sha256Hex } from "@/server/infra/crypto";
 import { localToUtc, addDays, todayLocal, weekdayOf } from "@/lib/time";
+import { irishPublicHolidays } from "@/lib/irishHolidays";
 import type { BookingSubmit } from "@/lib/schemas/booking";
 import { PatientInputSchema } from "@/lib/schemas/patient";
 
@@ -49,17 +50,21 @@ const consents = {
 };
 
 beforeAll(async () => {
-  const loc = await db.location.create({
-    data: {
-      slug: "t",
-      name: "Test clinic",
-      addressLine1: "x",
-      town: "Waterford",
-      eircode: "X91 W68E",
-      email: "t@example.test",
-      phones: ["051 000000"],
-    },
-  });
+  // Booking uses the first active location, so share it with the other test files (they run
+  // against the same database in any order) instead of adding a second one.
+  const loc =
+    (await db.location.findFirst({ where: { active: true }, orderBy: { sort: "asc" } })) ??
+    (await db.location.create({
+      data: {
+        slug: "t",
+        name: "Test clinic",
+        addressLine1: "x",
+        town: "Waterford",
+        eircode: "X91 W68E",
+        email: "t@example.test",
+        phones: ["051 000000"],
+      },
+    }));
   const d = await db.doctor.create({ data: { slug: "dr-t", name: "Dr Test" } });
   doctorId = d.id;
   const s = await db.service.create({
@@ -100,7 +105,9 @@ beforeAll(async () => {
     })),
   });
   let day = addDays(todayLocal(new Date()), 3);
-  while (weekdayOf(day) !== 5) day = addDays(day, 1);
+  // Skip bank holidays (e.g. Christmas Day): other test files add them as clinic closures.
+  const holiday = (d: string) => irishPublicHolidays(Number(d.slice(0, 4))).some((h) => h.date === d);
+  while (weekdayOf(day) !== 5 || holiday(day)) day = addDays(day, 1);
   friday = day;
 });
 
@@ -270,9 +277,10 @@ describe("booking submit, payment and cancellation", () => {
   });
 
   it("questionnaire answers are stored encrypted, not in plain text", async () => {
+    // Search the raw bytes: reading ciphertext as text fails whenever it holds a zero byte.
     const rows = await db.$queryRaw<
       { c: bigint }[]
-    >`SELECT count(*)::bigint AS c FROM "QuestionnaireResponse" WHERE convert_from("answersEnc", 'LATIN1') LIKE '%Aoife%'`;
+    >`SELECT count(*)::bigint AS c FROM "QuestionnaireResponse" WHERE position(convert_to('Aoife', 'UTF8') in "answersEnc") > 0`;
     expect(Number(rows[0]?.c ?? 0)).toBe(0);
   });
 });

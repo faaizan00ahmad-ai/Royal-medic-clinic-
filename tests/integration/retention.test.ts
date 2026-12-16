@@ -6,7 +6,7 @@ import { runRetention } from "@/server/domain/privacy/retention";
 describe("retention (M5)", () => {
   it("purges health answers and uploads of abandoned bookings after 30 days, keeps confirmed ones", async () => {
     const loc =
-      (await db.location.findFirst()) ??
+      (await db.location.findFirst({ where: { active: true }, orderBy: { sort: "asc" } })) ??
       (await db.location.create({
         data: {
           slug: "ret",
