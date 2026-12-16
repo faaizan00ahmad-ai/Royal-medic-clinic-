@@ -7,11 +7,12 @@ import {
   startEnrolAction,
   twoFactorAction,
 } from "./actions";
+import { keepFieldsOnSubmit } from "@/lib/formSubmit";
 
 export function LoginForm() {
   const [state, action, pending] = useActionState(loginAction, null);
   return (
-    <form action={action}>
+    <form action={action} onSubmit={keepFieldsOnSubmit(action)}>
       <label className="field">
         Email or username
         <input
@@ -40,7 +41,7 @@ export function LoginForm() {
 export function TwoFactorForm() {
   const [state, action, pending] = useActionState(twoFactorAction, null);
   return (
-    <form action={action}>
+    <form action={action} onSubmit={keepFieldsOnSubmit(action)}>
       <label className="field">
         6-digit code from your authenticator app (or a recovery code)
         <input name="code" inputMode="numeric" autoComplete="one-time-code" required maxLength={12} />
@@ -117,7 +118,7 @@ export function EnrolForm() {
 export function SetPasswordForm({ token }: { token: string }) {
   const [state, action, pending] = useActionState(setPasswordAction, null);
   return (
-    <form action={action}>
+    <form action={action} onSubmit={keepFieldsOnSubmit(action)}>
       <input type="hidden" name="token" value={token} />
       <label className="field">
         New password

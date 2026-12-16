@@ -160,11 +160,9 @@ export default async function Appointments({
                   <Link href={`/admin/appointments/${a.id}`} style={{ color: "inherit" }}>
                     {a.patient?.preferredName || a.patient?.firstName} {a.patient?.lastName}
                   </Link>{" "}
-                  {a.source === "ONLINE" ? (
-                    <span className="pill grey">online</span>
-                  ) : (
-                    <span className="pill grey">{a.source.toLowerCase()}</span>
-                  )}
+                  <span className="pill grey">
+                    {{ ONLINE: "Online", WALKIN: "Walk-in", PHONE: "Phone" }[a.source as string] ?? a.source}
+                  </span>
                 </b>
                 <small>
                   {a.reference} · {a.serviceName} · {a.doctor.name} · Health questions{" "}
