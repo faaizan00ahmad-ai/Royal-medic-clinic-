@@ -27,20 +27,14 @@ export function HoursEditor({
   initial: Record<number, string>;
   copyFrom?: { label: string; week: Record<number, string> };
 }) {
-  const [week, setWeek] = useState<Week>(
-    () => Object.fromEntries(ORDER.map((d) => [d, parse(initial[d] ?? "")])) as Week,
-  );
+  const toWeek = (src: Record<number, string>): Week =>
+    Object.fromEntries<Range[]>(ORDER.map((d) => [d, parse(src[d] ?? "")]));
+  const [week, setWeek] = useState<Week>(() => toWeek(initial));
   const set = (d: number, ranges: Range[]) => setWeek((w) => ({ ...w, [d]: ranges }));
   return (
     <div className="hoursed">
       {copyFrom ? (
-        <button
-          type="button"
-          className="btn ghost sm"
-          onClick={() =>
-            setWeek(Object.fromEntries(ORDER.map((d) => [d, parse(copyFrom.week[d] ?? "")])) as Week)
-          }
-        >
+        <button type="button" className="btn ghost sm" onClick={() => setWeek(toWeek(copyFrom.week))}>
           Copy {copyFrom.label}
         </button>
       ) : null}
