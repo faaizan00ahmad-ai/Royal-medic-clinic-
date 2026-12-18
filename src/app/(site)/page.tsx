@@ -11,6 +11,8 @@ import { ServiceImage } from "@/components/site/ServiceImage";
 import { Reviews } from "@/components/site/Reviews";
 import { GROUPS, TIERS } from "@/content/packages";
 import { PHOTOS } from "@/lib/photos";
+import { DepthStory } from "@/components/motion/DepthStory";
+import { DoorReveal } from "@/components/motion/DoorReveal";
 import {
   addressLine,
   directionsUrl,
@@ -160,20 +162,11 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {/* 2. The broader approach: 3D depth parallax. */}
+      <DepthStory />
+
       <div className="sx-wrap">
-        {/* 2. The broader approach. */}
-        <section className="sx-sec" aria-labelledby="ap-t">
-          <div className="sx-split">
-            <figure className="sx-pic r43">
-              {/* eslint-disable-next-line @next/next/no-img-element -- stock placeholder */}
-              <img src={PHOTOS.reassure} alt="" loading="lazy" />
-            </figure>
-            <div>
-              <p className="eyebrow">A broader approach</p>
-              <h2 id="ap-t">Different areas of expertise, under one roof.</h2>
-              <p className="sx-lead">A broader healthcare experience than a conventional GP practice.</p>
-            </div>
-          </div>
+        <section className="sx-sec sx-after-depth" aria-label="What we offer">
           <ul className="sx-three">
             {THREE.map((s) => (
               <li key={s.k}>
@@ -232,7 +225,12 @@ export default async function HomePage() {
             ))}
           </nav>
         </section>
+      </div>
 
+      {/* 3D door reveal, opening onto booking. */}
+      <DoorReveal />
+
+      <div className="sx-wrap">
         {/* 5. Book online. */}
         <section className="sx-sec" aria-labelledby="svc-t">
           <div className="sx-head">

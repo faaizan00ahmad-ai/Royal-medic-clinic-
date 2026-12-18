@@ -4,6 +4,7 @@ import { NavLinks, type NavItem } from "@/components/site/NavLinks";
 import { Icon } from "@/components/ui/Icon";
 import { CookieBanner, CookieSettingsLink } from "@/components/site/CookieBanner";
 import { Reveal } from "@/components/site/Reveal";
+import { Scroll3D } from "@/components/motion/Scroll3D";
 import { Analytics } from "@/components/site/Analytics";
 import { JsonLd } from "@/components/site/JsonLd";
 import { ShellFrame, TopBar } from "@/components/site/SiteChrome";
@@ -18,12 +19,32 @@ import {
   getServices,
 } from "@/server/domain/content";
 import { telHref } from "@/lib/format";
+import { GROUPS } from "@/content/packages";
 
 const NAV: NavItem[] = [
   { href: "/", label: "Home", icon: "home" },
   { href: "/about", label: "About", icon: "user" },
-  { href: "/services", label: "Services", icon: "grid" },
-  { href: "/packages", label: "Packages", icon: "plus" },
+  {
+    href: "/services",
+    label: "Services",
+    icon: "grid",
+    menu: [
+      { href: "/services", label: "All services", desc: "GP care, assessments and specialist services" },
+      { href: "/book", label: "Book online", desc: "Pick a free time in a few taps" },
+      {
+        href: "/evening-weekend-gp-waterford",
+        label: "Evening and weekend GP",
+        desc: "After work and at weekends",
+      },
+      { href: "/prices", label: "Prices", desc: "Clear fees, no hidden costs" },
+    ],
+  },
+  {
+    href: "/packages",
+    label: "Packages",
+    icon: "plus",
+    menu: GROUPS.map((g) => ({ href: `/packages#${g.key}`, label: g.name, desc: g.blurb })),
+  },
   { href: "/prices", label: "Prices", icon: "tag" },
   { href: "/faqs", label: "FAQs", icon: "help" },
   { href: "/contact", label: "Contact", icon: "mail" },
@@ -175,6 +196,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       </div>
       <CookieBanner />
       <Reveal />
+      <Scroll3D />
       <Analytics id={ga4Id()} />
       <JsonLd data={clinicJsonLd(location, hours, reviews)} />
     </div>

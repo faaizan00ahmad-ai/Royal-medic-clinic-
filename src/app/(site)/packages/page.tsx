@@ -3,6 +3,7 @@ import Link from "next/link";
 import { PackageCard, Tick } from "@/components/packages/PackageCard";
 import { GROUPS, TIER_COMPARE, TIERS, inGroup } from "@/content/packages";
 import { PHOTOS } from "@/lib/photos";
+import { PackageCarousel } from "@/components/motion/PackageCarousel";
 
 export const metadata: Metadata = {
   title: "Health check packages and treatments",
@@ -32,6 +33,8 @@ export default function PackagesPage() {
           ))}
         </nav>
       </section>
+
+      <PackageCarousel />
 
       <section className="pk-sec" id="checks" aria-labelledby="checks-t">
         <div className="pk-head">

@@ -7,11 +7,9 @@ const SELECTOR = [
   ".sx-sec h2",
   ".sx-sec .sx-lead",
   ".sx-sec .eyebrow",
-  ".sx-split .sx-pic",
   ".sx-three li",
   ".sx-pills li",
   ".sx-svc li",
-  ".pk-card",
   ".sx-doc",
   ".sx-vcard",
   ".sx-film",
@@ -22,6 +20,14 @@ const SELECTOR = [
   ".pk-compare",
   ".pk-how li",
   ".pk-main > section",
+  // inner pages
+  "main > .sec .card",
+  "main > .sec .rcard",
+  "main > .sec h2",
+  "main > .sec details",
+  "main > .sec .railsec",
+  "main > .sec .pk-banner",
+  ".pk-related",
 ].join(",");
 
 /**

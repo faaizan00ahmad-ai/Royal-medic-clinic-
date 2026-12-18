@@ -21,7 +21,7 @@ export function ServiceImage({
       fill
       sizes={sizes}
       priority={priority}
-      unoptimized={src.endsWith(".svg")}
+      unoptimized={src.endsWith(".svg") || src.startsWith("https://images.pexels.com")}
       style={{ objectFit: "cover" }}
     />
   );

@@ -4,7 +4,7 @@ import type { Pkg } from "@/content/packages";
 /** Package card used on the packages page, the home page and "related" lists. */
 export function PackageCard({ p }: { p: Pkg }) {
   return (
-    <li className={`pk-card${p.popular ? " pop" : ""}`}>
+    <li className={`pk-card${p.popular ? " pop" : ""}`} data-tilt>
       <Link href={`/packages/${p.slug}`}>
         {p.popular ? <span className="pk-badge">Most popular</span> : null}
         {p.tier ? <span className="pk-tier">{p.tier}</span> : null}

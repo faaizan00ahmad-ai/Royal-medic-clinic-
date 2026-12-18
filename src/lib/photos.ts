@@ -29,6 +29,7 @@ export const PHOTOS = {
   skinCheck: px(7446661), // doctor examining a mole
   bandage: px(5721552), // clinician dressing a hand injury
   infusion: px(6753445), // supervised IV drip
+  chestListen: px(5215016), // doctor listening to a man's chest
 } as const;
 
 export type PhotoKey = keyof typeof PHOTOS;
