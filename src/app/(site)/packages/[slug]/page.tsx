@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Fragment } from "react";
+import { ScrollPath } from "@/components/motion/ScrollPath";
 import { notFound } from "next/navigation";
 import { PackageCard, Tick } from "@/components/packages/PackageCard";
 import { Icon } from "@/components/ui/Icon";
@@ -124,15 +126,19 @@ export default async function PackagePage({ params }: { params: Promise<{ slug: 
           </section>
 
           <section aria-labelledby="steps-t">
-            <h2 id="steps-t">What happens</h2>
-            <ol className="pk-steps">
-              {p.steps.map((s) => (
-                <li key={s.t}>
-                  <b>{s.t}</b>
-                  <span>{s.d}</span>
-                </li>
+            <ScrollPath
+              kind={g.key === "heart" ? "ecg" : g.key === "checks" || g.key === "screening" ? "orb" : "cube"}
+              label="What happens"
+              head={<h2 id="steps-t">What happens</h2>}
+            >
+              {p.steps.map((s, i) => (
+                <Fragment key={s.t}>
+                  <p className="sp-num">Step {i + 1}</p>
+                  <h3>{s.t}</h3>
+                  <p>{s.d}</p>
+                </Fragment>
               ))}
-            </ol>
+            </ScrollPath>
           </section>
 
           {p.results ? (

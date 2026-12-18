@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Fragment } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Icon } from "@/components/ui/Icon";
@@ -9,10 +10,11 @@ import { MapEmbed } from "@/components/site/MapEmbed";
 import { DayPickerCard } from "@/components/site/NextAvailable";
 import { ServiceImage } from "@/components/site/ServiceImage";
 import { Reviews } from "@/components/site/Reviews";
-import { GROUPS, TIERS } from "@/content/packages";
+import { GROUPS, TIERS, inGroup } from "@/content/packages";
 import { PHOTOS } from "@/lib/photos";
 import { DepthStory } from "@/components/motion/DepthStory";
 import { DoorReveal } from "@/components/motion/DoorReveal";
+import { ScrollPath } from "@/components/motion/ScrollPath";
 import {
   addressLine,
   directionsUrl,
@@ -224,6 +226,48 @@ export default async function HomePage() {
               </Link>
             ))}
           </nav>
+        </section>
+
+        {/* Live heartbeat scroll path through the heart tests. */}
+        <section className="sx-sec" aria-labelledby="hb-t">
+          <ScrollPath
+            kind="ecg"
+            ordered={false}
+            label="Heart care at Royal Medics"
+            head={
+              <>
+                <p className="eyebrow">Cardiology</p>
+                <h2 id="hb-t">
+                  Your heart, <em>looked after.</em>
+                </h2>
+                <p className="sx-lead">
+                  Heart health assessment and screening, with a consultant-led pathway.
+                </p>
+              </>
+            }
+          >
+            {inGroup("heart").map((p) => (
+              <Fragment key={p.slug}>
+                <p className="sp-num">Heart test</p>
+                <h3>{p.name}</h3>
+                <p>{p.summary}</p>
+                <span className="sp-price">{p.price}</span>
+                <Link className="btn light sm" href={`/packages/${p.slug}`}>
+                  See what&rsquo;s included
+                </Link>
+              </Fragment>
+            ))}
+            <>
+              <p className="sp-num">Next step</p>
+              <h3>
+                Not sure which test? <em>Ask us.</em>
+              </h3>
+              <p>Tell us what you&rsquo;d like checked and we&rsquo;ll suggest the right test.</p>
+              <Link className="btn light sm" href="/packages#heart">
+                See heart tests
+              </Link>
+            </>
+          </ScrollPath>
         </section>
       </div>
 

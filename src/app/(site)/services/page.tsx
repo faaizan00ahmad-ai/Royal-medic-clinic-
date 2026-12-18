@@ -4,6 +4,8 @@ import { getCategories, getServices } from "@/server/domain/content";
 import { priceLabel } from "@/lib/format";
 import Link from "next/link";
 import { OLD_PACKAGE_REDIRECTS } from "@/content/packages";
+import { ScrollPath } from "@/components/motion/ScrollPath";
+import { Fragment } from "react";
 
 export const revalidate = 300;
 export const metadata: Metadata = {
@@ -59,19 +61,25 @@ export default async function ServicesPage() {
       </p>
       <Catalogue rails={rails} items={items} />
       <section className="railsec" aria-labelledby="exp-t">
-        <div className="railhead">
-          <h2 id="exp-t">What to expect on your first visit</h2>
-        </div>
-        <div className="how">
-          {STEPS.map(([t, d]) => (
-            <div className="card" key={t}>
-              <h3>{t}</h3>
-              <p className="mut small" style={{ margin: 0 }}>
-                {d}
-              </p>
+        <ScrollPath
+          kind="cube"
+          label="What to expect on your first visit"
+          head={
+            <div className="railhead">
+              <h2 id="exp-t">
+                What to expect on your <em>first visit</em>
+              </h2>
             </div>
+          }
+        >
+          {STEPS.map(([t, d], i) => (
+            <Fragment key={t}>
+              <p className="sp-num">Step {i + 1}</p>
+              <h3>{t}</h3>
+              <p>{d}</p>
+            </Fragment>
           ))}
-        </div>
+        </ScrollPath>
       </section>
     </section>
   );

@@ -4,6 +4,15 @@ import { PackageCard, Tick } from "@/components/packages/PackageCard";
 import { GROUPS, TIER_COMPARE, TIERS, inGroup } from "@/content/packages";
 import { PHOTOS } from "@/lib/photos";
 import { PackageCarousel } from "@/components/motion/PackageCarousel";
+import { ScrollPath } from "@/components/motion/ScrollPath";
+import { Fragment } from "react";
+
+const HOW = [
+  ["Choose", "Pick a package, or ask us which one suits you best."],
+  ["Book", "Send us a request or call, and we confirm a time that suits you."],
+  ["Your visit", "Your tests and examination, in a calm and private setting."],
+  ["Your results", "A doctor explains every result and agrees your next steps."],
+] as const;
 
 export const metadata: Metadata = {
   title: "Health check packages and treatments",
@@ -121,26 +130,27 @@ export default function PackagesPage() {
         </section>
       ))}
 
-      <section className="pk-sec pk-how" aria-labelledby="how-t">
-        <h2 id="how-t">How it works</h2>
-        <ol>
-          <li>
-            <b>Choose</b>
-            <span>Pick a package, or ask us which one suits you best.</span>
-          </li>
-          <li>
-            <b>Book</b>
-            <span>Send us a request or call, and we confirm a time that suits you.</span>
-          </li>
-          <li>
-            <b>Your visit</b>
-            <span>Your tests and examination, in a calm and private setting.</span>
-          </li>
-          <li>
-            <b>Your results</b>
-            <span>A doctor explains every result and agrees your next steps.</span>
-          </li>
-        </ol>
+      <section className="pk-sec pk-path" aria-labelledby="how-t">
+        <ScrollPath
+          kind="orb"
+          label="How it works"
+          head={
+            <>
+              <p className="eyebrow">Four simple steps</p>
+              <h2 id="how-t">
+                How it <em>works</em>
+              </h2>
+            </>
+          }
+        >
+          {HOW.map(([t, d], i) => (
+            <Fragment key={t}>
+              <p className="sp-num">Step {i + 1}</p>
+              <h3>{t}</h3>
+              <p>{d}</p>
+            </Fragment>
+          ))}
+        </ScrollPath>
         <div className="pk-cta">
           <Link className="btn" href="/contact">
             Ask which package is right for me
