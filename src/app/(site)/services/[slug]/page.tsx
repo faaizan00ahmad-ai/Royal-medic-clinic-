@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
+import { OLD_PACKAGE_REDIRECTS } from "@/content/packages";
 import { JsonLd } from "@/components/site/JsonLd";
 import { Markdown } from "@/components/site/Markdown";
 import { ServiceImage } from "@/components/site/ServiceImage";
@@ -42,6 +43,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function ServicePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
+  const moved = OLD_PACKAGE_REDIRECTS[slug];
+  if (moved) permanentRedirect(moved);
   const [s, all, location] = await Promise.all([getService(slug), getServices(), getLocation()]);
   if (!s) notFound();
   const related = all

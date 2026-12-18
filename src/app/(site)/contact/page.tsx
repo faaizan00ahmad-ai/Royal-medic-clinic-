@@ -17,6 +17,7 @@ import {
 import { telHref } from "@/lib/format";
 import { fmtDateStr, todayLocal } from "@/lib/time";
 import { ContactForm } from "./ContactForm";
+import { pkg } from "@/content/packages";
 
 export const revalidate = 300;
 
@@ -31,7 +32,8 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default async function ContactPage() {
+export default async function ContactPage({ searchParams }: { searchParams: Promise<{ package?: string }> }) {
+  const chosen = pkg((await searchParams).package ?? "");
   const [l, hours, intro, reviews, closures] = await Promise.all([
     getLocation(),
     getClinicHours(),
@@ -119,7 +121,13 @@ export default async function ContactPage() {
         <div className="col">
           <div className="card">
             <h2 style={{ fontSize: "1.05rem", marginBottom: 10 }}>Send us a message</h2>
-            <ContactForm />
+            <ContactForm
+              defaultMessage={
+                chosen
+                  ? `I would like to book the ${chosen.name} (${chosen.price}). Please contact me with available times.`
+                  : ""
+              }
+            />
           </div>
           <MapEmbed src={mapsEmbedUrl(l)} address={addressLine(l)} directions={directionsUrl(l)} />
           <Reviews reviews={reviews} />

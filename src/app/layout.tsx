@@ -1,8 +1,15 @@
 import { DemoBanner } from "@/components/demo/DemoBanner";
 import type { Metadata, Viewport } from "next";
-import { Playfair_Display, Plus_Jakarta_Sans } from "next/font/google";
+import {
+  IBM_Plex_Mono,
+  Instrument_Serif,
+  Manrope,
+  Playfair_Display,
+  Plus_Jakarta_Sans,
+} from "next/font/google";
 import { connection } from "next/server";
 import "@/styles/globals.css";
+import "@/styles/sanctuary.css";
 import { demoAppUrl, isDemo } from "@/server/infra/demo";
 
 // One self-hosted UI family for headings, body and controls (next/font: no layout shift, no third-party request).
@@ -21,6 +28,22 @@ const display = Playfair_Display({
   display: "swap",
   variable: "--font-display",
   adjustFontFallback: true,
+});
+
+// "Sanctuary" identity (client's chosen direction, Dec 2026): serif headlines, clean UI type, mono labels.
+const serif = Instrument_Serif({
+  subsets: ["latin"],
+  weight: "400",
+  style: ["normal", "italic"],
+  display: "swap",
+  variable: "--font-serif",
+});
+const ui = Manrope({ subsets: ["latin"], display: "swap", variable: "--font-ui" });
+const mono = IBM_Plex_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  display: "swap",
+  variable: "--font-mono",
 });
 
 // CLIENT DEMO: the first request on a cold Vercel instance creates and seeds the embedded database.
@@ -54,7 +77,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // CLIENT DEMO: pages render per request from the live embedded database (never from build-time data).
   if (process.env.STRICT_PUBLIC_CSP === "true" || isDemo()) await connection();
   return (
-    <html lang="en-IE" className={`${sans.variable} ${display.variable}`}>
+    <html
+      lang="en-IE"
+      className={`${sans.variable} ${display.variable} ${serif.variable} ${ui.variable} ${mono.variable}`}
+    >
       <body>
         {isDemo() ? <DemoBanner /> : null}
         {children}

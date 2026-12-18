@@ -1,0 +1,59 @@
+"use client";
+
+import { usePathname } from "next/navigation";
+import { useEffect } from "react";
+
+const SELECTOR = [
+  ".sx-sec h2",
+  ".sx-sec .sx-lead",
+  ".sx-sec .eyebrow",
+  ".sx-split .sx-pic",
+  ".sx-three li",
+  ".sx-pills li",
+  ".sx-svc li",
+  ".pk-card",
+  ".sx-doc",
+  ".sx-vcard",
+  ".sx-film",
+  ".sx-loc > *",
+  ".sx-faq details",
+  ".pk-sec h2",
+  ".pk-ghead",
+  ".pk-compare",
+  ".pk-how li",
+  ".pk-main > section",
+].join(",");
+
+/**
+ * Scroll reveal for the public site: content fades up as it enters the viewport.
+ * Content stays visible without JavaScript and for visitors who prefer reduced motion.
+ */
+export function Reveal() {
+  const path = usePathname();
+  useEffect(() => {
+    const root = document.querySelector(".sanct");
+    if (!root || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const els = Array.from(root.querySelectorAll<HTMLElement>(SELECTOR)).filter(
+      (el) => el.getBoundingClientRect().top > window.innerHeight * 0.9,
+    );
+    els.forEach((el) => {
+      const sibs = el.parentElement ? Array.from(el.parentElement.children) : [];
+      el.style.setProperty("--rv-d", `${Math.min(Math.max(sibs.indexOf(el), 0), 6) * 70}ms`);
+      el.classList.add("rv");
+    });
+    root.classList.add("rv-on");
+    const io = new IntersectionObserver(
+      (entries) =>
+        entries.forEach((e) => {
+          if (e.isIntersecting) {
+            e.target.classList.add("in");
+            io.unobserve(e.target);
+          }
+        }),
+      { rootMargin: "0px 0px -6% 0px", threshold: 0.1 },
+    );
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, [path]);
+  return null;
+}

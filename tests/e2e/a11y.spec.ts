@@ -2,6 +2,10 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 /** axe (WCAG 2.2 AA tags) on public pages and the first booking steps (NFR-02). */
+
+// Entrance animations fade text in; axe would measure contrast mid-fade. Reduced motion shows the
+// final, static colours, which is what this check is about.
+test.use({ reducedMotion: "reduce" });
 const PAGES = [
   "/",
   "/services",

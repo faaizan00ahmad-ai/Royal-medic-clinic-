@@ -10,7 +10,7 @@ export async function MinimalShell({ children }: { children: React.ReactNode }) 
   const location = await getLocation();
   const phone = location.phones[0] ?? "";
   return (
-    <>
+    <div className="sanct">
       {paymentsAreMocked() && !isDemo() ? (
         <div className="testbar" role="status">
           TEST MODE: payments are simulated and no money is taken.
@@ -42,6 +42,6 @@ export async function MinimalShell({ children }: { children: React.ReactNode }) 
           </p>
         </footer>
       </div>
-    </>
+    </div>
   );
 }

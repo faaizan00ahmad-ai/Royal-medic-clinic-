@@ -23,22 +23,7 @@ export function Mark({ id }: { id: string }) {
  * Stand-in for a professional consultant portrait from the photo shoot (no stock or AI faces:
  * the client's real doctors go here). Drawn as a soft head-and-shoulders silhouette.
  */
-/** Free Pexels stock photos, used only until the clinic's own photo shoot. */
-const px = (id: number, w = 1400) =>
-  `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=${w}`;
-export const PHOTOS = {
-  womanDoctor: px(7904416),
-  womanDoctor2: px(7904463),
-  manDoctor: px(5452268),
-  manDoctor2: px(5722163),
-  reception: px(7108284, 1800),
-  receptionTeam: px(4269274, 1800),
-  consult: px(7579831),
-  consultRoom: px(7108327),
-  appointment: px(7108319),
-  videoCall: px(7195091),
-  videoCall2: px(7195424),
-};
+export { PHOTOS } from "@/lib/photos";
 
 /** A stock photo in a frame; class names place and shape it per concept. */
 export function Photo({ src, className = "", label }: { src: string; className?: string; label?: string }) {

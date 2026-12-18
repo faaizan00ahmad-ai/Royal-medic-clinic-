@@ -11,6 +11,8 @@ export interface PriceRow {
   price: string;
   bookable: boolean;
   group: string;
+  /** Detail page (defaults to the service page). */
+  href?: string;
 }
 
 /** Searchable price table, one table per group. Data is server-rendered from admin prices. */
@@ -48,7 +50,7 @@ export function PriceList({ rows, groups }: { rows: PriceRow[]; groups: string[]
                 {list.map((r) => (
                   <tr id={r.slug} key={r.slug}>
                     <th scope="row">
-                      <Link href={`/services/${r.slug}`}>{r.name}</Link>
+                      <Link href={r.href ?? `/services/${r.slug}`}>{r.name}</Link>
                       <small>{r.detail}</small>
                     </th>
                     <td className="plen">{r.duration}</td>
@@ -65,7 +67,7 @@ export function PriceList({ rows, groups }: { rows: PriceRow[]; groups: string[]
                       ) : (
                         <Link
                           className="btn ghost sm"
-                          href={`/services/${r.slug}`}
+                          href={r.href ?? `/services/${r.slug}`}
                           aria-label={`Details for ${r.name}`}
                         >
                           Details

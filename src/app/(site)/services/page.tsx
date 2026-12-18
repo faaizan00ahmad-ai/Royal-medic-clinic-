@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Catalogue, type CatItem, type CatRail } from "@/components/site/Catalogue";
 import { getCategories, getServices } from "@/server/domain/content";
 import { priceLabel } from "@/lib/format";
+import Link from "next/link";
+import { OLD_PACKAGE_REDIRECTS } from "@/content/packages";
 
 export const revalidate = 300;
 export const metadata: Metadata = {
@@ -19,7 +21,9 @@ const STEPS = [
 ] as const;
 
 export default async function ServicesPage() {
-  const [services, categories] = await Promise.all([getServices(), getCategories()]);
+  const [all, categories] = await Promise.all([getServices(), getCategories()]);
+  // The old prototype packages now live on /packages.
+  const services = all.filter((s) => !(s.slug in OLD_PACKAGE_REDIRECTS));
   const rails: CatRail[] = [
     { key: "book", title: "Book online", sub: "Pick a free time in a few taps", tag: "Book online" },
     ...categories
@@ -44,6 +48,15 @@ export default async function ServicesPage() {
       <p className="eyebrow">What we offer</p>
       <h1>Services</h1>
       <p className="lead">Pick a category or search. Tap a card for details, or book in a few taps.</p>
+      <p className="pk-banner">
+        <span>
+          <b>Looking for a health check, heart test or treatment?</b> See our packages, with full details and
+          prices.
+        </span>
+        <Link className="btn sm" href="/packages">
+          View packages
+        </Link>
+      </p>
       <Catalogue rails={rails} items={items} />
       <section className="railsec" aria-labelledby="exp-t">
         <div className="railhead">

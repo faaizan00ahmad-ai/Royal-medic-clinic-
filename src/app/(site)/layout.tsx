@@ -3,6 +3,7 @@ import { Logo } from "@/components/site/Logo";
 import { NavLinks, type NavItem } from "@/components/site/NavLinks";
 import { Icon } from "@/components/ui/Icon";
 import { CookieBanner, CookieSettingsLink } from "@/components/site/CookieBanner";
+import { Reveal } from "@/components/site/Reveal";
 import { Analytics } from "@/components/site/Analytics";
 import { JsonLd } from "@/components/site/JsonLd";
 import { ShellFrame, TopBar } from "@/components/site/SiteChrome";
@@ -22,6 +23,7 @@ const NAV: NavItem[] = [
   { href: "/", label: "Home", icon: "home" },
   { href: "/about", label: "About", icon: "user" },
   { href: "/services", label: "Services", icon: "grid" },
+  { href: "/packages", label: "Packages", icon: "plus" },
   { href: "/prices", label: "Prices", icon: "tag" },
   { href: "/faqs", label: "FAQs", icon: "help" },
   { href: "/contact", label: "Contact", icon: "mail" },
@@ -38,10 +40,12 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
   ]);
   const phone = location.phones[0] ?? "";
   const lead = doctors[0];
-  const topServices = services.filter((s) => s.categorySlug !== "care").slice(0, 8);
+  const topServices = services
+    .filter((s) => s.categorySlug !== "care" && s.categorySlug !== "packages")
+    .slice(0, 7);
 
   return (
-    <>
+    <div className="sanct">
       <a className="skip" href="#main">
         Skip to content
       </a>
@@ -109,6 +113,9 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
                   </li>
                 ))}
                 <li>
+                  <Link href="/packages">Health check packages</Link>
+                </li>
+                <li>
                   <Link href="/evening-weekend-gp-waterford">Evening and weekend GP</Link>
                 </li>
               </ul>
@@ -167,8 +174,9 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
         </Link>
       </div>
       <CookieBanner />
+      <Reveal />
       <Analytics id={ga4Id()} />
       <JsonLd data={clinicJsonLd(location, hours, reviews)} />
-    </>
+    </div>
   );
 }
