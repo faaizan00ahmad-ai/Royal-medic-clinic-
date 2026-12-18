@@ -6,6 +6,7 @@ export type PathKind = "orb" | "ecg" | "cube";
 
 const NS = "http://www.w3.org/2000/svg";
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
+const TOP = 44;
 
 /**
  * A scroll path: a line that follows the reader down the section, swooping across from one side to
@@ -90,7 +91,8 @@ export function ScrollPath({
       const L = Math.max(30, W * (mob ? 0.06 : 0.045));
       const R = W - L;
       let side = blocks[0]?.classList.contains("r") ? L : R;
-      let d = `M ${side} 0 `;
+      // Start below the heading, so the traveller never covers it.
+      let d = `M ${side} ${TOP} `;
       const beats: number[] = [];
       blocks.forEach((b, i) => {
         const nx = blocks[i + 1];
@@ -160,6 +162,9 @@ export function ScrollPath({
       if (kind === "orb") main.style.strokeDasharray = dotsUpTo(at);
       else main.style.strokeDashoffset = `${len * (1 - p)}`;
       tip.style.transform = pos;
+      // Fade the traveller in once the reader starts into the section.
+      tip.style.opacity = String(clamp(p * 25));
+      if (shadow) shadow.style.opacity = String(clamp(p * 25));
       if (shadow) shadow.style.transform = pos;
       if (cross) cross.style.transform = `rotate(${ang + 90}deg) rotateX(${p * 900}deg)`;
       if (ball) ball.style.transform = `rotate(${p * 1440}deg)`;

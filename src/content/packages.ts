@@ -828,6 +828,9 @@ export const OLD_PACKAGE_REDIRECTS: Record<string, string> = {
   "preventive-health-screening": "/packages",
 };
 
+/** Service pages that permanently redirect elsewhere (next.config.ts): never link to them directly. */
+export const MOVED_SERVICES = new Set(["blood-collection"]);
+
 /** Rows for the comparison table on the packages page. */
 export const TIER_COMPARE: { label: string; basic: boolean; classic: boolean; gold: boolean }[] = [
   { label: "Blood pressure, height, weight and BMI", basic: true, classic: true, gold: true },

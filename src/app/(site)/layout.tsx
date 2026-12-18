@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { preconnect } from "react-dom";
 import { Logo } from "@/components/site/Logo";
 import { NavLinks, type NavItem } from "@/components/site/NavLinks";
 import { Icon } from "@/components/ui/Icon";
@@ -19,7 +20,7 @@ import {
   getServices,
 } from "@/server/domain/content";
 import { telHref } from "@/lib/format";
-import { GROUPS } from "@/content/packages";
+import { GROUPS, MOVED_SERVICES } from "@/content/packages";
 
 const NAV: NavItem[] = [
   { href: "/", label: "Home", icon: "home" },
@@ -51,6 +52,8 @@ const NAV: NavItem[] = [
 ];
 
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
+  // Open the connection to the stock-photo CDN early, so photos start downloading sooner.
+  preconnect("https://images.pexels.com");
   const [location, hours, banner, doctors, services, reviews] = await Promise.all([
     getLocation(),
     getClinicHours(),
@@ -62,7 +65,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
   const phone = location.phones[0] ?? "";
   const lead = doctors[0];
   const topServices = services
-    .filter((s) => s.categorySlug !== "care" && s.categorySlug !== "packages")
+    .filter((s) => s.categorySlug !== "care" && s.categorySlug !== "packages" && !MOVED_SERVICES.has(s.slug))
     .slice(0, 7);
 
   return (

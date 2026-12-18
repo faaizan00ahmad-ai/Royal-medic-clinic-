@@ -19,6 +19,8 @@ const sans = Plus_Jakarta_Sans({
   display: "swap",
   variable: "--font-sans",
   adjustFontFallback: true,
+  // Admin only now (the public site uses the Sanctuary fonts): load when used, never preload.
+  preload: false,
 });
 
 // Display serif for the homepage tagline and section titles, echoing the ROYAL MEDICS wordmark.
@@ -28,6 +30,7 @@ const display = Playfair_Display({
   display: "swap",
   variable: "--font-display",
   adjustFontFallback: true,
+  preload: false,
 });
 
 // "Sanctuary" identity (client's chosen direction, Dec 2026): serif headlines, clean UI type, mono labels.
@@ -74,8 +77,10 @@ export const viewport: Viewport = {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   // D-15: nonce-based CSP needs per-request rendering (STRICT_PUBLIC_CSP=true, read at build time).
-  // CLIENT DEMO: pages render per request from the live embedded database (never from build-time data).
-  if (process.env.STRICT_PUBLIC_CSP === "true" || isDemo()) await connection();
+  // CLIENT DEMO: with the embedded database (no DATABASE_URL) pages render per request, because each
+  // server instance has its own data. With a hosted database (Neon) pages are cached like production
+  // (ISR, revalidate 300s, refreshed at once by the admin's revalidatePath calls), which is much faster.
+  if (process.env.STRICT_PUBLIC_CSP === "true" || (isDemo() && !process.env.DATABASE_URL)) await connection();
   return (
     <html
       lang="en-IE"

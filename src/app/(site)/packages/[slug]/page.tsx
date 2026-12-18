@@ -6,7 +6,7 @@ import { notFound } from "next/navigation";
 import { PackageCard, Tick } from "@/components/packages/PackageCard";
 import { Icon } from "@/components/ui/Icon";
 import { PACKAGES, groupOf, pkg, type Pkg } from "@/content/packages";
-import { PHOTOS } from "@/lib/photos";
+import { PHOTOS, pxImg } from "@/lib/photos";
 import { getLocation } from "@/server/domain/content";
 import { telHref } from "@/lib/format";
 
@@ -70,7 +70,7 @@ export default async function PackagePage({ params }: { params: Promise<{ slug: 
         </div>
         <figure className="sx-pic pk-photo">
           {/* eslint-disable-next-line @next/next/no-img-element -- stock placeholder until the clinic's photo shoot */}
-          <img src={PHOTOS[p.photo ?? g.photo]} alt="" />
+          <img {...pxImg(PHOTOS[p.photo ?? g.photo], "(max-width: 900px) 100vw, 45vw")} alt="" />
         </figure>
       </header>
 
@@ -81,6 +81,22 @@ export default async function PackagePage({ params }: { params: Promise<{ slug: 
             {p.intro.map((t) => (
               <p key={t}>{t}</p>
             ))}
+          </section>
+
+          <section aria-labelledby="steps-t">
+            <ScrollPath
+              kind={g.key === "heart" ? "ecg" : g.key === "checks" || g.key === "screening" ? "orb" : "cube"}
+              label="What happens"
+              head={<h2 id="steps-t">What happens</h2>}
+            >
+              {p.steps.map((s, i) => (
+                <Fragment key={s.t}>
+                  <p className="sp-num">Step {i + 1}</p>
+                  <h3>{s.t}</h3>
+                  <p>{s.d}</p>
+                </Fragment>
+              ))}
+            </ScrollPath>
           </section>
 
           {p.variants ? (
@@ -123,22 +139,6 @@ export default async function PackagePage({ params }: { params: Promise<{ slug: 
                 <li key={w}>{w}</li>
               ))}
             </ul>
-          </section>
-
-          <section aria-labelledby="steps-t">
-            <ScrollPath
-              kind={g.key === "heart" ? "ecg" : g.key === "checks" || g.key === "screening" ? "orb" : "cube"}
-              label="What happens"
-              head={<h2 id="steps-t">What happens</h2>}
-            >
-              {p.steps.map((s, i) => (
-                <Fragment key={s.t}>
-                  <p className="sp-num">Step {i + 1}</p>
-                  <h3>{s.t}</h3>
-                  <p>{s.d}</p>
-                </Fragment>
-              ))}
-            </ScrollPath>
           </section>
 
           {p.results ? (

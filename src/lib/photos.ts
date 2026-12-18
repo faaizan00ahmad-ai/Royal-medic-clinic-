@@ -33,3 +33,15 @@ export const PHOTOS = {
 } as const;
 
 export type PhotoKey = keyof typeof PHOTOS;
+
+const WIDTHS = [480, 800, 1200, 1800];
+
+/**
+ * Responsive <img> props for a Pexels photo: the browser downloads only the width it needs
+ * (a phone gets ~480–800px instead of 1400–1800px). `sizes` describes the rendered width.
+ */
+export function pxImg(url: string, sizes: string): { src: string; srcSet?: string; sizes?: string } {
+  if (!url.startsWith("https://images.pexels.com/")) return { src: url };
+  const at = (w: number) => url.replace(/([?&])w=\d+/, `$1w=${w}`);
+  return { src: at(800), srcSet: WIDTHS.map((w) => `${at(w)} ${w}w`).join(", "), sizes };
+}

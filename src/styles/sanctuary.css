@@ -485,6 +485,7 @@ body:has(.sanct) {
     radial-gradient(circle at 30% 30%, rgba(169, 182, 204, 0.4), transparent 34%),
     radial-gradient(circle at 70% 72%, rgba(212, 221, 234, 0.55), transparent 40%);
   animation: sx-drift 22s ease-in-out infinite alternate;
+  will-change: transform;
   pointer-events: none;
 }
 .sx-hero-grid > * {
@@ -1828,7 +1829,7 @@ body:has(.sanct) {
     140% 140%,
     140% 140%,
     100% 100%;
-  animation: sx-glow 14s ease-in-out infinite;
+  /* Static on purpose: animating background-position repaints this large area every frame. */
   pointer-events: none;
 }
 .sanct main > .sec:first-child {
@@ -2018,21 +2019,6 @@ body:has(.sanct) {
   to {
     opacity: 1;
     transform: none;
-  }
-}
-@keyframes sx-glow {
-  0%,
-  100% {
-    background-position:
-      84% 8%,
-      8% 0%,
-      0 0;
-  }
-  50% {
-    background-position:
-      70% 14%,
-      16% 4%,
-      0 0;
   }
 }
 .sanct main > .sec:first-child > .eyebrow,
@@ -2744,7 +2730,10 @@ body:has(.sanct) {
 }
 .sanct .sp-stage {
   position: relative;
-  padding: 24px 0 48px;
+  padding: 12px 0 28px;
+}
+.sanct .sp-live .sp-stage {
+  padding-top: 40px;
 }
 .sanct .sp-fx {
   position: absolute;
@@ -2810,7 +2799,7 @@ body:has(.sanct) {
 }
 .sanct .sp-live .sp-block {
   width: min(64%, 600px);
-  padding: 44px 0;
+  padding: 26px 0;
 }
 .sanct .sp-live .sp-block.r {
   margin-left: auto;
@@ -3136,7 +3125,7 @@ body:has(.sanct) {
 @media (max-width: 760px) {
   .sanct .sp-live .sp-block {
     width: 82%;
-    padding: 34px 0;
+    padding: 20px 0;
   }
   .sanct .sp-live .sp-block.r {
     margin-right: 3%;
@@ -3147,8 +3136,15 @@ body:has(.sanct) {
   .sanct .sp-card {
     padding: 22px;
   }
+  /* Phones: the monitor sits in the section header instead of following over the cards. */
   .sanct .sp-ecg.sp-live .sp-monitor {
-    top: 76px;
+    position: absolute;
+    top: 18px;
+    right: 18px;
+    padding: 6px 10px;
+  }
+  .sanct .sp-ecg .sp-head {
+    padding-right: 96px;
   }
 }
 /* Narrow containers (the package page's main column) */
@@ -3168,5 +3164,12 @@ body:has(.sanct) {
 }
 /* Keeps the table's screen-reader labels inside its own scroll box (no sideways page scroll). */
 .sanct .pk-compare {
+  position: relative;
+}
+/* Wide tables in legal pages (cookies list) scroll inside their own box on phones. */
+.sanct .prose table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
   position: relative;
 }

@@ -59,7 +59,6 @@ export default async function ServicesPage() {
           View packages
         </Link>
       </p>
-      <Catalogue rails={rails} items={items} />
       <section className="railsec" aria-labelledby="exp-t">
         <ScrollPath
           kind="cube"
@@ -81,6 +80,7 @@ export default async function ServicesPage() {
           ))}
         </ScrollPath>
       </section>
+      <Catalogue rails={rails} items={items} />
     </section>
   );
 }

@@ -11,7 +11,7 @@ import { DayPickerCard } from "@/components/site/NextAvailable";
 import { ServiceImage } from "@/components/site/ServiceImage";
 import { Reviews } from "@/components/site/Reviews";
 import { GROUPS, TIERS, inGroup } from "@/content/packages";
-import { PHOTOS } from "@/lib/photos";
+import { PHOTOS, pxImg } from "@/lib/photos";
 import { DepthStory } from "@/components/motion/DepthStory";
 import { DoorReveal } from "@/components/motion/DoorReveal";
 import { ScrollPath } from "@/components/motion/ScrollPath";
@@ -131,7 +131,11 @@ export default async function HomePage() {
           </div>
           <figure className="sx-portrait">
             {/* eslint-disable-next-line @next/next/no-img-element -- stock placeholder until the clinic's photo shoot */}
-            <img src={PHOTOS.womanDoctor2} alt="" fetchPriority="high" />
+            <img
+              {...pxImg(PHOTOS.womanDoctor2, "(max-width: 900px) 100vw, 40vw")}
+              alt=""
+              fetchPriority="high"
+            />
             <figcaption>Placeholder photo</figcaption>
           </figure>
           <div className="sx-side">
@@ -180,6 +184,48 @@ export default async function HomePage() {
           </ul>
         </section>
 
+        {/* Live heartbeat scroll path through the heart tests. */}
+        <section className="sx-sec" aria-labelledby="hb-t">
+          <ScrollPath
+            kind="ecg"
+            ordered={false}
+            label="Heart care at Royal Medics"
+            head={
+              <>
+                <p className="eyebrow">Cardiology</p>
+                <h2 id="hb-t">
+                  Your heart, <em>looked after.</em>
+                </h2>
+                <p className="sx-lead">
+                  Heart health assessment and screening, with a consultant-led pathway.
+                </p>
+              </>
+            }
+          >
+            {inGroup("heart").map((p) => (
+              <Fragment key={p.slug}>
+                <p className="sp-num">Heart test</p>
+                <h3>{p.name}</h3>
+                <p>{p.summary}</p>
+                <span className="sp-price">{p.price}</span>
+                <Link className="btn light sm" href={`/packages/${p.slug}`}>
+                  See what&rsquo;s included
+                </Link>
+              </Fragment>
+            ))}
+            <>
+              <p className="sp-num">Next step</p>
+              <h3>
+                Not sure which test? <em>Ask us.</em>
+              </h3>
+              <p>Tell us what you&rsquo;d like checked and we&rsquo;ll suggest the right test.</p>
+              <Link className="btn light sm" href="/packages#heart">
+                See heart tests
+              </Link>
+            </>
+          </ScrollPath>
+        </section>
+
         {/* 3. Specialties. */}
         <section className="sx-sec sx-center" id="specialties" aria-labelledby="sp-t">
           <p className="eyebrow">Specialist care</p>
@@ -226,48 +272,6 @@ export default async function HomePage() {
               </Link>
             ))}
           </nav>
-        </section>
-
-        {/* Live heartbeat scroll path through the heart tests. */}
-        <section className="sx-sec" aria-labelledby="hb-t">
-          <ScrollPath
-            kind="ecg"
-            ordered={false}
-            label="Heart care at Royal Medics"
-            head={
-              <>
-                <p className="eyebrow">Cardiology</p>
-                <h2 id="hb-t">
-                  Your heart, <em>looked after.</em>
-                </h2>
-                <p className="sx-lead">
-                  Heart health assessment and screening, with a consultant-led pathway.
-                </p>
-              </>
-            }
-          >
-            {inGroup("heart").map((p) => (
-              <Fragment key={p.slug}>
-                <p className="sp-num">Heart test</p>
-                <h3>{p.name}</h3>
-                <p>{p.summary}</p>
-                <span className="sp-price">{p.price}</span>
-                <Link className="btn light sm" href={`/packages/${p.slug}`}>
-                  See what&rsquo;s included
-                </Link>
-              </Fragment>
-            ))}
-            <>
-              <p className="sp-num">Next step</p>
-              <h3>
-                Not sure which test? <em>Ask us.</em>
-              </h3>
-              <p>Tell us what you&rsquo;d like checked and we&rsquo;ll suggest the right test.</p>
-              <Link className="btn light sm" href="/packages#heart">
-                See heart tests
-              </Link>
-            </>
-          </ScrollPath>
         </section>
       </div>
 
@@ -324,7 +328,7 @@ export default async function HomePage() {
           <div className="sx-vcard">
             <figure className="sx-pic sx-vpic">
               {/* eslint-disable-next-line @next/next/no-img-element -- stock placeholder */}
-              <img src={PHOTOS.videoCall} alt="" loading="lazy" />
+              <img {...pxImg(PHOTOS.videoCall, "(max-width: 900px) 100vw, 45vw")} alt="" loading="lazy" />
             </figure>
             <p className="eyebrow">Also available</p>
             <h2>Video consultations</h2>
@@ -335,7 +339,7 @@ export default async function HomePage() {
           </div>
           <figure className="sx-film">
             {/* eslint-disable-next-line @next/next/no-img-element -- stock placeholder */}
-            <img src={PHOTOS.receptionTeam} alt="" loading="lazy" />
+            <img {...pxImg(PHOTOS.receptionTeam, "100vw")} alt="" loading="lazy" />
             <span className="sx-play" aria-hidden="true">
               <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor">
                 <path d="M8 5.5v13l11-6.5z" />

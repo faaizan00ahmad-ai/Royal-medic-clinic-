@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { PHOTOS } from "@/lib/photos";
+import { PHOTOS, pxImg } from "@/lib/photos";
 
 /** 3D effect 4, door reveal: the clinic photo opens like two doors onto the booking message. */
 export function DoorReveal() {
@@ -20,11 +20,11 @@ export function DoorReveal() {
         </div>
         {/* eslint-disable @next/next/no-img-element -- stock placeholder until the clinic's photo shoot */}
         <div className="s3-leaf l" aria-hidden="true">
-          <img src={PHOTOS.receptionTeam} alt="" loading="lazy" />
+          <img {...pxImg(PHOTOS.receptionTeam, "50vw")} alt="" loading="lazy" />
           <span>Royal</span>
         </div>
         <div className="s3-leaf r" aria-hidden="true">
-          <img src={PHOTOS.receptionTeam} alt="" loading="lazy" />
+          <img {...pxImg(PHOTOS.receptionTeam, "50vw")} alt="" loading="lazy" />
           <span>Medics</span>
         </div>
         {/* eslint-enable @next/next/no-img-element */}

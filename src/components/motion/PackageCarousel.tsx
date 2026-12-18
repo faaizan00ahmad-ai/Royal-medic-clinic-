@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { GROUPS, inGroup } from "@/content/packages";
-import { PHOTOS } from "@/lib/photos";
+import { PHOTOS, pxImg } from "@/lib/photos";
 
 /** 3D effect 3: the package groups on a cylinder that turns as you scroll. */
 export function PackageCarousel() {
@@ -19,7 +19,7 @@ export function PackageCarousel() {
               <li key={g.key} className="s3-face" style={{ ["--i" as string]: i }}>
                 <Link href={`#${g.key}`}>
                   {/* eslint-disable-next-line @next/next/no-img-element -- stock placeholder */}
-                  <img src={PHOTOS[g.photo].replace("w=1400", "w=700")} alt="" loading="lazy" />
+                  <img {...pxImg(PHOTOS[g.photo], "(max-width: 760px) 70vw, 320px")} alt="" loading="lazy" />
                   <span className="s3-ftx">
                     <b>{g.name}</b>
                     <small>{n > 1 ? `${n} options` : "1 option"}</small>

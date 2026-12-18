@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PackageCard, Tick } from "@/components/packages/PackageCard";
 import { GROUPS, TIER_COMPARE, TIERS, inGroup } from "@/content/packages";
-import { PHOTOS } from "@/lib/photos";
+import { PHOTOS, pxImg } from "@/lib/photos";
 import { PackageCarousel } from "@/components/motion/PackageCarousel";
 import { ScrollPath } from "@/components/motion/ScrollPath";
 import { Fragment } from "react";
@@ -41,6 +41,29 @@ export default function PackagesPage() {
             </a>
           ))}
         </nav>
+      </section>
+
+      <section className="pk-sec pk-path" aria-labelledby="how-t">
+        <ScrollPath
+          kind="orb"
+          label="How it works"
+          head={
+            <>
+              <p className="eyebrow">Four simple steps</p>
+              <h2 id="how-t">
+                How it <em>works</em>
+              </h2>
+            </>
+          }
+        >
+          {HOW.map(([t, d], i) => (
+            <Fragment key={t}>
+              <p className="sp-num">Step {i + 1}</p>
+              <h3>{t}</h3>
+              <p>{d}</p>
+            </Fragment>
+          ))}
+        </ScrollPath>
       </section>
 
       <PackageCarousel />
@@ -112,7 +135,7 @@ export default function PackagesPage() {
           <div className="pk-ghead">
             <figure className="sx-pic">
               {/* eslint-disable-next-line @next/next/no-img-element -- stock placeholder until the clinic's photo shoot */}
-              <img src={PHOTOS[g.photo]} alt="" loading="lazy" />
+              <img {...pxImg(PHOTOS[g.photo], "(max-width: 900px) 100vw, 40vw")} alt="" loading="lazy" />
             </figure>
             <div>
               <p className="eyebrow">
@@ -130,27 +153,7 @@ export default function PackagesPage() {
         </section>
       ))}
 
-      <section className="pk-sec pk-path" aria-labelledby="how-t">
-        <ScrollPath
-          kind="orb"
-          label="How it works"
-          head={
-            <>
-              <p className="eyebrow">Four simple steps</p>
-              <h2 id="how-t">
-                How it <em>works</em>
-              </h2>
-            </>
-          }
-        >
-          {HOW.map(([t, d], i) => (
-            <Fragment key={t}>
-              <p className="sp-num">Step {i + 1}</p>
-              <h3>{t}</h3>
-              <p>{d}</p>
-            </Fragment>
-          ))}
-        </ScrollPath>
+      <section className="pk-sec pk-ctasec" aria-label="Get started">
         <div className="pk-cta">
           <Link className="btn" href="/contact">
             Ask which package is right for me
