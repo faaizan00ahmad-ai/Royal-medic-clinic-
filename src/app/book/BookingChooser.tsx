@@ -24,7 +24,7 @@ export function BookingChooser({
   return (
     <div className="wrap chooser">
       <header className="chooser-head">
-        <h1>How would you like to book?</h1>
+        <h1>New patient, or already registered with us?</h1>
         <p>
           Not sure? Call <a href={telHref(clinicPhone)}>{clinicPhone}</a>
         </p>

@@ -34,6 +34,8 @@ export default async function PackagePage({ params }: { params: Promise<{ slug: 
   const phone = location.phones[0] ?? "";
   const related = (p.related ?? []).map(pkg).filter((x): x is Pkg => !!x);
   const bookHref = `/contact?package=${p.slug}#message`;
+  // Packages are booked by request (the clinic phones back), so every button says so in the same words.
+  const noun = g.key === "iv" || g.key === "injuries" ? "treatment" : "package";
 
   return (
     <article className="pk pk-page">
@@ -59,7 +61,7 @@ export default async function PackagePage({ params }: { params: Promise<{ slug: 
           </ul>
           <div className="pk-ctas">
             <Link className="btn" href={bookHref}>
-              Book this {g.key === "iv" || g.key === "injuries" ? "treatment" : "package"}
+              Request this {noun}
             </Link>
             {phone ? (
               <a className="btn ghost" href={telHref(phone)}>
@@ -199,14 +201,17 @@ export default async function PackagePage({ params }: { params: Promise<{ slug: 
           ) : null}
         </div>
 
-        <aside className="pk-side" aria-label="Book this package">
+        <aside className="pk-side" aria-label={`Request this ${noun}`}>
           <div className="card">
             <p className="eyebrow">{p.name}</p>
             <p className="pk-price">{p.price}</p>
             <p className="mut small">{p.duration}</p>
             <Link className="btn" href={bookHref}>
-              Request a booking
+              Request this {noun}
             </Link>
+            <p className="mut small" style={{ margin: 0 }}>
+              Send a request and we will phone you to arrange a time.
+            </p>
             {phone ? (
               <a className="btn ghost" href={telHref(phone)}>
                 Call {phone}

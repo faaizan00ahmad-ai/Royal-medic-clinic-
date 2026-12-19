@@ -118,8 +118,11 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
             <div>
               <b>Contact</b>
               <ul className="flist">
-                {location.phones.map((p) => (
+                {location.phones.map((p, i) => (
                   <li key={p}>
+                    {location.phones.length > 1 ? (
+                      <span className="flabel">{i === 0 ? "Main line" : "Alternative"} </span>
+                    ) : null}
                     <a href={telHref(p)}>{p}</a>
                   </li>
                 ))}

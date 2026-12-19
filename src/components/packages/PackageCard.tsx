@@ -6,7 +6,7 @@ export function PackageCard({ p }: { p: Pkg }) {
   return (
     <li className={`pk-card${p.popular ? " pop" : ""}`} data-tilt>
       <Link href={`/packages/${p.slug}`}>
-        {p.popular ? <span className="pk-badge">Most popular</span> : null}
+        {p.popular ? <span className="pk-badge">Recommended</span> : null}
         {p.tier ? <span className="pk-tier">{p.tier}</span> : null}
         <h3>{p.name}</h3>
         <p>{p.summary}</p>

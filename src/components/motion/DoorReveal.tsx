@@ -10,7 +10,7 @@ export function DoorReveal() {
           <div>
             <p className="eyebrow">Welcome in</p>
             <h2 id="door-t">
-              Your appointment, <em>without the wait.</em>
+              Your appointment, <em>in a few steps.</em>
             </h2>
             <p>Pick a free time online in a few taps, or call us and we will find one for you.</p>
             <Link className="btn" href="/book">
