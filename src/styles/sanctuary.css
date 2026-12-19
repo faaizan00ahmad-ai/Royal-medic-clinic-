@@ -100,7 +100,10 @@ body:has(.sanct) {
   margin: 0 auto;
   padding: 8px clamp(16px, 3vw, 32px) var(--sec);
 }
-.sanct .shell.home main {
+/* Full-width hero pages. :has() keeps this right even when the cached HTML was rendered without the
+   "home" class (the class comes from the URL on the client). */
+.sanct .shell.home main,
+.sanct .shell main:has(> .sx-hero) {
   max-width: none;
   padding: 0 0 var(--sec);
 }
