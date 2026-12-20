@@ -21,13 +21,19 @@ export function DoorReveal() {
         {/* eslint-disable @next/next/no-img-element -- stock placeholder until the clinic's photo shoot */}
         <div className="s3-leaf l" aria-hidden="true">
           <img {...pxImg(PHOTOS.receptionTeam, "50vw")} alt="" loading="lazy" />
-          <span>Royal</span>
         </div>
         <div className="s3-leaf r" aria-hidden="true">
           <img {...pxImg(PHOTOS.receptionTeam, "50vw")} alt="" loading="lazy" />
-          <span>Medics</span>
         </div>
         {/* eslint-enable @next/next/no-img-element */}
+        {/* On the closed doors: a welcome, so the section never reads as photos only. Fades as they open. */}
+        <div className="s3-doortxt" aria-hidden="true">
+          <p className="eyebrow">Royal Medics · Waterford</p>
+          <p className="s3-doorh">
+            Welcome. <em>Step inside.</em>
+          </p>
+          <p className="s3-doorsub">Scroll to open the door</p>
+        </div>
       </div>
     </section>
   );

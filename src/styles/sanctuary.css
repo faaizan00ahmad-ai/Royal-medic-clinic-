@@ -2339,6 +2339,10 @@ body:has(.sanct) {
   box-shadow: 0 16px 40px rgba(23, 51, 91, 0.1);
   transform: translateY(-3px);
 }
+/* The overlay above must not wipe out the navy fill of the "Most popular" card (white text on white). */
+.sanct .pk-card.pop > a {
+  background-image: linear-gradient(160deg, #234776, var(--brand) 60%, var(--brand-d));
+}
 
 @media (prefers-reduced-motion: reduce) {
   .sanct .ddpanel,
@@ -2660,17 +2664,40 @@ body:has(.sanct) {
 .s3-leaf.r::after {
   background: linear-gradient(270deg, rgba(15, 36, 64, 0.25), rgba(15, 36, 64, 0.55));
 }
-.s3-leaf span {
-  position: absolute;
-  z-index: 2;
-  bottom: 9vh;
-  left: 6vw;
-  color: #fff;
-  font: 400 clamp(36px, 4.6vw, 64px)/1 var(--serif);
+/* Welcome on the closed doors (fades out as they open). */
+.s3-doortxt {
+  display: none;
 }
-.s3-leaf.r span {
-  left: auto;
-  right: 6vw;
+.sanct.s3-on .s3-doortxt {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  padding: 24px;
+  color: #fff;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, rgba(15, 36, 64, 0.55), rgba(15, 36, 64, 0) 65%);
+  opacity: clamp(0, calc(1 - var(--d, 0) * 6), 1);
+  transform: scale(calc(1 + var(--d, 0) * 0.15));
+}
+.sanct .s3-doortxt .eyebrow {
+  color: rgba(255, 255, 255, 0.85);
+  margin: 0;
+}
+.sanct .s3-doortxt .s3-doorh {
+  font: 400 clamp(40px, 6vw, 84px) / 1.02 var(--serif);
+  margin: 12px 0;
+  color: #fff;
+}
+.sanct .s3-doortxt .s3-doorh em {
+  color: #f3c9cf;
+}
+.sanct .s3-doortxt .s3-doorsub {
+  margin: 0;
+  font-size: 15px;
+  color: rgba(255, 255, 255, 0.85);
 }
 
 @media (max-width: 760px) {
