@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { PEXELS_SOURCE_QUERY, PHOTO_IDS } from "./src/lib/photo-ids";
 
 // Security headers that apply to every route. The CSP is set per request in
 // middleware.ts (nonce-based on sensitive routes, static policy on public pages).
@@ -52,7 +53,14 @@ const nextConfig: NextConfig = {
     formats: ["image/avif", "image/webp"],
     remotePatterns: [
       // Demo stock photos (until the clinic's own shoot), resized and converted by the optimiser.
-      { protocol: "https", hostname: "images.pexels.com", pathname: "/photos/**" },
+      // Only the site's own photos, at the one source size pxImg asks for: the optimiser is not an
+      // open proxy for the whole Pexels catalogue (which would use up the image allowance).
+      ...Object.values(PHOTO_IDS).map((id) => ({
+        protocol: "https" as const,
+        hostname: "images.pexels.com",
+        pathname: `/photos/${id}/pexels-photo-${id}.jpeg`,
+        search: PEXELS_SOURCE_QUERY,
+      })),
       ...(supabaseHost ? [{ protocol: "https" as const, hostname: supabaseHost }] : []),
     ],
     // Optimised photos change rarely: keep them in Vercel's cache for 30 days.

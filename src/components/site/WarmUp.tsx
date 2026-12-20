@@ -8,11 +8,16 @@ const EVERY_MS = 4 * 60_000; // the free database sleeps after about 5 idle minu
  * Keep-warm on visit. Public pages come from the cache and open fast even when the database is
  * asleep; booking needs the database. So once a page has loaded, the browser sends one tiny request
  * (/api/health runs "SELECT 1") that wakes the database in the background, and repeats it at most
- * every four minutes while the visitor stays. By the time they press "Book", it is awake.
- * Uses database time only while real visitors are on the site (no scheduled pings).
+ * every four minutes while the visitor is actually using the page (scrolling, tapping or typing in
+ * the last four minutes). A tab left open and untouched stops pinging, so the database can sleep
+ * and the free compute allowance is not used up.
  */
 export function WarmUp() {
   useEffect(() => {
+    let lastActive = Date.now();
+    const active = () => {
+      lastActive = Date.now();
+    };
     const ping = () => {
       try {
         const last = Number(sessionStorage.getItem(KEY) ?? 0);
@@ -25,10 +30,15 @@ export function WarmUp() {
     };
     if ("requestIdleCallback" in window) window.requestIdleCallback(ping);
     else setTimeout(ping, 1200);
+    const events = ["pointerdown", "keydown", "scroll", "touchstart"] as const;
+    for (const e of events) window.addEventListener(e, active, { passive: true });
     const timer = window.setInterval(() => {
-      if (document.visibilityState === "visible") ping();
+      if (document.visibilityState === "visible" && Date.now() - lastActive < EVERY_MS) ping();
     }, EVERY_MS);
-    return () => window.clearInterval(timer);
+    return () => {
+      window.clearInterval(timer);
+      for (const e of events) window.removeEventListener(e, active);
+    };
   }, []);
   return null;
 }

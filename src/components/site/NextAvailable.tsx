@@ -142,19 +142,19 @@ export function DayPickerCard({
         </div>
       ) : null}
       {slots.length ? (
-        <div className="slotrow" role="list" aria-label="Free times">
+        <ul className="slotrow" aria-label="Free times">
           {slots.map((s) => (
-            <Link
-              key={s.start}
-              role="listitem"
-              className="slot"
-              href={`/book?service=${service}&date=${chosen}&time=${encodeURIComponent(s.start)}`}
-              aria-label={`Book ${serviceName} on ${chosen ? label(chosen, today) : ""} at ${s.t}`}
-            >
-              {s.t}
-            </Link>
+            <li key={s.start}>
+              <Link
+                className="slot"
+                href={`/book?service=${service}&date=${chosen}&time=${encodeURIComponent(s.start)}`}
+                aria-label={`Book ${serviceName} on ${chosen ? label(chosen, today) : ""} at ${s.t}`}
+              >
+                {s.t}
+              </Link>
+            </li>
           ))}
-        </div>
+        </ul>
       ) : null}
       <p style={{ margin: "10px 0 0" }}>
         <Link className="small" href={`/book?service=${service}`}>

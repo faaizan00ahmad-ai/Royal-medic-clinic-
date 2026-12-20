@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { useContentKey } from "@/components/motion/useContentKey";
 import { useEffect } from "react";
 
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
@@ -13,7 +13,7 @@ const clamp = (v: number) => Math.max(0, Math.min(1, v));
  * Nothing runs for visitors who prefer reduced motion; the CSS shows the static layout.
  */
 export function Scroll3D() {
-  const path = usePathname();
+  const path = useContentKey();
   useEffect(() => {
     const root = document.querySelector(".sanct");
     if (!root || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;

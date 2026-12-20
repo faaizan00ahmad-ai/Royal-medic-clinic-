@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { useContentKey } from "@/components/motion/useContentKey";
 import { useEffect } from "react";
 
 const SELECTOR = [
@@ -34,7 +34,7 @@ const SELECTOR = [
  * Content stays visible without JavaScript and for visitors who prefer reduced motion.
  */
 export function Reveal() {
-  const path = usePathname();
+  const path = useContentKey();
   useEffect(() => {
     const root = document.querySelector(".sanct");
     if (!root || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;

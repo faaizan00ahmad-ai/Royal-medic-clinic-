@@ -3281,6 +3281,12 @@ body:has(.sanct) {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.slotrow > li {
+  display: grid;
 }
 .sanct .slotrow .slot {
   display: grid;

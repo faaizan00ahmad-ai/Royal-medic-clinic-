@@ -105,17 +105,26 @@ export async function runSeed(db: PrismaClient, opts: SeedOptions): Promise<void
     catIds.set(c.slug, row.id);
   }
   // Client content (WhatsApp, 17 Dec 2026): the STD/STI Clinic is 45 minutes, €250. Databases seeded
-  // before then still hold the placeholder row; update it only while it is untouched by an admin.
-  await db.service.updateMany({
-    where: { slug: "sti-screening", name: "STI Screening", priceText: "Contact us" },
-    data: {
-      name: "STD/STI Clinic",
-      durationMin: 45,
-      priceText: "€250",
-      shortDescription: "Full STI screening with blood tests and swabs, examination and treatment if needed.",
-      body: serviceContent["sti-screening"]?.body ?? "",
-    },
-  });
+  // before then still hold the placeholder row. Change each field only while it still holds the old
+  // seed value, so nothing an admin has edited is overwritten.
+  const sti = await db.service.findUnique({ where: { slug: "sti-screening" } });
+  if (sti) {
+    const data: Prisma.ServiceUpdateInput = {};
+    if (sti.name === "STI Screening") data.name = "STD/STI Clinic";
+    if (sti.priceText === "Contact us") data.priceText = "€250";
+    if (sti.durationMin === 20) data.durationMin = 45;
+    if (sti.shortDescription === "Confidential sexual health check, with or without symptoms.")
+      data.shortDescription =
+        "Full STI screening with blood tests and swabs, examination and treatment if needed.";
+    const oldWhat =
+      "A short private conversation, then urine, swabs (often self-taken) and blood tests as needed. Treatment or referral if a result is positive.";
+    const newWhat =
+      "A private conversation with a doctor, then blood tests and swab tests as part of a full STI screen. If needed, the doctor examines you and provides prompt treatment, without any waiting time. Prescriptions are included.";
+    let body = sti.body.replace(oldWhat, newWhat);
+    body = body.replace("### How long\n\n15–20 minutes.", "### How long\n\nAbout 45 minutes.");
+    if (body !== sti.body) data.body = body;
+    if (Object.keys(data).length) await db.service.update({ where: { id: sti.id }, data });
+  }
   let sort = 0;
   for (const s of SERVICES) {
     sort += 10;
