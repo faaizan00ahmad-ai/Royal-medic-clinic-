@@ -189,7 +189,8 @@ export function ScrollPath({
       });
     };
 
-    // Only animate while the section is on screen; the tip glides toward the scroll position.
+    // Only animate while the section is on screen and the page is moving: the tip glides toward the
+    // scroll position, then the loop stops until the next scroll (no work while the reader is still).
     let raf = 0;
     let visible = false;
     const loop = () => {
@@ -199,16 +200,20 @@ export function ScrollPath({
       cur += (target - cur) * 0.12;
       if (Math.abs(target - cur) < 0.0005) cur = target;
       draw(cur);
-      if (visible || cur !== target) raf = requestAnimationFrame(loop);
+      if (cur !== target) raf = requestAnimationFrame(loop);
     };
     const kick = () => {
       if (!raf) raf = requestAnimationFrame(loop);
+    };
+    const onScroll = () => {
+      if (visible) kick();
     };
     const io = new IntersectionObserver((entries) => {
       visible = entries.some((e) => e.isIntersecting);
       if (visible) kick();
     });
     io.observe(stage);
+    window.addEventListener("scroll", onScroll, { passive: true });
     const ro = new ResizeObserver(() => {
       build();
       kick();
@@ -223,6 +228,7 @@ export function ScrollPath({
     return () => {
       io.disconnect();
       ro.disconnect();
+      window.removeEventListener("scroll", onScroll);
       if (raf) cancelAnimationFrame(raf);
       fx.replaceChildren();
       wrap.classList.remove("sp-live", "sp-beat");

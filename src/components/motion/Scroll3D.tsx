@@ -17,19 +17,41 @@ export function Scroll3D() {
   useEffect(() => {
     const root = document.querySelector(".sanct");
     if (!root || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // Inner pages: their content cards stand up in 3D too (a gentler tilt, see .tilt-soft).
+    for (const card of root.querySelectorAll<HTMLElement>("main > .sec .card:not(.feature):not(.nextcard)")) {
+      if (card.closest("[data-tilt], .sp, .s3-stage")) continue;
+      card.dataset.tilt = "";
+      card.classList.add("tilt-soft");
+    }
     const tilts = Array.from(root.querySelectorAll<HTMLElement>("[data-tilt]"));
     const stickies = Array.from(root.querySelectorAll<HTMLElement>("[data-s3]"));
     if (!tilts.length && !stickies.length) return;
     root.classList.add("s3-on");
+    // Only measure the cards and sections near the screen (not every card on a long page, every frame).
+    const near = new Set<HTMLElement>();
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          const el = e.target as HTMLElement;
+          if (e.isIntersecting) near.add(el);
+          else near.delete(el);
+        }
+        onScroll();
+      },
+      { rootMargin: "50% 0px" },
+    );
+    for (const el of [...tilts, ...stickies]) io.observe(el);
     let queued = false;
     const frame = () => {
       queued = false;
       const vh = window.innerHeight;
       for (const el of tilts) {
+        if (!near.has(el)) continue;
         const top = el.getBoundingClientRect().top;
         el.style.setProperty("--p", clamp((top - vh * 0.62) / (vh * 0.36)).toFixed(3));
       }
       for (const sec of stickies) {
+        if (!near.has(sec)) continue;
         const r = sec.getBoundingClientRect();
         sec.style.setProperty("--s3", clamp(-r.top / Math.max(1, r.height - vh)).toFixed(4));
       }
@@ -44,9 +66,15 @@ export function Scroll3D() {
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
     return () => {
+      io.disconnect();
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
       root.classList.remove("s3-on");
+      for (const card of root.querySelectorAll<HTMLElement>(".tilt-soft")) {
+        card.classList.remove("tilt-soft");
+        delete card.dataset.tilt;
+        card.style.removeProperty("--p");
+      }
     };
   }, [path]);
   return null;

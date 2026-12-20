@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { preconnect } from "react-dom";
 import { Logo } from "@/components/site/Logo";
 import { NavLinks, type NavItem } from "@/components/site/NavLinks";
 import { Icon } from "@/components/ui/Icon";
@@ -54,7 +53,6 @@ const NAV: NavItem[] = [
 
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
   // Open the connection to the stock-photo CDN early, so photos start downloading sooner.
-  preconnect("https://images.pexels.com");
   const [location, hours, banner, doctors, services, reviews] = await Promise.all([
     getLocation(),
     getClinicHours(),

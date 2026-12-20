@@ -21,7 +21,6 @@ const SELECTOR = [
   ".pk-how li",
   ".pk-main > section",
   // inner pages
-  "main > .sec .card",
   "main > .sec .rcard",
   "main > .sec h2",
   "main > .sec details",
@@ -39,8 +38,9 @@ export function Reveal() {
   useEffect(() => {
     const root = document.querySelector(".sanct");
     if (!root || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // Cards that stand up in 3D (Scroll3D) bring their own entrance; never animate an element twice.
     const els = Array.from(root.querySelectorAll<HTMLElement>(SELECTOR)).filter(
-      (el) => el.getBoundingClientRect().top > window.innerHeight * 0.9,
+      (el) => el.getBoundingClientRect().top > window.innerHeight * 0.9 && !el.closest("[data-tilt]"),
     );
     els.forEach((el) => {
       const sibs = el.parentElement ? Array.from(el.parentElement.children) : [];
@@ -56,7 +56,7 @@ export function Reveal() {
             io.unobserve(e.target);
           }
         }),
-      { rootMargin: "0px 0px -6% 0px", threshold: 0.1 },
+      { rootMargin: "0px 0px -6% 0px", threshold: 0 },
     );
     els.forEach((el) => io.observe(el));
     return () => io.disconnect();

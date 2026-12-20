@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Fragment } from "react";
+import { ScrollPath } from "@/components/motion/ScrollPath";
+import { VISIT_STEPS } from "@/content/visit";
 import { notFound, permanentRedirect } from "next/navigation";
 import { OLD_PACKAGE_REDIRECTS } from "@/content/packages";
 import { JsonLd } from "@/components/site/JsonLd";
@@ -152,6 +155,32 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
           ) : null}
         </div>
       </div>
+      {/* 3D cube scroll path: the visit, step by step (same steps as the Services page). */}
+      <section className="railsec" aria-labelledby="visit-t">
+        <ScrollPath
+          kind="cube"
+          label={`Your ${s.name} visit, step by step`}
+          head={
+            <div className="railhead">
+              <h2 id="visit-t">
+                Your visit, <em>step by step</em>
+              </h2>
+            </div>
+          }
+        >
+          {VISIT_STEPS.map(([t, d], i) => (
+            <Fragment key={t}>
+              <p className="sp-num">Step {i + 1}</p>
+              <h3>{t}</h3>
+              <p>
+                {t === "Consultation"
+                  ? `The doctor listens, examines and gives clear guidance. About ${s.durationMin} minutes.`
+                  : d}
+              </p>
+            </Fragment>
+          ))}
+        </ScrollPath>
+      </section>
       <div className="row" style={{ marginTop: 20 }}>
         {cta}
       </div>

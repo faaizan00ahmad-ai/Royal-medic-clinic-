@@ -2374,7 +2374,6 @@ body:has(.sanct) {
   transform: rotateX(calc(var(--p, 0) * 55deg)) translateY(calc(var(--p, 0) * 56px))
     translateZ(calc(var(--p, 0) * -70px));
   opacity: calc(1 - var(--p, 0) * 0.85);
-  will-change: transform;
 }
 
 /* shared sticky stage */
@@ -3353,4 +3352,40 @@ body:has(.sanct) {
   min-width: 84px;
   font-size: 12px;
   color: var(--mut);
+}
+
+/* =====================================================================
+   LIGHTER ON PHONES (Dec 2026): same animations, less work per frame.
+   Live blur behind the sticky header and glass cards is redrawn on every scroll frame and is the
+   most expensive effect on mid-range phones; a near-opaque fill looks the same at that size.
+   ===================================================================== */
+@media (max-width: 900px), (pointer: coarse) {
+  .sanct .topbar.sticky {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: rgba(244, 246, 249, 0.97);
+  }
+  .sx-glass > .card {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: rgba(255, 255, 255, 0.9);
+  }
+  .sx-play {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: rgba(255, 255, 255, 0.94);
+  }
+  /* The hero's slow colour drift is a layer 1.4x the hero; keep the colours, drop the movement. */
+  .sx-hero::before {
+    animation: none;
+    will-change: auto;
+  }
+}
+
+/* Inner-page cards stand up as they scroll in (approved 3D effect 1, full depth like the package cards). */
+.sanct.s3-on [data-tilt].tilt-soft {
+  transform-origin: 50% 100%;
+  transform: perspective(1100px) rotateX(calc(var(--p, 0) * 50deg)) translateY(calc(var(--p, 0) * 52px))
+    translateZ(calc(var(--p, 0) * -70px));
+  opacity: calc(1 - var(--p, 0) * 0.85);
 }

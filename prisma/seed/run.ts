@@ -104,6 +104,18 @@ export async function runSeed(db: PrismaClient, opts: SeedOptions): Promise<void
     const row = await db.serviceCategory.upsert({ where: { slug: c.slug }, update: {}, create: { ...c } });
     catIds.set(c.slug, row.id);
   }
+  // Client content (WhatsApp, 17 Dec 2026): the STD/STI Clinic is 45 minutes, €250. Databases seeded
+  // before then still hold the placeholder row; update it only while it is untouched by an admin.
+  await db.service.updateMany({
+    where: { slug: "sti-screening", name: "STI Screening", priceText: "Contact us" },
+    data: {
+      name: "STD/STI Clinic",
+      durationMin: 45,
+      priceText: "€250",
+      shortDescription: "Full STI screening with blood tests and swabs, examination and treatment if needed.",
+      body: serviceContent["sti-screening"]?.body ?? "",
+    },
+  });
   let sort = 0;
   for (const s of SERVICES) {
     sort += 10;

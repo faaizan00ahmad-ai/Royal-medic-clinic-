@@ -34,14 +34,21 @@ export const PHOTOS = {
 
 export type PhotoKey = keyof typeof PHOTOS;
 
-const WIDTHS = [480, 800, 1200, 1800];
+// Widths from Next.js' default deviceSizes (the image optimiser only accepts these).
+const WIDTHS = [640, 828, 1200, 1920];
+const QUALITY = 70;
 
 /**
- * Responsive <img> props for a Pexels photo: the browser downloads only the width it needs
- * (a phone gets ~480–800px instead of 1400–1800px). `sizes` describes the rendered width.
+ * Responsive <img> props for a Pexels photo, served through the Vercel image optimiser
+ * (/_next/image): resized to the screen, converted to AVIF or WebP (typically 60–80% smaller
+ * than the stock JPEG), cached on Vercel's network close to the visitor, and loaded from the
+ * site's own domain, so a slow or blocked third-party host no longer leaves blank photos.
+ * `sizes` describes the rendered width, so a phone downloads ~640–828px instead of 1200–1800px.
  */
 export function pxImg(url: string, sizes: string): { src: string; srcSet?: string; sizes?: string } {
   if (!url.startsWith("https://images.pexels.com/")) return { src: url };
-  const at = (w: number) => url.replace(/([?&])w=\d+/, `$1w=${w}`);
-  return { src: at(800), srcSet: WIDTHS.map((w) => `${at(w)} ${w}w`).join(", "), sizes };
+  // Ask Pexels for a large original once; the optimiser makes every smaller size from it.
+  const source = url.replace(/([?&])w=\d+/, "$1w=1920");
+  const at = (w: number) => `/_next/image?url=${encodeURIComponent(source)}&w=${w}&q=${QUALITY}`;
+  return { src: at(828), srcSet: WIDTHS.map((w) => `${at(w)} ${w}w`).join(", "), sizes };
 }

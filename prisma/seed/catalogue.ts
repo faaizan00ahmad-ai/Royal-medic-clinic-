@@ -186,11 +186,11 @@ export const SERVICES: SeedService[] = [
   },
   {
     slug: "sti-screening",
-    name: "STI Screening",
+    name: "STD/STI Clinic",
     category: "sexual-health",
-    short: "Confidential sexual health check, with or without symptoms.",
-    durationMin: 20,
-    priceText: "Contact us",
+    short: "Full STI screening with blood tests and swabs, examination and treatment if needed.",
+    durationMin: 45,
+    priceText: "€250",
     seoTitle: "STI Test Waterford · Confidential Screening · Royal Medics",
   },
   {

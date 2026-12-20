@@ -6,6 +6,7 @@ import Link from "next/link";
 import { OLD_PACKAGE_REDIRECTS } from "@/content/packages";
 import { ScrollPath } from "@/components/motion/ScrollPath";
 import { Fragment } from "react";
+import { VISIT_STEPS } from "@/content/visit";
 
 export const revalidate = 300;
 export const metadata: Metadata = {
@@ -14,13 +15,6 @@ export const metadata: Metadata = {
     "GP consultations, urgent care, screening, women's and men's health, blood tests and more at Royal Medics, Barronstrand Street, Waterford.",
   alternates: { canonical: "/services" },
 };
-
-const STEPS = [
-  ["Book online", "Use our booking page or call us to choose a convenient date and time."],
-  ["Arrive and check in", "Arrive 5 to 10 minutes early with your ID and any relevant documents."],
-  ["Consultation", "The doctor listens, examines and gives clear guidance. Approximately 15 to 20 minutes."],
-  ["Treatment plan", "Leave with a clear plan: prescriptions, referrals or follow-up as needed."],
-] as const;
 
 export default async function ServicesPage() {
   const [all, categories] = await Promise.all([getServices(), getCategories()]);
@@ -71,7 +65,7 @@ export default async function ServicesPage() {
             </div>
           }
         >
-          {STEPS.map(([t, d], i) => (
+          {VISIT_STEPS.map(([t, d], i) => (
             <Fragment key={t}>
               <p className="sp-num">Step {i + 1}</p>
               <h3>{t}</h3>

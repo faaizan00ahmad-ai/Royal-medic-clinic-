@@ -485,13 +485,14 @@ export const PACKAGES: Pkg[] = [
   {
     slug: "skin-assessment",
     group: "skin",
-    name: "Fast-Track Skin Assessment",
+    name: "DisDerm Skin Assessment",
     tagline: "Specialist-led skin care, without the long wait.",
     duration: "45 minutes",
     price: "€350",
-    summary: "Dermoscopy imaging, a consultant dermatologist's report and a treatment plan.",
+    summary:
+      "Fast-track dermatology consultation: a consultant dermatologist's report and treatment plan within 24 to 48 hours.",
     intro: [
-      "Worried about a mole, rash or skin change? Skip the long wait for a dermatology appointment. You are seen in the clinic by a doctor trained in dermoscopy, who takes high-quality images of your skin.",
+      "Struggling with a skin concern? Skip the long wait for a public or private dermatology referral. You are seen in the clinic by a doctor trained in dermoscopy, who takes high-quality images of your skin.",
       "A consultant dermatologist then reviews your case and images and provides a full report and personal treatment plan, usually within 24 to 48 hours.",
     ],
     whoFor: [
@@ -502,10 +503,10 @@ export const PACKAGES: Pkg[] = [
     included: [
       {
         items: [
-          "In-clinic consultation with a doctor trained in dermoscopy",
+          "In-clinic consultation with a doctor trained in dermoscopy and DisDerm",
           "Full medical review, including personal, social and family history",
           "High-quality dermoscopic photography (polarised and non-polarised)",
-          "Review by a consultant dermatologist, with diagnosis and expert opinion",
+          "Consultant dermatologist review, with remote diagnosis and expert opinion",
           "Written report and personal treatment plan",
           "Prescriptions where clinically appropriate",
         ],
@@ -527,8 +528,8 @@ export const PACKAGES: Pkg[] = [
   {
     slug: "sti-screening",
     group: "sexual",
-    name: "Full STI Screening",
-    tagline: "Confidential testing and treatment, with no waiting list.",
+    name: "STD/STI Clinic",
+    tagline: "Full STI screening, with prompt examination and treatment and no waiting time.",
     duration: "45 minutes",
     price: "€250",
     summary: "Blood tests and swabs, examination if needed, and prompt treatment.",
