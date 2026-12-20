@@ -34,7 +34,15 @@ export function Scroll3D() {
         for (const e of entries) {
           const el = e.target as HTMLElement;
           if (e.isIntersecting) near.add(el);
-          else near.delete(el);
+          else {
+            near.delete(el);
+            // Leaving the zone (possibly after a fast flick): settle on the final state, so a card
+            // that has gone past is left standing, never lying flat and faded.
+            if (e.boundingClientRect.top < 0) {
+              if (el.hasAttribute("data-tilt")) el.style.setProperty("--p", "0");
+              if (el.hasAttribute("data-s3")) el.style.setProperty("--s3", "1");
+            }
+          }
         }
         onScroll();
       },

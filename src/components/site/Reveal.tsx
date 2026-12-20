@@ -48,18 +48,42 @@ export function Reveal() {
       el.classList.add("rv");
     });
     root.classList.add("rv-on");
+    const pending = new Set(els);
+    const show = (el: Element) => {
+      el.classList.add("in");
+      pending.delete(el as HTMLElement);
+      io.unobserve(el);
+    };
     const io = new IntersectionObserver(
       (entries) =>
         entries.forEach((e) => {
-          if (e.isIntersecting) {
-            e.target.classList.add("in");
-            io.unobserve(e.target);
-          }
+          // Also reveal anything already scrolled past (top above the screen).
+          if (e.isIntersecting || e.boundingClientRect.top < 0) show(e.target);
         }),
       { rootMargin: "0px 0px -6% 0px", threshold: 0 },
     );
     els.forEach((el) => io.observe(el));
-    return () => io.disconnect();
+    // A fast flick on a phone can carry an element from below the screen to above it between two
+    // frames: the observer then never reports it as visible and it would stay hidden. On every
+    // scroll, reveal whatever has reached the screen or gone past it.
+    let queued = false;
+    const sweep = () => {
+      queued = false;
+      const limit = window.innerHeight * 0.94;
+      for (const el of pending) if (el.getBoundingClientRect().top < limit) show(el);
+      if (!pending.size) window.removeEventListener("scroll", onScroll);
+    };
+    const onScroll = () => {
+      if (!queued) {
+        queued = true;
+        requestAnimationFrame(sweep);
+      }
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      io.disconnect();
+      window.removeEventListener("scroll", onScroll);
+    };
   }, [path]);
   return null;
 }

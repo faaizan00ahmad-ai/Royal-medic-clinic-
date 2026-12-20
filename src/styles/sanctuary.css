@@ -3389,3 +3389,71 @@ body:has(.sanct) {
     translateZ(calc(var(--p, 0) * -70px));
   opacity: calc(1 - var(--p, 0) * 0.85);
 }
+
+/* Page loading skeleton (src/app/(site)/loading.tsx) */
+.page-loading {
+  min-height: 70vh;
+  display: grid;
+  align-content: start;
+  gap: 18px;
+  padding-top: 48px;
+}
+.pl-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 100;
+  background: linear-gradient(90deg, transparent, var(--accent), var(--brand), transparent);
+  background-size: 50% 100%;
+  background-repeat: no-repeat;
+  animation: pl-run 1s linear infinite;
+}
+.pl-line,
+.pl-grid > div {
+  border-radius: 14px;
+  background: linear-gradient(90deg, #e6ebf2 0%, #f3f6fa 50%, #e6ebf2 100%);
+  background-size: 200% 100%;
+  animation: pl-shine 1.2s ease-in-out infinite;
+}
+.pl-line {
+  height: 16px;
+}
+.pl-line.tall {
+  height: 46px;
+}
+.pl-line.w40 {
+  width: 40%;
+}
+.pl-line.w55 {
+  width: 55%;
+}
+.pl-line.w70 {
+  width: 70%;
+}
+.pl-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+.pl-grid > div {
+  height: 180px;
+}
+@keyframes pl-run {
+  from {
+    background-position: -50% 0;
+  }
+  to {
+    background-position: 150% 0;
+  }
+}
+@keyframes pl-shine {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
