@@ -6,6 +6,7 @@ import { Icon } from "@/components/ui/Icon";
 import { CookieBanner, CookieSettingsLink } from "@/components/site/CookieBanner";
 import { Reveal } from "@/components/site/Reveal";
 import { Scroll3D } from "@/components/motion/Scroll3D";
+import { WarmUp } from "@/components/site/WarmUp";
 import { Analytics } from "@/components/site/Analytics";
 import { JsonLd } from "@/components/site/JsonLd";
 import { ShellFrame, TopBar } from "@/components/site/SiteChrome";
@@ -203,6 +204,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <CookieBanner />
       <Reveal />
       <Scroll3D />
+      <WarmUp />
       <Analytics id={ga4Id()} />
       <JsonLd data={clinicJsonLd(location, hours, reviews)} />
     </div>
