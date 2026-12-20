@@ -50,7 +50,13 @@ const nextConfig: NextConfig = {
   },
   images: {
     formats: ["image/avif", "image/webp"],
-    remotePatterns: supabaseHost ? [{ protocol: "https", hostname: supabaseHost }] : [],
+    remotePatterns: [
+      // Demo stock photos (until the clinic's own shoot), resized and converted by the optimiser.
+      { protocol: "https", hostname: "images.pexels.com", pathname: "/photos/**" },
+      ...(supabaseHost ? [{ protocol: "https" as const, hostname: supabaseHost }] : []),
+    ],
+    // Optimised photos change rarely: keep them in Vercel's cache for 30 days.
+    minimumCacheTTL: 2_592_000,
   },
   async headers() {
     return [
