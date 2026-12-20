@@ -20,7 +20,7 @@ export function DepthStory() {
         <div className="s3-copy">
           <p className="eyebrow">A broader approach</p>
           <h2 id="ap-t">
-            Your GP and your consultants, <em>in one clinic.</em>
+            Different areas of expertise, <em>under one roof.</em>
           </h2>
           <p>A broader healthcare experience than a conventional GP practice.</p>
         </div>

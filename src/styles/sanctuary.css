@@ -509,7 +509,7 @@ body:has(.sanct) {
   padding: 56px 0 64px;
 }
 .sx-copy h1 {
-  font-size: clamp(42px, 4.6vw, 70px);
+  font-size: clamp(46px, 5.6vw, 84px);
   line-height: 0.98;
   margin: 18px 0 22px;
 }
@@ -2388,13 +2388,13 @@ body:has(.sanct) {
   overflow: hidden;
 }
 .sanct.s3-on .s3-depth {
-  height: 160vh;
+  height: 210vh;
 }
 .sanct.s3-on .s3-door {
-  height: 170vh;
+  height: 220vh;
 }
 .sanct.s3-on .s3-carousel {
-  height: 200vh;
+  height: 240vh;
 }
 .sanct.s3-on .s3-stage {
   position: sticky;
@@ -3346,13 +3346,6 @@ body:has(.sanct) {
   }
   .sx-video.solo .sx-vcard {
     display: flex;
-  }
-  .sanct.s3-on .s3-depth,
-  .sanct.s3-on .s3-door {
-    height: 140vh;
-  }
-  .sanct.s3-on .s3-carousel {
-    height: 180vh;
   }
 }
 .flabel {

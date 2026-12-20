@@ -1,6 +1,6 @@
 {
   "buildCommand": "node scripts/vercel-build.mjs",
-  "regions": ["dub1"],
+  "regions": ["fra1"],
   "crons": [
     {
       "path": "/api/cron/daily",

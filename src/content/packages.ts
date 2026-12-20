@@ -69,7 +69,7 @@ export const GROUPS: PackageGroup[] = [
   {
     key: "heart",
     name: "Heart tests",
-    blurb: "Specialist cardiac tests, carried out and explained in the clinic.",
+    blurb: "Specialist cardiac tests, carried out and explained under one roof.",
     photo: "heartListen",
   },
   {
@@ -81,7 +81,7 @@ export const GROUPS: PackageGroup[] = [
   {
     key: "sexual",
     name: "Sexual health",
-    blurb: "Confidential testing, examination and treatment, with a doctor you can talk to.",
+    blurb: "Confidential testing, examination and treatment, without the wait.",
     photo: "privateTalk",
   },
   {

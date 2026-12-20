@@ -9,6 +9,12 @@ import { expect, test, type Page } from "@playwright/test";
 async function pickFirstSlot(page: Page) {
   await expect(page.getByRole("heading", { name: "Pick a time" })).toBeVisible();
   const slot = page.locator(".slots .slot").first();
+  // Holiday closures (e.g. Christmas) can leave the first ten days without free times: page forward.
+  for (let i = 0; i < 6; i++) {
+    await expect(page.getByText("Loading free times…")).toHaveCount(0, { timeout: 20_000 });
+    if (await slot.count()) break;
+    await page.getByRole("button", { name: "Later ›" }).click();
+  }
   await expect(slot).toBeVisible({ timeout: 20_000 });
   const label = (await slot.textContent())?.trim() ?? "";
   await slot.click();

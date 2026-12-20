@@ -125,7 +125,7 @@ Notes for Hobby:
   uses the site, and expired slot holds are already ignored by availability.
 - Hobby is for non-commercial use. This is a private preview for the client, not the live
   clinic site.
-- Region: `dub1` (Dublin), from `vercel.json`.
+- Region: `fra1` (Frankfurt), from `vercel.json`, next to the Neon database (eu-central-1). Keep the function region in the same region as the database: production on Supabase eu-west-1 should use `dub1`.
 
 ## Run the demo locally
 
