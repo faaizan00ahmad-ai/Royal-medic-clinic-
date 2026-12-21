@@ -48,7 +48,7 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
   return (
     <section className="sec">
       <p className="eyebrow">Get in touch</p>
-      <h1>Contact and directions</h1>
+      <h1>{pending ? "Contact us" : "Contact and directions"}</h1>
       <p className="lead">{intro.text}</p>
       <div className="row quickacts">
         {l.phones[0] ? (
