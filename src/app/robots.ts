@@ -1,6 +1,5 @@
 import type { MetadataRoute } from "next";
-
-const APP_URL = (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
+import { APP_URL } from "@/components/site/seo";
 
 export default function robots(): MetadataRoute.Robots {
   // CLIENT DEMO: never indexed.

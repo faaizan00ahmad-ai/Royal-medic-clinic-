@@ -15,6 +15,7 @@ export function renderMarkdown(md: string): string {
         (_, slash: string, n: string) => `<${slash}h${Math.max(2, Number(n) - shift)}`,
       )
     : raw;
+  // Wide tables scroll inside their own box (CSS); tabindex lets keyboard users scroll them (WCAG 2.1.1).
   return sanitizeHtml(html, {
     allowedTags: [
       "h2",
@@ -52,7 +53,7 @@ export function renderMarkdown(md: string): string {
       },
       h1: "h2",
     },
-  });
+  }).replace(/<table>/g, '<table tabindex="0">');
 }
 
 export function Markdown({ md, className = "prose" }: { md: string; className?: string }) {

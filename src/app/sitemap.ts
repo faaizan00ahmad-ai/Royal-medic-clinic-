@@ -1,8 +1,8 @@
 import type { MetadataRoute } from "next";
+import { APP_URL } from "@/components/site/seo";
 import { getServices } from "@/server/domain/content";
 import { OLD_PACKAGE_REDIRECTS, MOVED_SERVICES, PACKAGES } from "@/content/packages";
 
-const APP_URL = (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
 export const revalidate = 300;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

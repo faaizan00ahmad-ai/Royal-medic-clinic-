@@ -16,12 +16,21 @@ export function generateStaticParams() {
   return PACKAGES.map((p) => ({ slug: p.slug }));
 }
 
+/** Search results show about 160 characters: cut longer text at a word and end it cleanly. */
+function metaDescription(text: string): string {
+  if (text.length <= 160) return text;
+  return `${text
+    .slice(0, 157)
+    .replace(/\s+\S*$/, "")
+    .replace(/[,;:.]$/, "")}…`;
+}
+
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const p = pkg((await params).slug);
   if (!p) return {};
   return {
     title: `${p.name} · ${p.price}`,
-    description: `${p.tagline} ${p.summary}`,
+    description: metaDescription(`${p.tagline} ${p.summary}`),
     alternates: { canonical: `/packages/${p.slug}` },
   };
 }

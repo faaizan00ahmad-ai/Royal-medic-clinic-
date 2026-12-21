@@ -4,7 +4,8 @@ import { LegalPage } from "@/components/site/LegalPage";
 export const revalidate = 300;
 export const metadata: Metadata = {
   title: "Cancellation policy",
-  description: "How to change or cancel a Royal Medics appointment, and refunds.",
+  description:
+    "How to change or cancel a Royal Medics appointment online or by phone, notice periods and refunds.",
   alternates: { canonical: "/cancellation-policy" },
 };
 

@@ -2,8 +2,13 @@ import "server-only";
 import type { DoctorDTO, HoursDay, LocationDTO, ReviewsView, ServiceDTO } from "@/server/domain/content";
 import { minutesToHHMM } from "@/lib/time";
 import { normalisePhone } from "@/lib/format";
+import { demoAppUrl, isDemo } from "@/server/infra/demo";
 
-export const APP_URL = (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
+/** The site's public address (same rule as metadataBase in app/layout.tsx: the demo uses its Vercel URL). */
+export const APP_URL = ((isDemo() ? demoAppUrl() : process.env.APP_URL) ?? "http://localhost:3000").replace(
+  /\/$/,
+  "",
+);
 export const CLINIC_ID = `${APP_URL}/#clinic`;
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 

@@ -79,6 +79,19 @@ export function ScrollPath({
     const bpm = wrap.querySelector<HTMLElement>("[data-bpm]");
 
     let len = 1;
+    // The path measured once per build: points every STEP px of length (see build).
+    const STEP = 12;
+    let xs = new Float32Array(1);
+    let ys = new Float32Array(1);
+    const pointAt = (at: number) => {
+      const f = Math.max(0, Math.min(at / STEP, xs.length - 1));
+      const i = Math.floor(f);
+      const j = Math.min(i + 1, xs.length - 1);
+      const t = f - i;
+      const x0 = xs[i] ?? 0;
+      const y0 = ys[i] ?? 0;
+      return { x: x0 + ((xs[j] ?? x0) - x0) * t, y: y0 + ((ys[j] ?? y0) - y0) * t };
+    };
     let beatAt: number[] = [];
     let blockAt: number[] = [];
     let cur = 0;
@@ -121,29 +134,46 @@ export function ScrollPath({
       main.setAttribute("d", d);
       len = main.getTotalLength() || 1;
       if (kind !== "orb") main.style.strokeDasharray = `${len}`;
-      const atY = (yy: number) => {
+      // Measure the path once into a table (each getPointAtLength call walks the whole path, so
+      // calling it in loops or on every frame blocked the page for seconds), then answer every lookup
+      // from the table. `top` is the running maximum of y, so the search stays correct where the
+      // ECG trace dips back up.
+      const n = Math.ceil(len / STEP) + 1;
+      xs = new Float32Array(n);
+      ys = new Float32Array(n);
+      const top = new Float32Array(n);
+      let maxY = -Infinity;
+      for (let i = 0; i < n; i++) {
+        const pt = main.getPointAtLength(Math.min(len, i * STEP));
+        xs[i] = pt.x;
+        ys[i] = pt.y;
+        maxY = Math.max(maxY, pt.y);
+        top[i] = maxY;
+      }
+      const idxAtY = (yy: number) => {
         let lo = 0;
-        let hi = len;
-        for (let k = 0; k < 24; k++) {
-          const m = (lo + hi) / 2;
-          if (main.getPointAtLength(m).y < yy) lo = m;
+        let hi = n - 1;
+        while (lo < hi) {
+          const m = (lo + hi) >> 1;
+          if ((top[m] ?? Infinity) < yy) lo = m + 1;
           else hi = m;
         }
         return lo;
       };
       beatAt = beats.map((y) => {
         let best = 0;
-        let bd = 1e9;
-        for (let s = atY(y - 40); s < atY(y + 40) + 1; s += 4) {
-          const dd = Math.abs(main.getPointAtLength(s).x - W / 2);
+        let bd = Infinity;
+        const end = idxAtY(y + 40);
+        for (let i = idxAtY(y - 40); i <= end; i++) {
+          const dd = Math.abs((xs[i] ?? 0) - W / 2);
           if (dd < bd) {
             bd = dd;
-            best = s;
+            best = i;
           }
         }
-        return best / len;
+        return Math.min(1, (best * STEP) / len);
       });
-      blockAt = blocks.map((b) => atY(b.offsetTop + b.offsetHeight * 0.3) / len);
+      blockAt = blocks.map((b) => Math.min(1, (idxAtY(b.offsetTop + b.offsetHeight * 0.3) * STEP) / len));
     };
 
     // Round dots every 18px up to the orb, then nothing, so the trail only shows behind it.
@@ -154,8 +184,8 @@ export function ScrollPath({
 
     const draw = (p: number) => {
       const at = len * p;
-      const pt = main.getPointAtLength(at);
-      const ah = main.getPointAtLength(Math.min(len, at + 8));
+      const pt = pointAt(at);
+      const ah = pointAt(Math.min(len, at + 8));
       const ang = (Math.atan2(ah.y - pt.y, ah.x - pt.x) * 180) / Math.PI;
       const pos = `translate(${pt.x.toFixed(1)}px, ${pt.y.toFixed(1)}px)`;
       wrap.style.setProperty("--p", p.toFixed(4));
@@ -195,6 +225,7 @@ export function ScrollPath({
     let visible = false;
     const loop = () => {
       raf = 0;
+      if (dirty) return; // not measured yet (the near-observer builds it first)
       const box = stage.getBoundingClientRect();
       const target = clamp((window.innerHeight * 0.55 - box.top) / box.height);
       cur += (target - cur) * 0.12;
@@ -214,19 +245,37 @@ export function ScrollPath({
     });
     io.observe(stage);
     window.addEventListener("scroll", onScroll, { passive: true });
-    const ro = new ResizeObserver(() => {
+    // Build (measure) the path only once the reader is within a screen of it, and again after a
+    // resize: sections far down the page cost nothing while the page loads.
+    let near = false;
+    let dirty = true;
+    const ensureBuilt = () => {
+      if (!dirty || !near) return false;
       build();
-      kick();
+      dirty = false;
+      return true;
+    };
+    const ro = new ResizeObserver(() => {
+      dirty = true;
+      if (ensureBuilt()) kick();
     });
     ro.observe(stage);
-    build();
-    // Start where the reader already is (e.g. after a reload part-way down).
-    const box = stage.getBoundingClientRect();
-    cur = clamp((window.innerHeight * 0.55 - box.top) / box.height);
-    draw(cur);
+    const nearIo = new IntersectionObserver(
+      (entries) => {
+        near = entries.some((e) => e.isIntersecting);
+        if (!ensureBuilt()) return;
+        // Start where the reader already is (e.g. after a reload part-way down).
+        const box = stage.getBoundingClientRect();
+        cur = clamp((window.innerHeight * 0.55 - box.top) / box.height);
+        draw(cur);
+      },
+      { rootMargin: "100% 0px" },
+    );
+    nearIo.observe(stage);
 
     return () => {
       io.disconnect();
+      nearIo.disconnect();
       ro.disconnect();
       window.removeEventListener("scroll", onScroll);
       if (raf) cancelAnimationFrame(raf);

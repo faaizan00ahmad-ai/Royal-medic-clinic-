@@ -17,7 +17,7 @@ const HOW = [
 export const metadata: Metadata = {
   title: "Health check packages and treatments",
   description:
-    "Health check packages, women's and men's screening, heart tests, skin assessment, STI screening, minor injuries and IV therapy at Royal Medics. Clear prices, explained by a doctor.",
+    "Health checks, screening, heart tests, skin assessment, STI clinic, minor injuries and IV therapy at Royal Medics, Waterford, with clear prices.",
   alternates: { canonical: "/packages" },
 };
 
