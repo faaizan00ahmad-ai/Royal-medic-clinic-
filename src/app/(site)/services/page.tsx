@@ -12,7 +12,7 @@ export const revalidate = 300;
 export const metadata: Metadata = {
   title: "Services",
   description:
-    "GP consultations, urgent care, screening, women's and men's health, blood tests and more at Royal Medics, Barronstrand Street, Waterford.",
+    "GP consultations, urgent care, screening, women's and men's health, blood tests and more from our GPs and consultants at Royal Medics, Dublin.",
   alternates: { canonical: "/services" },
 };
 

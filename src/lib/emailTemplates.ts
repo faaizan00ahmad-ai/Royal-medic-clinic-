@@ -56,7 +56,7 @@ export const DEFAULT_TEMPLATES: Record<TemplateKind, { subject: string; body: st
   },
   REMINDER_2H: {
     subject: "Your appointment is today at {when}",
-    body: "Hello {name},\n\nSee you today at {when} for your {service}.\nWe are on the first floor, above Careline Pharmacy. Directions: {directions}\n\nRunning late? Call {clinicPhone}.",
+    body: "Hello {name},\n\nSee you today at {when} for your {service}.\nAddress: {address}. Directions: {directions}\n\nRunning late? Call {clinicPhone}.",
   },
   RESCHEDULED: {
     subject: "Your appointment has moved to {when}",
@@ -108,11 +108,11 @@ export const SAMPLE_VALUES: Record<Placeholder, string> = {
   doctor: "Dr Khalid Siddig",
   ref: "RM-7K3Q9P",
   link: "https://www.royalclinicmedics.ie/appointment/…",
-  address: "First Floor, above Careline Pharmacy, 29 Barronstrand Street, Waterford X91 W68E",
-  directions: "https://www.google.com/maps/dir/?api=1&destination=29+Barronstrand+Street+Waterford",
+  address: "Dublin (clinic address to be confirmed)",
+  directions: "https://www.google.com/maps/search/?api=1&query=Royal+Medics+Clinic+Dublin",
   clinicPhone: "051 876531",
   code: "123456",
-  payment: "€60 to pay at the clinic",
+  payment: "€65 to pay at the clinic",
   instructions: "",
   bookAgain: "https://www.royalclinicmedics.ie/book?again=…",
 };

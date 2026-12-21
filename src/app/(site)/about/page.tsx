@@ -11,20 +11,22 @@ import { DoorReveal } from "@/components/motion/DoorReveal";
 
 export const revalidate = 300;
 
-export async function generateMetadata(): Promise<Metadata> {
-  const d = (await getDoctors())[0];
-  return {
-    title: {
-      absolute: d
-        ? `${d.name}, GP Waterford · MRCGP MICGP · Royal Medics`
-        : "About Royal Medics, GP Waterford",
-    },
-    description: d
-      ? `Meet ${d.name}, GP${d.imcNumber ? ` (Medical Council reg. no. ${d.imcNumber})` : ""}. ${d.qualifications}. Royal Medics Clinic, Barronstrand Street, Waterford.`
-      : "About Royal Medics Clinic, Barronstrand Street, Waterford.",
-    alternates: { canonical: "/about" },
-  };
-}
+export const metadata: Metadata = {
+  title: { absolute: "About Royal Medics · Our Medical Team · Dublin" },
+  description:
+    "Royal Medics, Dublin: a multidisciplinary medical team of GPs and consultants across specialties, bringing primary and specialist care under one roof.",
+  alternates: { canonical: "/about" },
+};
+
+/** Specialties named in the client's service and price list (Dec 2026). */
+const TEAM_AREAS: [string, string][] = [
+  ["General practice", "Consultations, urgent care, screening and follow-up"],
+  ["Cardiology", "Consultant assessment, ECG, echo and heart monitoring"],
+  ["Endocrinology", "Diabetes, thyroid and hormone care"],
+  ["Dermatology", "Skin, hair and nail conditions"],
+  ["Women's and men's health", "Screening and care at every stage of life"],
+  ["Sexual health", "Confidential testing and treatment"],
+];
 
 export default async function AboutPage() {
   const [doctors, story, quals, memberships, soon, gallery] = await Promise.all([
@@ -41,9 +43,24 @@ export default async function AboutPage() {
         <p className="eyebrow">Our story</p>
         <h1>About Royal Medics</h1>
         <p className="lead">
-          A dedicated general practice in Waterford city, committed to compassionate, evidence-based medicine
-          for every patient.
+          A private medical clinic in Dublin, bringing GPs and consultants across a range of specialties
+          together under one roof, with compassionate, evidence-based care for every patient.
         </p>
+
+        <h2 style={{ marginTop: "var(--s-32)" }}>Our medical team</h2>
+        <p className="mut" style={{ maxWidth: "70ch" }}>
+          Royal Medics is a multidisciplinary team. Our GPs and consultants work together, so you see the
+          right clinician for your concern and your care stays joined up. Every doctor is registered with the
+          Irish Medical Council.
+        </p>
+        <ul className="teamareas" aria-label="Areas our team covers">
+          {TEAM_AREAS.map(([t, d]) => (
+            <li key={t}>
+              <b>{t}</b>
+              <small>{d}</small>
+            </li>
+          ))}
+        </ul>
 
         {doctors.map((d) => (
           <div className="card doc doccard" key={d.id} id={d.slug} style={{ marginTop: "var(--s-32)" }}>
@@ -136,7 +153,7 @@ export default async function AboutPage() {
             ))}
           </div>
           <div className="card">
-            <h2>Qualifications</h2>
+            <h2>{doctors[0] ? `${doctors[0].name}: qualifications` : "Qualifications"}</h2>
             {quals.map((q, i) => (
               <div
                 className="li"
@@ -152,7 +169,7 @@ export default async function AboutPage() {
             ))}
           </div>
           <div className="card">
-            <h2>Memberships</h2>
+            <h2>{doctors[0] ? `${doctors[0].name}: memberships` : "Memberships"}</h2>
             {memberships.map((m, i) => (
               <div
                 className="li"
@@ -173,9 +190,10 @@ export default async function AboutPage() {
                 +
               </div>
               <div>
-                <h2>More doctors joining soon</h2>
+                <h2>More of our team</h2>
                 <p className="mut small" style={{ margin: "4px 0 0" }}>
-                  We are expanding our team to serve you better.
+                  Profiles of our other GPs and consultants are being added, each with their specialty,
+                  qualifications and Medical Council registration number.
                 </p>
               </div>
             </div>
@@ -213,16 +231,16 @@ export default async function AboutPage() {
               <div>
                 <h3>{gallery[0]?.caption || "Our waiting area"}</h3>
                 <p className="mut">
-                  We are on the first floor above Careline Pharmacy on Barronstrand Street, in the pedestrian
-                  centre of Waterford. Access is by stairs: if you need help, phone before your visit and we
-                  will make arrangements.
+                  We are finalising our clinic premises in Dublin and will publish the full address, access
+                  details and directions before we open. If you need help with access, phone us and we will
+                  make arrangements.
                 </p>
                 <div className="row">
                   <Link className="btn" href="/book">
                     Book an appointment
                   </Link>
                   <Link className="btn ghost" href="/contact">
-                    Directions and hours
+                    Contact and hours
                   </Link>
                 </div>
               </div>

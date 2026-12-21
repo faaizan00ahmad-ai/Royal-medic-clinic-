@@ -33,7 +33,7 @@ const NAV: NavItem[] = [
       { href: "/services", label: "All services", desc: "GP care, assessments and specialist services" },
       { href: "/book", label: "Book online", desc: "Pick a free time in a few taps" },
       {
-        href: "/evening-weekend-gp-waterford",
+        href: "/evening-weekend-gp-dublin",
         label: "Evening and weekend GP",
         desc: "After work and at weekends",
       },
@@ -142,7 +142,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
                   <Link href="/packages">Health check packages</Link>
                 </li>
                 <li>
-                  <Link href="/evening-weekend-gp-waterford">Evening and weekend GP</Link>
+                  <Link href="/evening-weekend-gp-dublin">Evening and weekend GP</Link>
                 </li>
               </ul>
             </div>

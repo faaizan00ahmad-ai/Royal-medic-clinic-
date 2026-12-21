@@ -121,7 +121,7 @@ export function PatientForm({
         {field("town", "Town or city", { auto: "address-level2" })}
         {field("eircode", "Eircode", {
           auto: "postal-code",
-          hint: "e.g. X91 W68E. Don't know it? Look it up free at finder.eircode.ie",
+          hint: "e.g. D02 AB12. Don't know it? Look it up free at finder.eircode.ie",
         })}
       </div>
 

@@ -83,11 +83,11 @@ export const ReviewsSettingsSchema = z.object({
 export type ReviewsSettings = z.infer<typeof ReviewsSettingsSchema>;
 
 export const SeoSettingsSchema = z.object({
-  defaultTitle: z.string().default("GP Waterford City Centre · Evening Clinics · Royal Medics"),
+  defaultTitle: z.string().default("Private GP & Specialists Dublin · Royal Medics"),
   defaultDescription: z
     .string()
     .default(
-      "Private GP on Barronstrand Street, Waterford. Book online and see the price first. Friday and Saturday evening clinics until 10pm.",
+      "Private GP and consultant-led care in Dublin from a multidisciplinary medical team. See the price first and book online. Friday and Saturday evening clinics.",
     ),
 });
 export type SeoSettings = z.infer<typeof SeoSettingsSchema>;

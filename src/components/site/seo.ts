@@ -1,5 +1,6 @@
 import "server-only";
 import type { DoctorDTO, HoursDay, LocationDTO, ReviewsView, ServiceDTO } from "@/server/domain/content";
+import { addressPending } from "@/server/domain/content";
 import { minutesToHHMM } from "@/lib/time";
 import { normalisePhone } from "@/lib/format";
 import { demoAppUrl, isDemo } from "@/server/infra/demo";
@@ -25,10 +26,15 @@ export function clinicJsonLd(l: LocationDTO, hours: HoursDay[], reviews: Reviews
     email: l.email,
     address: {
       "@type": "PostalAddress",
-      streetAddress: [l.addressLine1, l.addressLine2].filter(Boolean).join(", "),
+      // No street or Eircode until the Dublin premises are confirmed (addressPending).
+      ...(addressPending(l)
+        ? {}
+        : {
+            streetAddress: [l.addressLine1, l.addressLine2].filter(Boolean).join(", "),
+            postalCode: l.eircode,
+          }),
       addressLocality: l.town,
-      addressRegion: "Co. Waterford",
-      postalCode: l.eircode,
+      addressRegion: l.county ?? "Co. Dublin",
       addressCountry: "IE",
     },
     ...(l.lat && l.lng ? { geo: { "@type": "GeoCoordinates", latitude: l.lat, longitude: l.lng } } : {}),
@@ -40,7 +46,7 @@ export function clinicJsonLd(l: LocationDTO, hours: HoursDay[], reviews: Reviews
         closes: minutesToHHMM(Math.min(e, 1439)),
       })),
     ),
-    priceRange: "€30–€250",
+    priceRange: "€25–€450",
     currenciesAccepted: "EUR",
     medicalSpecialty: "PrimaryCare",
     isAcceptingNewPatients: true,

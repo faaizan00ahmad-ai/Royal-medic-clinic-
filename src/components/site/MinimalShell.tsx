@@ -1,6 +1,6 @@
 import { Logo } from "@/components/site/Logo";
 import { Icon } from "@/components/ui/Icon";
-import { getLocation } from "@/server/domain/content";
+import { addressLine, getLocation } from "@/server/domain/content";
 import { paymentsAreMocked } from "@/server/domain/payments";
 import { telHref } from "@/lib/format";
 import { isDemo } from "@/server/infra/demo";
@@ -33,8 +33,7 @@ export async function MinimalShell({ children }: { children: React.ReactNode }) 
         </main>
         <footer className="site">
           <p className="fine">
-            {location.name}, {location.addressLine1}, {location.addressLine2}, {location.town}{" "}
-            {location.eircode}
+            {location.name}, {addressLine(location)}
           </p>
           <p className="fine">
             <b style={{ color: "var(--ink)" }}>This service is not for emergencies.</b> In an emergency call

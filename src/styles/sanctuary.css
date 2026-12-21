@@ -862,6 +862,29 @@ body:has(.sanct) {
   line-height: 1.65;
   max-width: 680px;
 }
+.sx-doc .sx-disc {
+  list-style: none;
+  margin: 14px 0 16px;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sx-doc .sx-disc li {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--brand);
+  background: var(--sage-l);
+  padding: 6px 12px;
+  border-radius: 99px;
+}
+.sx-doc .sx-docname {
+  margin: 0 0 10px;
+  color: var(--mut);
+}
+.sx-doc .sx-docname b {
+  color: var(--ink);
+}
 .sx-doc .row {
   display: flex;
   flex-wrap: wrap;
@@ -3494,4 +3517,25 @@ body:has(.sanct) {
   to {
     background-position: -100% 0;
   }
+}
+
+/* About: areas the medical team covers */
+.teamareas {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+.teamareas li {
+  display: grid;
+  gap: 4px;
+  background: #fff;
+  border: 1px solid var(--line, #e3e8ef);
+  border-radius: 14px;
+  padding: 14px 16px;
+}
+.teamareas small {
+  color: var(--mut);
 }

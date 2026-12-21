@@ -57,11 +57,11 @@ const APP_URL = (isDemo() ? demoAppUrl() : process.env.APP_URL) ?? "http://local
 export const metadata: Metadata = {
   metadataBase: new URL(APP_URL),
   title: {
-    default: "GP Waterford City Centre · Evening Clinics · Royal Medics",
-    template: "%s | Royal Medics Waterford",
+    default: "Private GP & Specialists Dublin · Royal Medics",
+    template: "%s | Royal Medics Dublin",
   },
   description:
-    "Private GP on Barronstrand Street, Waterford. Book online and see the price first. Friday and Saturday evening clinics until 10pm.",
+    "Private GP and consultant-led care in Dublin from a multidisciplinary medical team. See the price first and book online. Friday and Saturday evening clinics.",
   applicationName: "Royal Medics",
   openGraph: { type: "website", locale: "en_IE", siteName: "Royal Medics Clinic", images: ["/brand/og.png"] },
   formatDetection: { telephone: false },

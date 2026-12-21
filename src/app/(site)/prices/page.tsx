@@ -7,7 +7,7 @@ import Link from "next/link";
 
 export const revalidate = 300;
 export const metadata: Metadata = {
-  title: { absolute: "GP Prices Waterford · Consultations & Tests · Royal Medics" },
+  title: { absolute: "Prices · GP, Consultants & Tests · Royal Medics Dublin" },
   description:
     "Clear prices for every service before you book: GP consultation, blood tests, medicals and screening packages. Pay online or at the clinic.",
   alternates: { canonical: "/prices" },
@@ -44,7 +44,8 @@ export default async function PricesPage() {
       <p className="eyebrow">Transparent pricing</p>
       <h1>Prices</h1>
       <p className="lead">
-        Clear fees, no hidden costs. Search the list or tap Book. Evening appointments are the same price.
+        Clear fees, no hidden costs. Search the list or tap Book. Weekend appointments have their own rate,
+        shown below.
       </p>
       <p className="note" style={{ marginTop: 14 }}>
         <b>Medical card or GP visit card?</b> Please phone the clinic before booking so we can confirm the

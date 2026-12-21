@@ -112,7 +112,12 @@ const nextConfig: NextConfig = {
     return [
       ...old.map(([source, destination]) => ({ source, destination, permanent: true })),
       { source: "/doctors", destination: "/about", permanent: true },
-      { source: "/evening-gp", destination: "/evening-weekend-gp-waterford", permanent: true },
+      { source: "/evening-gp", destination: "/evening-weekend-gp-dublin", permanent: true },
+      {
+        source: "/evening-weekend-gp-waterford",
+        destination: "/evening-weekend-gp-dublin",
+        permanent: true,
+      },
     ];
   },
 };

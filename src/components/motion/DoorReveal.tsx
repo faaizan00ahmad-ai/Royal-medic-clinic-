@@ -28,7 +28,7 @@ export function DoorReveal() {
         {/* eslint-enable @next/next/no-img-element */}
         {/* On the closed doors: a welcome, so the section never reads as photos only. Fades as they open. */}
         <div className="s3-doortxt" aria-hidden="true">
-          <p className="eyebrow">Royal Medics · Waterford</p>
+          <p className="eyebrow">Royal Medics · Dublin</p>
           <p className="s3-doorh">
             Welcome. <em>Step inside.</em>
           </p>

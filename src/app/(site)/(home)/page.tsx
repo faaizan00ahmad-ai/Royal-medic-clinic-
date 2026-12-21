@@ -17,6 +17,7 @@ import { DoorReveal } from "@/components/motion/DoorReveal";
 import { ScrollPath } from "@/components/motion/ScrollPath";
 import {
   addressLine,
+  addressPending,
   directionsUrl,
   getBookableServices,
   getClinicHours,
@@ -45,6 +46,16 @@ export async function generateMetadata(): Promise<Metadata> {
  * "consultant-led" must stay true: consultants must lead the specialist pathways before launch
  * (the admin dashboard warns until a consultant is added).
  */
+/** Specialties named in the client's service and price list (Dec 2026). */
+const TEAM_AREAS = [
+  "General practice",
+  "Cardiology",
+  "Endocrinology and diabetes",
+  "Dermatology",
+  "Women's and men's health",
+  "Sexual health",
+];
+
 const CHANNEL: Record<string, string> = { IN_PERSON: "In person", PHONE: "Phone", VIDEO: "Video" };
 
 const THREE = [
@@ -90,6 +101,7 @@ export default async function HomePage() {
     getReviews(),
     getFaqs(),
   ]);
+  const pending = addressPending(location);
   const main = services[0];
   const doctor = doctors[0];
   const phone = location.phones[0] ?? "";
@@ -352,7 +364,7 @@ export default async function HomePage() {
           </figure>
         </section>
 
-        {/* 7. Doctors. */}
+        {/* 7. Medical team (client, 21 Dec 2026: Dr Khalid is one of several doctors). */}
         {doctor ? (
           <section className="sx-sec" aria-labelledby="doc-t">
             <div className="sx-doc">
@@ -370,10 +382,20 @@ export default async function HomePage() {
                 </span>
               )}
               <div>
-                <p className="eyebrow">Our doctors</p>
-                <h2 id="doc-t">{doctor.name}</h2>
-                <p className="mut" style={{ margin: "4px 0 12px" }}>
-                  {doctor.title}
+                <p className="eyebrow">Our medical team</p>
+                <h2 id="doc-t">GPs and consultants, one team</h2>
+                <p className="dbio">
+                  Royal Medics brings together GPs and consultants across a range of specialties. You see the
+                  right clinician for your concern, and your care stays joined up from first visit to
+                  follow-up.
+                </p>
+                <ul className="sx-disc" aria-label="Areas our team covers">
+                  {TEAM_AREAS.map((a) => (
+                    <li key={a}>{a}</li>
+                  ))}
+                </ul>
+                <p className="sx-docname">
+                  <b>{doctor.name}</b> · {doctor.title}
                   {doctor.qualifications ? ` · ${doctor.qualifications}` : ""}
                 </p>
                 {doctor.imcNumber ? (
@@ -381,13 +403,12 @@ export default async function HomePage() {
                     <Icon name="lock" size={14} /> Irish Medical Council registration no. {doctor.imcNumber}
                   </p>
                 ) : null}
-                {doctor.bio ? <p className="dbio">{doctor.bio}</p> : null}
                 <div className="row">
                   <Link className="btn" href="/book">
-                    Book with {doctor.name.replace(/^Dr\.?\s+/, "Dr ")}
+                    Book an appointment
                   </Link>
                   <Link className="btn ghost" href="/about">
-                    About our team
+                    Meet our medical team
                   </Link>
                 </div>
               </div>
@@ -408,21 +429,24 @@ export default async function HomePage() {
             <div className="card">
               <p className="eyebrow">Find us</p>
               <h2 id="loc-t" style={{ margin: "10px 0 6px" }}>
-                {location.addressLine1}
+                {pending ? location.town : location.addressLine1}
               </h2>
               <p className="mut" style={{ margin: "0 0 16px" }}>
-                {location.addressLine2 ? `${location.addressLine2}, ` : ""}
-                {location.town} {location.eircode}
+                {pending
+                  ? `${location.addressLine1}. Call or email us in the meantime.`
+                  : `${location.addressLine2 ? `${location.addressLine2}, ` : ""}${location.town} ${location.eircode}`}
               </p>
               <div className="row" style={{ marginBottom: 20, display: "flex", gap: 8, flexWrap: "wrap" }}>
-                <a
-                  className="btn ghost sm"
-                  href={directionsUrl(location)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <Icon name="map" /> Directions
-                </a>
+                {pending ? null : (
+                  <a
+                    className="btn ghost sm"
+                    href={directionsUrl(location)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <Icon name="map" /> Directions
+                  </a>
+                )}
                 {phone ? (
                   <a className="btn ghost sm" href={telHref(phone)}>
                     <Icon name="phone" /> {phone}
@@ -436,6 +460,7 @@ export default async function HomePage() {
               src={mapsEmbedUrl(location)}
               address={addressLine(location)}
               directions={directionsUrl(location)}
+              pending={pending}
             />
           </div>
         </section>

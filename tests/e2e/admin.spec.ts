@@ -119,10 +119,12 @@ test.describe("signed in", () => {
     const label = (await btn.getAttribute("aria-label"))!;
     const service = label.split(":")[0]!;
     await btn.click();
-    const after = page.getByRole("button", { name: `${service}: enquire only. Switch` });
+    const after = page.getByRole("button", { name: `${service}: enquire only. Switch`, exact: true });
     await expect(after).toBeVisible({ timeout: 15_000 });
     await after.click();
-    await expect(page.getByRole("button", { name: `${service}: bookable online. Switch` })).toBeVisible({
+    await expect(
+      page.getByRole("button", { name: `${service}: bookable online. Switch`, exact: true }),
+    ).toBeVisible({
       timeout: 15_000,
     });
   });

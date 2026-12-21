@@ -11,7 +11,7 @@ export const revalidate = 300;
 export const metadata: Metadata = {
   title: "FAQs",
   description:
-    "Answers to common questions about booking, prices, medical cards, evening clinics and privacy at Royal Medics, Waterford.",
+    "Answers to common questions about booking, prices, medical cards, evening clinics and privacy at Royal Medics, Dublin.",
   alternates: { canonical: "/faqs" },
 };
 

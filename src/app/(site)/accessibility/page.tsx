@@ -5,7 +5,7 @@ export const revalidate = 300;
 export const metadata: Metadata = {
   title: "Accessibility",
   description:
-    "Getting to Royal Medics Clinic in Waterford (access, stairs, help on arrival) and using this website.",
+    "Getting to Royal Medics Clinic in Dublin (access and help on arrival) and using this website with a keyboard or screen reader.",
   alternates: { canonical: "/accessibility" },
 };
 

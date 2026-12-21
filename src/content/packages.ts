@@ -128,7 +128,7 @@ export const PACKAGES: Pkg[] = [
     name: "Basic Health Check",
     tagline: "The essential check-up, with time to talk.",
     duration: "30 minutes",
-    price: "€200",
+    price: "€199",
     summary: "Blood pressure, BMI, essential blood tests and a full physical examination.",
     intro: [
       "A straightforward way to understand where your health stands today. In 30 minutes we check the essentials, take your blood tests and examine you thoroughly.",
@@ -173,7 +173,7 @@ export const PACKAGES: Pkg[] = [
     name: "Classic Health Check",
     tagline: "A more complete picture of your health.",
     duration: "45 minutes",
-    price: "€385",
+    price: "€299",
     summary: "Everything in Basic, plus kidney, liver, thyroid, bone, vitamin and hormone tests.",
     intro: [
       "Everything in the Basic Health Check, with a wider range of blood tests that look at how your kidneys, liver, thyroid and bones are working, along with key vitamins and hormones.",
@@ -221,7 +221,7 @@ export const PACKAGES: Pkg[] = [
     name: "Gold Health Check",
     tagline: "Our most thorough health assessment.",
     duration: "45 minutes",
-    price: "€550",
+    price: "€449",
     summary: "Everything in Basic and Classic, plus 24-hour blood pressure monitoring.",
     intro: [
       "Our most complete health check. It includes everything in the Basic and Classic packages, together with 24-hour blood pressure monitoring for a true picture of your blood pressure through a normal day and night.",
@@ -268,7 +268,7 @@ export const PACKAGES: Pkg[] = [
     name: "Female Health Screening",
     tagline: "Comprehensive screening for women of every age.",
     duration: "1 hour",
-    price: "€320",
+    price: "€299",
     summary: "A full medical, a detailed blood panel including hormones, and personal advice.",
     intro: [
       "A thorough, unhurried health screen designed around women's health. We look at your history, lifestyle and symptoms, examine you, and run a detailed panel of blood tests including a full hormone profile.",
@@ -329,7 +329,7 @@ export const PACKAGES: Pkg[] = [
     name: "Male Health Screening",
     tagline: "Confidential, thorough screening for men of every age.",
     duration: "1 hour",
-    price: "€320",
+    price: "€299",
     summary: "Examination, a full blood panel including PSA, and a confidential conversation.",
     intro: [
       "Many men put off talking about their health. This screen gives you a confidential, supportive space to discuss any concern and a thorough check from head to toe.",
@@ -398,8 +398,8 @@ export const PACKAGES: Pkg[] = [
     name: "Echocardiogram",
     tagline: "A clear view of your heart's structure and function.",
     duration: "Procedure and results",
-    price: "€650",
-    summary: "A painless ultrasound scan of the heart, including the procedure and your results.",
+    price: "€250",
+    summary: "A painless ultrasound scan of the heart, including the written report and your results.",
     intro: [
       "An echocardiogram (cardiac ultrasound) uses sound waves to create moving pictures of your heart. It shows the heart's chambers and valves and how well it is pumping, without needles or radiation.",
       "It can find conditions such as valve problems, an enlarged heart or reduced pumping, sometimes before they cause symptoms, so that care can start early.",
@@ -438,6 +438,9 @@ export const PACKAGES: Pkg[] = [
         a: "No. An echocardiogram uses ultrasound, the same technology used in pregnancy scans.",
       },
     ],
+    notes: [
+      "The price includes the scan and the written report. A consultant cardiology consultation is separate (€230), or choose Consultant Cardiology + ECG + Echo (from €450).",
+    ],
     related: ["24-hour-blood-pressure-monitor", "gold-health-check"],
   },
   {
@@ -447,7 +450,7 @@ export const PACKAGES: Pkg[] = [
     name: "24-Hour Blood Pressure Monitor",
     tagline: "Your true blood pressure, through a normal day and night.",
     duration: "Worn for 24 hours",
-    price: "€250",
+    price: "€100",
     summary: "Continuous monitoring to see how your blood pressure changes through the day.",
     intro: [
       "A single reading in a clinic does not always tell the whole story. A small monitor and cuff record your blood pressure automatically over 24 hours while you go about your normal day, including while you sleep.",
@@ -531,7 +534,7 @@ export const PACKAGES: Pkg[] = [
     name: "STD/STI Clinic",
     tagline: "Full STI screening, with prompt examination and treatment and no waiting time.",
     duration: "45 minutes",
-    price: "€250",
+    price: "€180",
     summary: "Blood tests and swabs, examination if needed, and prompt treatment.",
     intro: [
       "A full, confidential sexual health screen with blood tests and swabs. If you have symptoms, a doctor examines you and, where needed, starts treatment without delay.",

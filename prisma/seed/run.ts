@@ -8,6 +8,7 @@ import { randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
 import type { PrismaClient, Prisma } from "../../src/generated/prisma/client";
 import { CATEGORIES, FAQS, SERVICES } from "./catalogue";
+import { applyDublinUpdate, DUBLIN_ACCESSIBILITY } from "./dublin-update";
 import { irishPublicHolidays } from "../../src/lib/irishHolidays";
 import { DraftFileSchema, draftToContent } from "../../src/lib/schemas/questionnaire";
 import { DEFAULT_TEMPLATES, type TemplateKind } from "../../src/lib/emailTemplates";
@@ -54,18 +55,19 @@ export async function runSeed(db: PrismaClient, opts: SeedOptions): Promise<void
     create: {
       slug: "waterford",
       name: "Royal Medics Clinic",
-      addressLine1: "First Floor, above Careline Pharmacy",
-      addressLine2: "29 Barronstrand Street",
-      town: "Waterford",
-      county: "Co. Waterford",
-      eircode: "X91 W68E",
+      // Dublin premises still being agreed (client, 21 Dec 2026): the admin adds the full address and
+      // Eircode once known; until then pages show "Dublin" and hide directions.
+      addressLine1: "Clinic address to be confirmed",
+      addressLine2: null,
+      town: "Dublin",
+      county: "Co. Dublin",
+      eircode: "",
       phones: ["051 876531", "051 844138"],
       email: "info@royalclinicmedics.ie",
-      lat: 52.2603,
-      lng: -7.1105,
+      lat: null,
+      lng: null,
       googlePlaceId: opts.googlePlaceId || null,
-      accessibility:
-        "We are on the first floor, above Careline Pharmacy, on pedestrianised Barronstrand Street in the city centre. Access is by stairs. If you need help with access, please phone before your visit and we will make arrangements. Nearest parking: city centre car parks (Bachelors Walk, The Quay).",
+      accessibility: DUBLIN_ACCESSIBILITY,
     },
   });
 
@@ -155,7 +157,8 @@ export async function runSeed(db: PrismaClient, opts: SeedOptions): Promise<void
       },
     });
     // Every clinical service is linked to the doctor so the admin can switch on online booking later.
-    if (s.category !== "care")
+    // Consultant clinics are not linked to the GP: each consultant is added on the Doctors page.
+    if (s.category !== "care" && s.category !== "consultants")
       await db.doctorService.upsert({
         where: { doctorId_serviceId: { doctorId: doctor.id, serviceId: row.id } },
         update: {},
@@ -187,6 +190,7 @@ export async function runSeed(db: PrismaClient, opts: SeedOptions): Promise<void
   }
 
   // ── FAQs, content blocks, templates ──
+  // (After the FAQ/content/template creates below, older databases are brought up to date.)
   if ((await db.faq.count()) === 0)
     await db.faq.createMany({
       data: FAQS.map(([question, answer], i) => ({ question, answer, sort: i * 10 })),
@@ -203,6 +207,8 @@ export async function runSeed(db: PrismaClient, opts: SeedOptions): Promise<void
       update: {},
       create: { kind, channel: "EMAIL", locale: "en", ...DEFAULT_TEMPLATES[kind] },
     });
+
+  await applyDublinUpdate(db, log);
 
   // ── Questionnaires from the draft file ──
   const draft = DraftFileSchema.parse(
