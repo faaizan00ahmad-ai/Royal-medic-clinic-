@@ -103,7 +103,8 @@ body:has(.sanct) {
 /* Full-width hero pages. :has() keeps this right even when the cached HTML was rendered without the
    "home" class (the class comes from the URL on the client). */
 .sanct .shell.home main,
-.sanct .shell main:has(> .sx-hero) {
+.sanct .shell main:has(> .sx-hero),
+.sanct .shell main:has(> .page-loading.full) {
   max-width: none;
   padding: 0 0 var(--sec);
 }
@@ -3424,8 +3425,12 @@ body:has(.sanct) {
 }
 
 /* Page loading skeleton (src/app/(site)/loading.tsx) */
+.page-loading.full {
+  padding-inline: clamp(16px, 4vw, 56px);
+}
 .page-loading {
-  min-height: 70vh;
+  /* Taller than the screen, so the footer stays below the fold until the page arrives. */
+  min-height: 100vh;
   display: grid;
   align-content: start;
   gap: 18px;
