@@ -1,7 +1,7 @@
 import { Logo } from "@/components/site/Logo";
 import { Icon } from "@/components/ui/Icon";
 import { addressLine, getLocation } from "@/server/domain/content";
-import { paymentsAreMocked } from "@/server/domain/payments";
+import { onlinePaymentsEnabled, paymentsAreMocked } from "@/server/domain/payments";
 import { telHref } from "@/lib/format";
 import { isDemo } from "@/server/infra/demo";
 
@@ -11,7 +11,7 @@ export async function MinimalShell({ children }: { children: React.ReactNode }) 
   const phone = location.phones[0] ?? "";
   return (
     <div className="sanct">
-      {paymentsAreMocked() && !isDemo() ? (
+      {paymentsAreMocked() && onlinePaymentsEnabled() && !isDemo() ? (
         <div className="testbar" role="status">
           TEST MODE: payments are simulated and no money is taken.
         </div>

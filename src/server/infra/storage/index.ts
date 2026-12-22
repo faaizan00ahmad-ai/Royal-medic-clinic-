@@ -80,8 +80,9 @@ function supabaseStorage(client: Pick<SupabaseClient, "storage">): Storage {
 }
 
 /**
- * CLIENT DEMO: Vercel Blob (private store) when BLOB_READ_WRITE_TOKEN is set, so uploads are
- * shared by every server instance. Files are already encrypted before they reach storage.
+ * Vercel Blob (private store) when BLOB_READ_WRITE_TOKEN is set and Supabase is not: the client
+ * demo and a live deployment on the free Vercel + Neon stack. Uploads are shared by every server
+ * instance. Files are already encrypted before they reach storage.
  */
 const vercelBlob: Storage = {
   async putPrivate(key, data) {
@@ -104,7 +105,9 @@ const vercelBlob: Storage = {
     await blobDel(`private/${key}`);
   },
   async putPublic() {
-    throw new Error("Public media uploads are not available in the demo");
+    throw new Error(
+      "Public media uploads need Supabase Storage; the private Blob store keeps patient files only",
+    );
   },
 };
 
@@ -119,7 +122,7 @@ export function storage(): Storage {
             auth: { persistSession: false, autoRefreshToken: false },
           }),
         )
-      : isDemo() && process.env.BLOB_READ_WRITE_TOKEN
+      : process.env.BLOB_READ_WRITE_TOKEN
         ? vercelBlob
         : localDisk;
   return instance;

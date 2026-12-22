@@ -6,7 +6,7 @@ import { Icon } from "@/components/ui/Icon";
 import { requireStaff } from "../_lib/auth";
 import { can, ROLE_LABELS, type Permission } from "@/server/domain/staff/permissions";
 import { countNewEnquiries } from "@/server/domain/enquiries";
-import { paymentsAreMocked } from "@/server/domain/payments";
+import { onlinePaymentsEnabled, paymentsAreMocked } from "@/server/domain/payments";
 import { initials } from "@/lib/format";
 import { logoutAction } from "../login/actions";
 import { DiaryPoller } from "../_lib/DiaryPoller";
@@ -99,7 +99,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
                 ? "sign-in without 2-step verification"
                 : "DEV MODE: 2FA and password policy relaxed"
               : null,
-            paymentsAreMocked() ? "payments simulated" : null,
+            paymentsAreMocked()
+              ? onlinePaymentsEnabled()
+                ? "payments simulated"
+                : "online payments off: patients pay at the clinic"
+              : null,
             isDemo() ? "no emails sent" : null,
           ]
             .filter(Boolean)

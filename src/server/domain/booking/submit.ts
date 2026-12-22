@@ -28,7 +28,7 @@ import { PatientInputSchema, type PatientInput } from "@/lib/schemas/patient";
 import { audit as auditLog } from "../audit";
 import { resolveForService } from "../questionnaires/resolve";
 import { enqueueConfirmation, manageUrl } from "../notifications";
-import { startCheckout } from "../payments";
+import { onlinePaymentsEnabled, startCheckout } from "../payments";
 import { paymentProvider } from "../payments/provider";
 
 export interface SubmitContext {
@@ -114,6 +114,7 @@ export async function submitBooking(input: BookingSubmit, ctx: SubmitContext): P
   if (medicalCard || price === 0) choice = "CLINIC"; // medical-card path never charges online
   if (hold.service.paymentMode === "CLINIC_ONLY") choice = "CLINIC";
   if (hold.service.paymentMode === "ONLINE_ONLY" && !medicalCard && price > 0) choice = "ONLINE";
+  if (!onlinePaymentsEnabled()) choice = "CLINIC"; // live without Stripe: pay at the clinic
 
   let deviceToken: string | undefined;
   const appointmentId = await db.$transaction(async (tx) => {

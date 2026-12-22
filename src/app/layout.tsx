@@ -65,8 +65,8 @@ export const metadata: Metadata = {
   applicationName: "Royal Medics",
   openGraph: { type: "website", locale: "en_IE", siteName: "Royal Medics Clinic", images: ["/brand/og.png"] },
   formatDetection: { telephone: false },
-  // CLIENT DEMO: keep the demo out of search engines.
-  ...(isDemo() ? { robots: { index: false, follow: false } } : {}),
+  // CLIENT DEMO, or a live site before launch (SITE_NOINDEX=true): keep it out of search engines.
+  ...(isDemo() || process.env.SITE_NOINDEX === "true" ? { robots: { index: false, follow: false } } : {}),
 };
 
 export const viewport: Viewport = {

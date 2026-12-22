@@ -20,7 +20,15 @@ export interface SeedOptions {
   require2fa: boolean;
   /** Questionnaire draft file under prisma/seed/data. */
   questionnaireFile?: string;
-  owner: { email: string; username: string | null; password?: string; name: string; weakAllowed: boolean };
+  owner: {
+    email: string;
+    username: string | null;
+    password?: string;
+    name: string;
+    weakAllowed: boolean;
+    /** Live deployments: create the owner once, then never reset the password on later deploys. */
+    createOnly?: boolean;
+  };
   googlePlaceId?: string;
   ga4Id?: string;
   log?: (...args: unknown[]) => void;
@@ -319,6 +327,8 @@ export async function runSeed(db: PrismaClient, opts: SeedOptions): Promise<void
     });
     log(`Owner user created: ${email}${username ? ` (username ${username})` : ""}`);
     if (generated) log(`Initial owner password (shown once, change it after first sign-in): ${password}`);
+  } else if (opts.owner.createOnly) {
+    log(`Owner user already exists, left as is: ${existing.email}`);
   } else if (password || username) {
     await db.user.update({
       where: { id: existing.id },

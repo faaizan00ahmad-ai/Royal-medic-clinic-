@@ -8,7 +8,8 @@ import { db, Prisma, type Tx } from "@/server/infra/db";
 import { enqueue } from "@/server/infra/jobs";
 import { getSetting } from "@/server/infra/settings";
 import { log } from "@/server/infra/logger";
-import { env } from "@/server/infra/env";
+import { env, isProductionDeployment } from "@/server/infra/env";
+import { isDemo } from "@/server/infra/demo";
 import { DomainError } from "../errors";
 import { audit, SYSTEM, type Actor } from "../audit";
 import { assertCan, doctorScope } from "../staff/permissions";
@@ -19,6 +20,12 @@ import { paymentProvider, stripe } from "./provider";
 
 export { paymentProvider } from "./provider";
 export const paymentsAreMocked = () => !env().STRIPE_SECRET_KEY;
+/**
+ * Online card payment is offered when Stripe is keyed, in the client demo (simulated), and in local
+ * development or tests (mock checkout). A live deployment without Stripe takes payment at the clinic
+ * only: the mock checkout must never stand in for real payments there.
+ */
+export const onlinePaymentsEnabled = () => !!env().STRIPE_SECRET_KEY || isDemo() || !isProductionDeployment();
 
 /** Sequential insurer-ready receipt number, e.g. RM-2026-000123 (same transaction). */
 export async function issueReceipt(
@@ -224,7 +231,7 @@ export async function confirmBySession(sessionId: string) {
 
 /** Mock checkout page: confirm (test mode only). */
 export async function confirmMockPayment(paymentId: string, holdToken: string | undefined) {
-  if (!paymentsAreMocked()) throw new DomainError("FORBIDDEN");
+  if (!paymentsAreMocked() || !onlinePaymentsEnabled()) throw new DomainError("FORBIDDEN");
   const p = await db.payment.findUnique({
     where: { id: paymentId },
     include: { appointment: { select: { holdTokenHash: true } } },
@@ -532,7 +539,7 @@ export async function manageLinkFor(appointmentId: string): Promise<string> {
 
 /** Mock checkout page data (test mode only). */
 export async function mockCheckoutView(paymentId: string, holdToken: string | undefined) {
-  if (!paymentsAreMocked()) return null;
+  if (!paymentsAreMocked() || !onlinePaymentsEnabled()) return null;
   const p = await db.payment.findUnique({ where: { id: paymentId }, include: { appointment: true } });
   if (!p || p.provider !== "MOCK") return null;
   if (p.status === "PENDING" && (!holdToken || p.appointment.holdTokenHash !== sha256Hex(holdToken)))
