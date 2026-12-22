@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import { PEXELS_SOURCE_QUERY, PHOTO_IDS } from "./src/lib/photo-ids";
+import { OLD_PACKAGE_REDIRECTS } from "./src/content/packages";
 
 // Security headers that apply to every route. The CSP is set per request in
 // middleware.ts (nonce-based on sensitive routes, static policy on public pages).
@@ -108,6 +109,11 @@ const nextConfig: NextConfig = {
       ["/terms-of-use", "/terms"],
       ["/cookie-policy", "/cookies"],
       ["/services/blood-collection", "/services/blood-tests"],
+      // Retired package services: a server redirect, so their old prices never reach a page or a link preview.
+      ...Object.entries(OLD_PACKAGE_REDIRECTS).map(([slug, to]): [string, string] => [
+        `/services/${slug}`,
+        to,
+      ]),
     ];
     return [
       ...old.map(([source, destination]) => ({ source, destination, permanent: true })),
