@@ -61,7 +61,15 @@ export function Scroll3D() {
       for (const sec of stickies) {
         if (!near.has(sec)) continue;
         const r = sec.getBoundingClientRect();
-        sec.style.setProperty("--s3", clamp(-r.top / Math.max(1, r.height - vh)).toFixed(4));
+        const p = clamp(-r.top / Math.max(1, r.height - vh));
+        sec.style.setProperty("--s3", p.toFixed(4));
+        // 3D carousel: only the card facing the reader takes taps, so cards turned to the side or
+        // behind never sit on top of it (crowded tap targets on phones).
+        const faces = sec.querySelectorAll<HTMLElement>(".s3-face");
+        if (faces.length) {
+          const front = Math.round(p * (faces.length - 1));
+          faces.forEach((f, i) => f.classList.toggle("front", i === front));
+        }
       }
     };
     const onScroll = () => {
@@ -78,6 +86,7 @@ export function Scroll3D() {
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
       root.classList.remove("s3-on");
+      for (const f of root.querySelectorAll(".s3-face.front")) f.classList.remove("front");
       for (const card of root.querySelectorAll<HTMLElement>(".tilt-soft")) {
         card.classList.remove("tilt-soft");
         delete card.dataset.tilt;

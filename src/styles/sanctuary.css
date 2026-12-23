@@ -2549,6 +2549,12 @@ body:has(.sanct) {
   color: var(--ink);
   text-decoration: none;
 }
+.sanct.s3-on .s3-face a {
+  pointer-events: none;
+}
+.sanct.s3-on .s3-face.front a {
+  pointer-events: auto;
+}
 .s3-face img {
   height: 58%;
   width: 100%;
@@ -2785,9 +2791,6 @@ body:has(.sanct) {
   position: relative;
   padding: 12px 0 28px;
 }
-.sanct .sp-live .sp-stage {
-  padding-top: 40px;
-}
 .sanct .sp-fx {
   position: absolute;
   inset: 0;
@@ -2847,20 +2850,6 @@ body:has(.sanct) {
 }
 
 /* Live: cards alternate sides and swing in as the path reaches them. */
-.sanct .sp-live .sp-list {
-  gap: 0;
-}
-.sanct .sp-live .sp-block {
-  width: min(64%, 600px);
-  padding: 26px 0;
-}
-.sanct .sp-live .sp-block.r {
-  margin-left: auto;
-  margin-right: 8%;
-}
-.sanct .sp-live .sp-block.l {
-  margin-left: 8%;
-}
 .sanct .sp-live .sp-card {
   opacity: 0;
   transform: translateX(var(--fx, 56px)) rotateY(var(--fr, -10deg)) scale(0.97);
@@ -3176,16 +3165,6 @@ body:has(.sanct) {
 }
 
 @media (max-width: 760px) {
-  .sanct .sp-live .sp-block {
-    width: 82%;
-    padding: 20px 0;
-  }
-  .sanct .sp-live .sp-block.r {
-    margin-right: 3%;
-  }
-  .sanct .sp-live .sp-block.l {
-    margin-left: 3%;
-  }
   .sanct .sp-card {
     padding: 22px;
   }
@@ -3201,14 +3180,48 @@ body:has(.sanct) {
   }
 }
 /* Narrow containers (the package page's main column) */
-.sanct .pk-main .sp-live .sp-block {
-  width: 76%;
+/* Alternating layout of the scroll path, set by CSS from the first paint (not when the script
+   starts), so the cards never jump sideways while the page loads. Visitors who prefer reduced
+   motion keep the plain list. */
+@media (prefers-reduced-motion: no-preference) {
+  .sanct .sp:has(.sp-block + .sp-block) .sp-stage {
+    padding-top: 40px;
+  }
+  .sanct .sp:has(.sp-block + .sp-block) .sp-list {
+    gap: 0;
+  }
+  .sanct .sp:has(.sp-block + .sp-block) .sp-block {
+    width: min(64%, 600px);
+    padding: 26px 0;
+  }
+  .sanct .sp:has(.sp-block + .sp-block) .sp-block.r {
+    margin-left: auto;
+    margin-right: 8%;
+  }
+  .sanct .sp:has(.sp-block + .sp-block) .sp-block.l {
+    margin-left: 8%;
+  }
+  .sanct .pk-main .sp:has(.sp-block + .sp-block) .sp-block {
+    width: 76%;
+  }
+  .sanct .pk-main .sp:has(.sp-block + .sp-block) .sp-block.r {
+    margin-right: 2%;
+  }
+  .sanct .pk-main .sp:has(.sp-block + .sp-block) .sp-block.l {
+    margin-left: 2%;
+  }
 }
-.sanct .pk-main .sp-live .sp-block.r {
-  margin-right: 2%;
-}
-.sanct .pk-main .sp-live .sp-block.l {
-  margin-left: 2%;
+@media (prefers-reduced-motion: no-preference) and (max-width: 760px) {
+  .sanct .sp:has(.sp-block + .sp-block) .sp-block {
+    width: 82%;
+    padding: 20px 0;
+  }
+  .sanct .sp:has(.sp-block + .sp-block) .sp-block.r {
+    margin-right: 3%;
+  }
+  .sanct .sp:has(.sp-block + .sp-block) .sp-block.l {
+    margin-left: 3%;
+  }
 }
 /* Keep the 3D carousel and depth layers from widening the page on phones. */
 .sanct .s3-carousel,
