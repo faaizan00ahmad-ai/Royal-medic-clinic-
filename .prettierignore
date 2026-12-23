@@ -9,3 +9,6 @@ test-results
 .storage
 package-lock.json
 .next-build
+mobile/android
+mobile/www
+mobile/package-lock.json

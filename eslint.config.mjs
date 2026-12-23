@@ -13,6 +13,7 @@ const serverOnlyFromUi = {
 export default tseslint.config(
   {
     ignores: [
+      "mobile/**",
       ".next/**",
       ".next-build/**",
       ".next-strict/**",

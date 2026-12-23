@@ -1,0 +1,24 @@
+{
+  "name": "royal-medics-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Royal Medics Android app: the clinic website and booking in a native app shell (Capacitor).",
+  "scripts": {
+    "assets": "node scripts/make-assets.mjs && capacitor-assets generate --android --iconBackgroundColor '#17335b' --splashBackgroundColor '#17335b'",
+    "sync": "node scripts/write-url.mjs && cap sync android",
+    "apk": "npm run sync && cd android && ./gradlew assembleDebug",
+    "apk:release": "npm run sync && cd android && ./gradlew assembleRelease"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.2.1",
+    "@capacitor/app": "^9.0.0",
+    "@capacitor/core": "9.2.1",
+    "@capacitor/splash-screen": "^9.0.0",
+    "@capacitor/status-bar": "^9.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "9.2.1",
+    "sharp": "^0.34.0"
+  }
+}

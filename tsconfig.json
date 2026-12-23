@@ -26,5 +26,5 @@
     }
   },
   "include": ["**/*.ts", "**/*.tsx", ".next/types/**/*.ts", "next-env.d.ts", ".next-build/types/**/*.ts"],
-  "exclude": ["node_modules", ".next", "src/generated", "playwright-report", "test-results"]
+  "exclude": ["node_modules", "mobile", ".next", "src/generated", "playwright-report", "test-results"]
 }
