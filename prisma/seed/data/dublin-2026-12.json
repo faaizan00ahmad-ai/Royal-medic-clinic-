@@ -1,0 +1,69 @@
+{
+  "note": "Client update 21 Dec 2026: clinic moves to Dublin (address pending), wider medical team, Dublin prices. Each pair replaces old seed text still present in the database; admin edits are left alone.",
+  "textPairs": [
+    [
+      "Your GP in Waterford.",
+      "Private GP and specialist care in Dublin."
+    ],
+    [
+      "\"Experienced doctor\"",
+      "\"Experienced medical team\""
+    ],
+    [
+      "\"MRCGP and MICGP qualified\"",
+      "\"GPs and consultants across specialties\""
+    ],
+    [
+      "Royal Medics is a general practice in the heart of Waterford city. We provide comprehensive, patient-centred care to individuals and families across all stages of life.\n\nWith over a decade of experience in general practice, our doctor has particular experience in the management of chronic diseases, preventative medicine and holistic patient care. We believe in treating the whole person, not just the condition.\n\nWe are committed to ongoing professional development and keep up to date with current evidence-based guidelines.",
+      "Royal Medics is a private medical clinic in Dublin that brings general practice and specialist care together under one roof. Our multidisciplinary medical team of GPs and consultants across a range of specialties provides comprehensive, patient-centred care to individuals and families at every stage of life.\n\nEach doctor brings their own expertise, from chronic disease management and preventative medicine to heart health, skin, women's and men's health. We work as one team, so you see the right clinician and leave with clear next steps.\n\nWe are committed to ongoing professional development and follow current evidence-based guidelines."
+    ],
+    [
+      "Find us in Waterford city centre, on the first floor above Careline Pharmacy on Barronstrand Street.",
+      "Royal Medics is opening in Dublin. We are finalising our clinic premises and will publish the full address here soon. In the meantime, call, email or send us a message."
+    ],
+    [
+      "Royal Medics Clinic, First Floor, above Careline Pharmacy, 29 Barronstrand Street, Waterford X91 W68E, is the data controller",
+      "Royal Medics Clinic, Dublin (full address to be published before the clinic opens), is the data controller"
+    ],
+    [
+      "We are on the **first floor, above Careline Pharmacy**, 29 Barronstrand Street, Waterford city centre (Eircode X91 W68E). Please phone us before your visit",
+      "Our Dublin clinic address, with access details, will be published here before we open. Please phone us before your visit"
+    ],
+    [
+      "We are on the first floor, above Careline Pharmacy. Directions: {directions}",
+      "Address: {address}. Directions: {directions}"
+    ],
+    [
+      "or go to the Emergency Department at University Hospital Waterford.",
+      "or go to your nearest Emergency Department."
+    ],
+    [
+      "or go to the ED at University Hospital Waterford.",
+      "or go to your nearest Emergency Department."
+    ],
+    [
+      "A GP consultation is €60. Every service",
+      "A GP consultation is €65. Every service"
+    ],
+    [
+      "Phone consultations are available for suitable concerns at €60.",
+      "Phone consultations are available for suitable concerns at €50."
+    ],
+    [
+      "GP Consultation Waterford · Same Price Evenings · Royal Medics",
+      "GP Consultation Dublin · Same Price Evenings · Royal Medics"
+    ],
+    [
+      "Urgent Care GP Waterford · Same Day · Royal Medics",
+      "Urgent Care GP Dublin · Same Day · Royal Medics"
+    ],
+    [
+      "Driving Licence Medical Waterford · NDLS Forms · Royal Medics",
+      "Driving Licence Medical Dublin · NDLS Forms · Royal Medics"
+    ],
+    [
+      "STI Test Waterford · Confidential Screening · Royal Medics",
+      "STI Test Dublin · Confidential Screening · Royal Medics"
+    ]
+  ]
+}

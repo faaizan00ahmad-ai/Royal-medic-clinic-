@@ -95,14 +95,17 @@ const loadLocation = cached(
   [TAGS.location],
 );
 
+/** Shown while the Dublin premises are still being agreed (client, 21 Dec 2026). */
+export const ADDRESS_PENDING_TEXT = "Clinic address to be confirmed";
+
 const FALLBACK_LOCATION: LocationDTO = {
   id: "",
   name: "Royal Medics Clinic",
-  addressLine1: "First Floor, above Careline Pharmacy",
-  addressLine2: "29 Barronstrand Street",
-  town: "Waterford",
-  county: null,
-  eircode: "X91 W68E",
+  addressLine1: ADDRESS_PENDING_TEXT,
+  addressLine2: null,
+  town: "Dublin",
+  county: "Co. Dublin",
+  eircode: "",
   phones: ["051 876531"],
   email: "info@royalclinicmedics.ie",
   lat: null,
@@ -117,7 +120,16 @@ export async function getLocation(): Promise<LocationDTO> {
   return (await loadLocation()) ?? FALLBACK_LOCATION;
 }
 
+/**
+ * True until the admin enters the full clinic address with an Eircode. Pages then show "Dublin"
+ * only and hide directions and maps, so nobody is sent to the wrong place.
+ */
+export function addressPending(l: Pick<LocationDTO, "eircode">): boolean {
+  return !l.eircode.trim();
+}
+
 export function addressLine(l: LocationDTO): string {
+  if (addressPending(l)) return `${l.town} (${ADDRESS_PENDING_TEXT.toLowerCase()})`;
   return [l.addressLine1, l.addressLine2, `${l.town} ${l.eircode}`].filter(Boolean).join(", ");
 }
 
@@ -317,7 +329,7 @@ export const getReviews = cached(
       r.profileUrl ||
       (placeId
         ? `https://www.google.com/maps/place/?q=place_id:${placeId}`
-        : "https://www.google.com/maps/search/?api=1&query=Royal+Medics+Clinic+Waterford");
+        : "https://www.google.com/maps/search/?api=1&query=Royal+Medics+Clinic+Dublin");
     const fresh = r.fetchedAt && Date.now() - new Date(r.fetchedAt).getTime() < 30 * 86_400_000;
     if (env().GOOGLE_PLACES_API_KEY && r.cache && fresh)
       return {
@@ -337,7 +349,7 @@ export const getReviews = cached(
 
 export function mapsEmbedUrl(l: LocationDTO): string | null {
   const key = env().GOOGLE_MAPS_EMBED_KEY;
-  if (!key) return null;
+  if (!key || addressPending(l)) return null;
   const q = l.googlePlaceId
     ? `place_id:${l.googlePlaceId}`
     : `${l.addressLine2 ?? ""} ${l.town} ${l.eircode}`;

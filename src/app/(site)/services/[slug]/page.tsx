@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { Fragment } from "react";
+import { ScrollPath } from "@/components/motion/ScrollPath";
+import { VISIT_STEPS } from "@/content/visit";
+import { notFound, permanentRedirect } from "next/navigation";
+import { OLD_PACKAGE_REDIRECTS } from "@/content/packages";
 import { JsonLd } from "@/components/site/JsonLd";
 import { Markdown } from "@/components/site/Markdown";
 import { ServiceImage } from "@/components/site/ServiceImage";
@@ -23,16 +27,13 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     // D-16: keep titles within 60 characters.
     title: {
       absolute:
-        [
-          s.seoTitle,
-          `${s.name} Waterford · Royal Medics`,
-          `${s.name} | Royal Medics`,
-          s.name.slice(0, 60),
-        ].find((t): t is string => !!t && t.length <= 60) ?? s.name.slice(0, 60),
+        [s.seoTitle, `${s.name} Dublin · Royal Medics`, `${s.name} | Royal Medics`, s.name.slice(0, 60)].find(
+          (t): t is string => !!t && t.length <= 60,
+        ) ?? s.name.slice(0, 60),
     },
     description:
       s.seoDescription ||
-      `${s.shortDescription} ${s.durationMin} min${price}. ${s.bookableOnline ? "Book online" : "Contact us"} at our Barronstrand Street clinic, Waterford.`.slice(
+      `${s.shortDescription} ${s.durationMin} min${price}. ${s.bookableOnline ? "Book online" : "Contact us"} at Royal Medics, Dublin.`.slice(
         0,
         160,
       ),
@@ -42,6 +43,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function ServicePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
+  const moved = OLD_PACKAGE_REDIRECTS[slug];
+  if (moved) permanentRedirect(moved);
   const [s, all, location] = await Promise.all([getService(slug), getServices(), getLocation()]);
   if (!s) notFound();
   const related = all
@@ -79,7 +82,7 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
       <div className="dash2" style={{ alignItems: "start" }}>
         <div className="col">
           <p className="eyebrow">{s.categoryName ?? "Service"}</p>
-          <h1>{s.h1 || `${s.name} in Waterford`}</h1>
+          <h1>{s.h1 || `${s.name} in Dublin`}</h1>
           <p className="lead">{s.shortDescription}</p>
           <p className="small" style={{ margin: "12px 0" }}>
             {s.priceText || s.priceCents !== null ? (
@@ -149,6 +152,32 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
           ) : null}
         </div>
       </div>
+      {/* 3D cube scroll path: the visit, step by step (same steps as the Services page). */}
+      <section className="railsec" aria-labelledby="visit-t">
+        <ScrollPath
+          kind="cube"
+          label={`Your ${s.name} visit, step by step`}
+          head={
+            <div className="railhead">
+              <h2 id="visit-t">
+                Your visit, <em>step by step</em>
+              </h2>
+            </div>
+          }
+        >
+          {VISIT_STEPS.map(([t, d], i) => (
+            <Fragment key={t}>
+              <p className="sp-num">Step {i + 1}</p>
+              <h3>{t}</h3>
+              <p>
+                {t === "Consultation"
+                  ? `The doctor listens, examines and gives clear guidance. About ${s.durationMin} minutes.`
+                  : d}
+              </p>
+            </Fragment>
+          ))}
+        </ScrollPath>
+      </section>
       <div className="row" style={{ marginTop: 20 }}>
         {cta}
       </div>

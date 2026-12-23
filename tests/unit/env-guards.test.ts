@@ -64,6 +64,24 @@ describe("production environment guards", () => {
     expect(() => env()).toThrow(/email provider/);
     prod({ SMTP_PASS: "" });
     expect(() => env()).toThrow(/all-or-nothing/);
+    prod({ SMTP_HOST: "", SMTP_USER: "", SMTP_PASS: "", EMAIL_LOG_ONLY: "true" });
+    expect(() => env()).not.toThrow();
+  });
+  it("accepts the free Vercel + Neon stack: Blob storage and no Stripe (pay at the clinic)", () => {
+    prod({ SUPABASE_URL: "", SUPABASE_SECRET_KEY: "", STRIPE_SECRET_KEY: "", STRIPE_WEBHOOK_SECRET: "" });
+    expect(() => env()).toThrow(/file storage/);
+    prod({
+      SUPABASE_URL: "",
+      SUPABASE_SECRET_KEY: "",
+      STRIPE_SECRET_KEY: "",
+      STRIPE_WEBHOOK_SECRET: "",
+      BLOB_READ_WRITE_TOKEN: "vercel_blob_rw_x",
+    });
+    expect(() => env()).not.toThrow();
+  });
+  it("refuses half a Stripe configuration", () => {
+    prod({ STRIPE_WEBHOOK_SECRET: "" });
+    expect(() => env()).toThrow(/STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET/);
   });
 });
 

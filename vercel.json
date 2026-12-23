@@ -1,7 +1,9 @@
 {
-  "regions": ["dub1"],
-  "crons": [
-    { "path": "/api/cron/tick", "schedule": "* * * * *" },
-    { "path": "/api/cron/daily", "schedule": "0 3 * * *" }
-  ]
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "node scripts/vercel-build.mjs",
+  "regions": ["fra1"],
+  "schedules": {
+    "cron-tick": { "schedule": "*/15 * * * *", "path": "/api/cron/tick", "requestMethod": "GET" },
+    "cron-daily": { "schedule": "0 3 * * *", "path": "/api/cron/daily", "requestMethod": "GET" }
+  }
 }

@@ -6,14 +6,16 @@ import { isDemo } from "./demo";
 const g = globalThis as unknown as { prisma?: PrismaClient };
 
 /**
- * Pool size. Vercel functions use 1 (Supabase pooler does the fan-out). DB_POOL_MAX overrides:
+ * Pool size. Vercel functions use 5: Fluid compute serves several requests per instance and pages run
+ * their queries in parallel, so a single connection queued them all (slow pages). The database's own
+ * pooler (Neon / Supabase PgBouncer) does the fan-out to Postgres. DB_POOL_MAX overrides:
  * set it to 1 for the local PGlite database, which is a single Postgres session and mixes up
  * concurrent extended-protocol queries from several connections under load (V-9 burst test).
  */
 function poolMax(): number {
   const n = Number(process.env.DB_POOL_MAX);
   if (Number.isInteger(n) && n > 0 && n <= 50) return n;
-  return process.env.VERCEL ? 1 : 10;
+  return process.env.VERCEL ? 5 : 10;
 }
 
 function create(demoUrl?: string): PrismaClient {

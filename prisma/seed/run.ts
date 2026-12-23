@@ -8,6 +8,7 @@ import { randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
 import type { PrismaClient, Prisma } from "../../src/generated/prisma/client";
 import { CATEGORIES, FAQS, SERVICES } from "./catalogue";
+import { applyDublinUpdate, DUBLIN_ACCESSIBILITY } from "./dublin-update";
 import { irishPublicHolidays } from "../../src/lib/irishHolidays";
 import { DraftFileSchema, draftToContent } from "../../src/lib/schemas/questionnaire";
 import { DEFAULT_TEMPLATES, type TemplateKind } from "../../src/lib/emailTemplates";
@@ -19,7 +20,15 @@ export interface SeedOptions {
   require2fa: boolean;
   /** Questionnaire draft file under prisma/seed/data. */
   questionnaireFile?: string;
-  owner: { email: string; username: string | null; password?: string; name: string; weakAllowed: boolean };
+  owner: {
+    email: string;
+    username: string | null;
+    password?: string;
+    name: string;
+    weakAllowed: boolean;
+    /** Live deployments: create the owner once, then never reset the password on later deploys. */
+    createOnly?: boolean;
+  };
   googlePlaceId?: string;
   ga4Id?: string;
   log?: (...args: unknown[]) => void;
@@ -54,18 +63,19 @@ export async function runSeed(db: PrismaClient, opts: SeedOptions): Promise<void
     create: {
       slug: "waterford",
       name: "Royal Medics Clinic",
-      addressLine1: "First Floor, above Careline Pharmacy",
-      addressLine2: "29 Barronstrand Street",
-      town: "Waterford",
-      county: "Co. Waterford",
-      eircode: "X91 W68E",
+      // Dublin premises still being agreed (client, 21 Dec 2026): the admin adds the full address and
+      // Eircode once known; until then pages show "Dublin" and hide directions.
+      addressLine1: "Clinic address to be confirmed",
+      addressLine2: null,
+      town: "Dublin",
+      county: "Co. Dublin",
+      eircode: "",
       phones: ["051 876531", "051 844138"],
       email: "info@royalclinicmedics.ie",
-      lat: 52.2603,
-      lng: -7.1105,
+      lat: null,
+      lng: null,
       googlePlaceId: opts.googlePlaceId || null,
-      accessibility:
-        "We are on the first floor, above Careline Pharmacy, on pedestrianised Barronstrand Street in the city centre. Access is by stairs. If you need help with access, please phone before your visit and we will make arrangements. Nearest parking: city centre car parks (Bachelors Walk, The Quay).",
+      accessibility: DUBLIN_ACCESSIBILITY,
     },
   });
 
@@ -104,6 +114,27 @@ export async function runSeed(db: PrismaClient, opts: SeedOptions): Promise<void
     const row = await db.serviceCategory.upsert({ where: { slug: c.slug }, update: {}, create: { ...c } });
     catIds.set(c.slug, row.id);
   }
+  // Client content (WhatsApp, 17 Dec 2026): the STD/STI Clinic is 45 minutes, €250. Databases seeded
+  // before then still hold the placeholder row. Change each field only while it still holds the old
+  // seed value, so nothing an admin has edited is overwritten.
+  const sti = await db.service.findUnique({ where: { slug: "sti-screening" } });
+  if (sti) {
+    const data: Prisma.ServiceUpdateInput = {};
+    if (sti.name === "STI Screening") data.name = "STD/STI Clinic";
+    if (sti.priceText === "Contact us") data.priceText = "€250";
+    if (sti.durationMin === 20) data.durationMin = 45;
+    if (sti.shortDescription === "Confidential sexual health check, with or without symptoms.")
+      data.shortDescription =
+        "Full STI screening with blood tests and swabs, examination and treatment if needed.";
+    const oldWhat =
+      "A short private conversation, then urine, swabs (often self-taken) and blood tests as needed. Treatment or referral if a result is positive.";
+    const newWhat =
+      "A private conversation with a doctor, then blood tests and swab tests as part of a full STI screen. If needed, the doctor examines you and provides prompt treatment, without any waiting time. Prescriptions are included.";
+    let body = sti.body.replace(oldWhat, newWhat);
+    body = body.replace("### How long\n\n15–20 minutes.", "### How long\n\nAbout 45 minutes.");
+    if (body !== sti.body) data.body = body;
+    if (Object.keys(data).length) await db.service.update({ where: { id: sti.id }, data });
+  }
   let sort = 0;
   for (const s of SERVICES) {
     sort += 10;
@@ -134,7 +165,8 @@ export async function runSeed(db: PrismaClient, opts: SeedOptions): Promise<void
       },
     });
     // Every clinical service is linked to the doctor so the admin can switch on online booking later.
-    if (s.category !== "care")
+    // Consultant clinics are not linked to the GP: each consultant is added on the Doctors page.
+    if (s.category !== "care" && s.category !== "consultants")
       await db.doctorService.upsert({
         where: { doctorId_serviceId: { doctorId: doctor.id, serviceId: row.id } },
         update: {},
@@ -166,6 +198,7 @@ export async function runSeed(db: PrismaClient, opts: SeedOptions): Promise<void
   }
 
   // ── FAQs, content blocks, templates ──
+  // (After the FAQ/content/template creates below, older databases are brought up to date.)
   if ((await db.faq.count()) === 0)
     await db.faq.createMany({
       data: FAQS.map(([question, answer], i) => ({ question, answer, sort: i * 10 })),
@@ -182,6 +215,8 @@ export async function runSeed(db: PrismaClient, opts: SeedOptions): Promise<void
       update: {},
       create: { kind, channel: "EMAIL", locale: "en", ...DEFAULT_TEMPLATES[kind] },
     });
+
+  await applyDublinUpdate(db, log);
 
   // ── Questionnaires from the draft file ──
   const draft = DraftFileSchema.parse(
@@ -292,6 +327,8 @@ export async function runSeed(db: PrismaClient, opts: SeedOptions): Promise<void
     });
     log(`Owner user created: ${email}${username ? ` (username ${username})` : ""}`);
     if (generated) log(`Initial owner password (shown once, change it after first sign-in): ${password}`);
+  } else if (opts.owner.createOnly) {
+    log(`Owner user already exists, left as is: ${existing.email}`);
   } else if (password || username) {
     await db.user.update({
       where: { id: existing.id },

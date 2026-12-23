@@ -19,6 +19,7 @@
     "test:watch": "vitest --project unit",
     "test:int": "vitest run --project integration",
     "test:e2e": "playwright test",
+    "test:e2e:live": "playwright test -c playwright.live.config.ts",
     "e2e": "playwright test",
     "db": "node scripts/dev-db.mjs",
     "db:wipe": "node -e \"require('fs').rmSync('.pglite',{recursive:true,force:true})\"",

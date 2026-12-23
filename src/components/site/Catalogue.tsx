@@ -1,4 +1,5 @@
 "use client";
+import { pxImg } from "@/lib/photos";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { artFor } from "@/lib/art";
@@ -115,7 +116,13 @@ export function Catalogue({ rails, items }: { rails: CatRail[]; items: CatItem[]
               <article className="rcard" key={it.slug}>
                 <div className="rimg">
                   {/* eslint-disable-next-line @next/next/no-img-element -- small static art; next/image adds no value for SVG */}
-                  <img src={it.imageUrl || artFor(it.slug)} alt="" loading="lazy" width={290} height={150} />
+                  <img
+                    {...pxImg(it.imageUrl || artFor(it.slug), "290px")}
+                    alt=""
+                    loading="lazy"
+                    width={290}
+                    height={150}
+                  />
                   <span className="rtag">{rail.tag}</span>
                 </div>
                 <div className="rbody">
@@ -162,7 +169,7 @@ export function Catalogue({ rails, items }: { rails: CatRail[]; items: CatItem[]
           <div className="sheetbox">
             <div className="sheetimg">
               {/* eslint-disable-next-line @next/next/no-img-element -- decorative art */}
-              <img src={open.imageUrl || artFor(open.slug)} alt="" />
+              <img {...pxImg(open.imageUrl || artFor(open.slug), "(max-width: 760px) 100vw, 560px")} alt="" />
             </div>
             <button
               ref={closeRef}

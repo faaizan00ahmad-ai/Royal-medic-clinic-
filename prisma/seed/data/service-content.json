@@ -17,7 +17,7 @@
     "faqs": [
       {
         "q": "Is this an emergency department?",
-        "a": "No. For chest pain, severe breathlessness, stroke signs, serious injury or heavy bleeding, call 112/999 or go to the ED at University Hospital Waterford."
+        "a": "No. For chest pain, severe breathlessness, stroke signs, serious injury or heavy bleeding, call 112/999 or go to your nearest Emergency Department."
       }
     ]
   },
@@ -108,7 +108,7 @@
     ]
   },
   "sti-screening": {
-    "body": "### Who it's for\n\nAnyone wanting a sexual health check, with or without symptoms, a new partner, or a partner who has an STI.\n\n### What happens\n\nA short private conversation, then urine, swabs (often self-taken) and blood tests as needed. Treatment or referral if a result is positive.\n\n### How long\n\n15–20 minutes.\n\n### What to bring\n\nPrevious results, details of any contact notification.\n\n### Preparation\n\nDon't pass urine for 1–2 hours before a urine test if possible. Some infections take time to show up on tests (window periods), so the doctor may suggest a repeat test.",
+    "body": "### Who it's for\n\nAnyone wanting a sexual health check, with or without symptoms, a new partner, or a partner who has an STI.\n\n### What happens\n\nA private conversation with a doctor, then blood tests and swab tests as part of a full STI screen. If needed, the doctor examines you and provides prompt treatment, without any waiting time. Prescriptions are included.\n\n### How long\n\nAbout 45 minutes.\n\n### What to bring\n\nPrevious results, details of any contact notification.\n\n### Preparation\n\nDon't pass urine for 1–2 hours before a urine test if possible. Some infections take time to show up on tests (window periods), so the doctor may suggest a repeat test.",
     "faqs": [
       {
         "q": "How soon after sex can I test?",

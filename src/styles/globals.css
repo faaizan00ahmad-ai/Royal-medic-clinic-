@@ -4594,3 +4594,370 @@ a.route:focus-visible {
   background: #fdecec;
   color: #7f1d1d;
 }
+
+/* ================= HOME: specialist-care identity (Dec 2026) =================
+   Premium, expert, warm. Navy / crimson / silver from the crest, a display serif for the
+   tagline and section titles, glass only over video and deep navy. */
+:root {
+  --display: var(--font-display), "Playfair Display", Georgia, "Times New Roman", serif;
+  --navy-deep: #0b1a36;
+  --silver: #c9ced6;
+}
+.h2hero {
+  min-height: max(600px, 90vh);
+}
+.h2hero::after {
+  background:
+    radial-gradient(ellipse at 15% 85%, rgba(155, 28, 43, 0.28), rgba(155, 28, 43, 0) 55%),
+    linear-gradient(90deg, rgba(8, 20, 44, 0.92) 0%, rgba(8, 20, 44, 0.66) 50%, rgba(8, 20, 44, 0.25) 100%),
+    linear-gradient(to top, rgba(8, 20, 44, 0.92) 0%, rgba(8, 20, 44, 0) 55%);
+}
+.h2hero .fin {
+  max-width: calc(820px + 2 * var(--edge));
+  padding-bottom: 96px;
+}
+.h2hero .eyebrow {
+  color: var(--silver);
+  letter-spacing: 0.22em;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+.h2hero .eyebrow::before {
+  content: "";
+  width: 34px;
+  height: 2px;
+  background: var(--red);
+  border-radius: 2px;
+}
+.h2hero h1.tagline {
+  font-family: var(--display);
+  font-weight: 500;
+  font-size: clamp(2.6rem, 1.4rem + 4.6vw, 5rem);
+  line-height: 1.04;
+  letter-spacing: -0.01em;
+}
+.h2hero h1.tagline span {
+  display: block;
+}
+.h2hero h1.tagline span:nth-child(2) {
+  font-style: italic;
+  color: #f3d6da;
+}
+.h2hero .fsub {
+  max-width: 34em;
+  color: rgba(255, 255, 255, 0.9);
+}
+.proof {
+  list-style: none;
+  margin: 26px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.proof li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px 9px 12px;
+  border-radius: 999px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+.h2hero ~ .hbody .hsec h2,
+.spband h2,
+.vcard h2 {
+  font-family: var(--display);
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+/* specialties: deep navy band with glass tiles */
+.spband {
+  background:
+    radial-gradient(ellipse at 100% 0%, rgba(155, 28, 43, 0.35), rgba(155, 28, 43, 0) 45%),
+    radial-gradient(ellipse at 0% 100%, rgba(80, 110, 170, 0.35), rgba(80, 110, 170, 0) 50%), var(--navy-deep);
+  color: #fff;
+  border-radius: 30px;
+  padding: 40px 36px 36px;
+  margin-top: 0;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.sphead {
+  max-width: 640px;
+  margin-bottom: 26px;
+}
+.sphead .eyebrow {
+  color: var(--silver);
+  letter-spacing: 0.22em;
+}
+.spband h2 {
+  color: #fff;
+  font-size: clamp(1.9rem, 1.3rem + 2vw, 2.7rem);
+  line-height: 1.12;
+  margin: 4px 0 10px;
+}
+.sphead p:not(.eyebrow) {
+  color: rgba(255, 255, 255, 0.78);
+  margin: 0;
+  font-size: 1.05rem;
+}
+.spgrid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+.sptile {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 100%;
+  padding: 20px 18px;
+  border-radius: 20px;
+  color: #fff;
+  text-decoration: none;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(201, 206, 214, 0.22);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  transition:
+    background 0.2s,
+    border-color 0.2s,
+    transform 0.2s;
+}
+.sptile:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(201, 206, 214, 0.5);
+  transform: translateY(-2px);
+}
+.sptile:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+.spico {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.04));
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+.sptext {
+  display: grid;
+  gap: 3px;
+  flex: 1;
+}
+.sptext b {
+  font-size: 1.05rem;
+}
+.sptext small {
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+.sparrow {
+  color: var(--silver);
+  font-size: 1.1rem;
+  transition: transform 0.2s;
+}
+.sptile:hover .sparrow {
+  transform: translateX(3px);
+}
+/* approach: three joined steps */
+.approach {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  counter-reset: ap;
+}
+.approach li {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  padding: 24px 22px;
+  background: #fff;
+  border-radius: 22px;
+  border: 1px solid var(--line);
+  counter-increment: ap;
+}
+.approach li::after {
+  content: "0" counter(ap);
+  position: absolute;
+  top: 18px;
+  right: 20px;
+  font-family: var(--display);
+  font-size: 1.6rem;
+  color: var(--silver);
+}
+.approach b {
+  font-size: 1.08rem;
+  margin-top: 8px;
+}
+.approach small {
+  color: var(--mut);
+  font-size: 0.94rem;
+  line-height: 1.5;
+}
+.apico {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  color: var(--brand);
+  background: var(--brand-l);
+}
+/* video consultations + film */
+.vfilm {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  gap: 14px;
+}
+.vcard {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 4px;
+  padding: 30px 28px;
+  background: #fff;
+  border-radius: 26px;
+  border: 1px solid var(--line);
+}
+.vcard .apico {
+  margin-bottom: 10px;
+}
+.vcard h2 {
+  font-size: clamp(1.6rem, 1.2rem + 1vw, 2rem);
+  margin: 0 0 6px;
+}
+.vcard p:not(.eyebrow) {
+  color: var(--mut);
+  margin: 0 0 16px;
+}
+.film {
+  position: relative;
+  margin: 0;
+  min-height: 300px;
+  border-radius: 26px;
+  overflow: hidden;
+  background: var(--navy-deep);
+}
+.film img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.62;
+}
+.film::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(8, 20, 44, 0.9), rgba(8, 20, 44, 0.1) 60%);
+}
+.film .play {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 50%;
+  translate: -50% -60%;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  padding-left: 4px;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+.film figcaption {
+  position: absolute;
+  z-index: 1;
+  left: 24px;
+  right: 24px;
+  bottom: 22px;
+  display: grid;
+  gap: 4px;
+  color: #fff;
+}
+.film figcaption b {
+  font-family: var(--display);
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+.film figcaption span {
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 0.94rem;
+}
+@media (max-width: 960px) {
+  .spgrid,
+  .approach {
+    grid-template-columns: 1fr 1fr;
+  }
+  .vfilm {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 640px) {
+  .spband {
+    padding: 28px 18px 20px;
+    border-radius: 24px;
+  }
+  .approach {
+    grid-template-columns: 1fr;
+  }
+  .spgrid {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .sptile {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 14px 12px;
+    border-radius: 16px;
+  }
+  .sptext b {
+    font-size: 0.95rem;
+  }
+  .sptext small {
+    font-size: 0.8rem;
+  }
+  .sparrow {
+    display: none;
+  }
+  .spico {
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+  }
+  .h2hero .fin {
+    padding-bottom: 76px;
+  }
+  .proof li {
+    font-size: 0.85rem;
+    padding: 7px 12px 7px 10px;
+  }
+  .film {
+    min-height: 240px;
+  }
+}

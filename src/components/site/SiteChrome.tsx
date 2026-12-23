@@ -9,19 +9,15 @@ export function ShellFrame({ children }: { children: React.ReactNode }) {
 }
 
 /**
- * Site header. On the home page it is fixed and transparent over the video hero,
- * and turns solid once the visitor scrolls. Everywhere else it is the normal header.
+ * Site header: sticks to the top on every page and gains a soft shadow once the visitor scrolls.
  */
 export function TopBar({ children }: { children: React.ReactNode }) {
-  const home = usePathname() === "/";
   const [solid, setSolid] = useState(false);
   useEffect(() => {
-    if (!home) return;
-    const on = () => setSolid(window.scrollY > 24);
+    const on = () => setSolid(window.scrollY > 8);
     on();
     window.addEventListener("scroll", on, { passive: true });
     return () => window.removeEventListener("scroll", on);
-  }, [home]);
-  const cls = home ? `topbar over${solid ? " solid" : ""}` : "topbar";
-  return <header className={cls}>{children}</header>;
+  }, []);
+  return <header className={`topbar sticky${solid ? " solid" : ""}`}>{children}</header>;
 }

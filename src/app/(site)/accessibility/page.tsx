@@ -4,7 +4,8 @@ import { LegalPage } from "@/components/site/LegalPage";
 export const revalidate = 300;
 export const metadata: Metadata = {
   title: "Accessibility",
-  description: "Getting to Royal Medics Clinic and using this website.",
+  description:
+    "Getting to Royal Medics Clinic in Dublin (access and help on arrival) and using this website with a keyboard or screen reader.",
   alternates: { canonical: "/accessibility" },
 };
 

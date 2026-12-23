@@ -2,24 +2,24 @@ import type { Metadata } from "next";
 import { Catalogue, type CatItem, type CatRail } from "@/components/site/Catalogue";
 import { getCategories, getServices } from "@/server/domain/content";
 import { priceLabel } from "@/lib/format";
+import Link from "next/link";
+import { OLD_PACKAGE_REDIRECTS } from "@/content/packages";
+import { ScrollPath } from "@/components/motion/ScrollPath";
+import { Fragment } from "react";
+import { VISIT_STEPS } from "@/content/visit";
 
 export const revalidate = 300;
 export const metadata: Metadata = {
   title: "Services",
   description:
-    "GP consultations, urgent care, screening, women's and men's health, blood tests and more at Royal Medics, Barronstrand Street, Waterford.",
+    "GP consultations, urgent care, screening, women's and men's health, blood tests and more from our GPs and consultants at Royal Medics, Dublin.",
   alternates: { canonical: "/services" },
 };
 
-const STEPS = [
-  ["Book online", "Use our booking page or call us to choose a convenient date and time."],
-  ["Arrive and check in", "Arrive 5 to 10 minutes early with your ID and any relevant documents."],
-  ["Consultation", "The doctor listens, examines and gives clear guidance. Approximately 15 to 20 minutes."],
-  ["Treatment plan", "Leave with a clear plan: prescriptions, referrals or follow-up as needed."],
-] as const;
-
 export default async function ServicesPage() {
-  const [services, categories] = await Promise.all([getServices(), getCategories()]);
+  const [all, categories] = await Promise.all([getServices(), getCategories()]);
+  // The old prototype packages now live on /packages.
+  const services = all.filter((s) => !(s.slug in OLD_PACKAGE_REDIRECTS));
   const rails: CatRail[] = [
     { key: "book", title: "Book online", sub: "Pick a free time in a few taps", tag: "Book online" },
     ...categories
@@ -44,22 +44,37 @@ export default async function ServicesPage() {
       <p className="eyebrow">What we offer</p>
       <h1>Services</h1>
       <p className="lead">Pick a category or search. Tap a card for details, or book in a few taps.</p>
-      <Catalogue rails={rails} items={items} />
+      <p className="pk-banner">
+        <span>
+          <b>Looking for a health check, heart test or treatment?</b> See our packages, with full details and
+          prices.
+        </span>
+        <Link className="btn sm" href="/packages">
+          View packages
+        </Link>
+      </p>
       <section className="railsec" aria-labelledby="exp-t">
-        <div className="railhead">
-          <h2 id="exp-t">What to expect on your first visit</h2>
-        </div>
-        <div className="how">
-          {STEPS.map(([t, d]) => (
-            <div className="card" key={t}>
-              <h3>{t}</h3>
-              <p className="mut small" style={{ margin: 0 }}>
-                {d}
-              </p>
+        <ScrollPath
+          kind="cube"
+          label="What to expect on your first visit"
+          head={
+            <div className="railhead">
+              <h2 id="exp-t">
+                What to expect on your <em>first visit</em>
+              </h2>
             </div>
+          }
+        >
+          {VISIT_STEPS.map(([t, d], i) => (
+            <Fragment key={t}>
+              <p className="sp-num">Step {i + 1}</p>
+              <h3>{t}</h3>
+              <p>{d}</p>
+            </Fragment>
           ))}
-        </div>
+        </ScrollPath>
       </section>
+      <Catalogue rails={rails} items={items} />
     </section>
   );
 }

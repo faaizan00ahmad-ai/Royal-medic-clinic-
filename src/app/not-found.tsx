@@ -9,14 +9,17 @@ export const metadata: Metadata = { title: "Page not found", robots: { index: fa
 export default async function NotFound() {
   const phone = (await getLocation().catch(() => null))?.phones[0] ?? "";
   return (
-    <div className="shell" style={{ maxWidth: 720 }}>
+    <div className="sanct nf">
       <div className="topbar">
         <Logo />
       </div>
-      <main className="card ok-box">
-        <h1>Page not found</h1>
+      <main className="nf-box">
+        <p className="eyebrow">Error 404</p>
+        <h1>
+          This page has <em>moved on.</em>
+        </h1>
         <p className="mut">The page you were looking for has moved or no longer exists.</p>
-        <p className="row" style={{ justifyContent: "center" }}>
+        <p className="row nf-acts">
           <Link className="btn" href="/book">
             Book an appointment
           </Link>

@@ -15,7 +15,9 @@ test("booking chooser offers Pippo for registered patients and this site for new
 
 test("contact form validates, then sends a message", async ({ page }) => {
   await page.goto("/contact");
-  await expect(page.getByRole("link", { name: /Get directions/ }).first()).toBeVisible();
+  // Dublin premises not confirmed yet (client, 21 Dec 2026): no directions link, a clear note instead.
+  await expect(page.getByText("Opening in Dublin", { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Get directions/ })).toHaveCount(0);
   await page.getByRole("button", { name: "Send message" }).click();
   await expect(page.getByRole("alert").first()).toBeVisible();
   await page.getByLabel("Name").fill("E2E Contact");

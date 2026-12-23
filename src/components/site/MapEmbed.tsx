@@ -11,12 +11,15 @@ export function MapEmbed({
   address,
   directions,
   directionsNote,
+  pending = false,
 }: {
   src: string | null;
   address: string;
   directions: string;
   /** How to find the clinic, shown on the static location card when no map is configured. */
   directionsNote?: string;
+  /** Address not confirmed yet: show the note only, with no map or directions links. */
+  pending?: boolean;
 }) {
   const [show, setShow] = useState(false);
   useEffect(() => {
@@ -25,6 +28,19 @@ export function MapEmbed({
     window.addEventListener(CONSENT_EVENT, on);
     return () => window.removeEventListener(CONSENT_EVENT, on);
   }, []);
+
+  if (pending)
+    return (
+      <div className="mapbox mapbox-static card">
+        <div>
+          <p style={{ margin: "0 0 6px", fontWeight: 650 }}>Opening in Dublin</p>
+          <p className="small mut" style={{ margin: 0 }}>
+            {directionsNote ??
+              "We are finalising our Dublin premises. The full address, map and directions will appear here soon."}
+          </p>
+        </div>
+      </div>
+    );
 
   if (show && src)
     return (
@@ -46,7 +62,7 @@ export function MapEmbed({
         <p className="small mut" style={{ margin: "0 0 12px" }}>
           {src
             ? "Loading the map lets Google set cookies."
-            : (directionsNote ?? "Waterford city centre. Use the links below for directions.")}
+            : (directionsNote ?? "Use the links below for directions.")}
         </p>
         <div className="row" style={{ justifyContent: "center" }}>
           {src ? (

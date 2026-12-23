@@ -3,6 +3,9 @@ import { Logo } from "@/components/site/Logo";
 import { NavLinks, type NavItem } from "@/components/site/NavLinks";
 import { Icon } from "@/components/ui/Icon";
 import { CookieBanner, CookieSettingsLink } from "@/components/site/CookieBanner";
+import { Reveal } from "@/components/site/Reveal";
+import { Scroll3D } from "@/components/motion/Scroll3D";
+import { WarmUp } from "@/components/site/WarmUp";
 import { Analytics } from "@/components/site/Analytics";
 import { JsonLd } from "@/components/site/JsonLd";
 import { ShellFrame, TopBar } from "@/components/site/SiteChrome";
@@ -17,17 +20,39 @@ import {
   getServices,
 } from "@/server/domain/content";
 import { telHref } from "@/lib/format";
+import { GROUPS, MOVED_SERVICES } from "@/content/packages";
 
 const NAV: NavItem[] = [
   { href: "/", label: "Home", icon: "home" },
   { href: "/about", label: "About", icon: "user" },
-  { href: "/services", label: "Services", icon: "grid" },
+  {
+    href: "/services",
+    label: "Services",
+    icon: "grid",
+    menu: [
+      { href: "/services", label: "All services", desc: "GP care, assessments and specialist services" },
+      { href: "/book", label: "Book online", desc: "Pick a free time in a few taps" },
+      {
+        href: "/evening-weekend-gp-dublin",
+        label: "Evening and weekend GP",
+        desc: "After work and at weekends",
+      },
+      { href: "/prices", label: "Prices", desc: "Clear fees, no hidden costs" },
+    ],
+  },
+  {
+    href: "/packages",
+    label: "Packages",
+    icon: "plus",
+    menu: GROUPS.map((g) => ({ href: `/packages#${g.key}`, label: g.name, desc: g.blurb })),
+  },
   { href: "/prices", label: "Prices", icon: "tag" },
   { href: "/faqs", label: "FAQs", icon: "help" },
   { href: "/contact", label: "Contact", icon: "mail" },
 ];
 
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
+  // Open the connection to the stock-photo CDN early, so photos start downloading sooner.
   const [location, hours, banner, doctors, services, reviews] = await Promise.all([
     getLocation(),
     getClinicHours(),
@@ -38,10 +63,12 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
   ]);
   const phone = location.phones[0] ?? "";
   const lead = doctors[0];
-  const topServices = services.filter((s) => s.categorySlug !== "care").slice(0, 8);
+  const topServices = services
+    .filter((s) => s.categorySlug !== "care" && s.categorySlug !== "packages" && !MOVED_SERVICES.has(s.slug))
+    .slice(0, 7);
 
   return (
-    <>
+    <div className="sanct">
       <a className="skip" href="#main">
         Skip to content
       </a>
@@ -90,8 +117,11 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
             <div>
               <b>Contact</b>
               <ul className="flist">
-                {location.phones.map((p) => (
+                {location.phones.map((p, i) => (
                   <li key={p}>
+                    {location.phones.length > 1 ? (
+                      <span className="flabel">{i === 0 ? "Main line" : "Alternative"} </span>
+                    ) : null}
                     <a href={telHref(p)}>{p}</a>
                   </li>
                 ))}
@@ -109,7 +139,10 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
                   </li>
                 ))}
                 <li>
-                  <Link href="/evening-weekend-gp-waterford">Evening and weekend GP</Link>
+                  <Link href="/packages">Health check packages</Link>
+                </li>
+                <li>
+                  <Link href="/evening-weekend-gp-dublin">Evening and weekend GP</Link>
                 </li>
               </ul>
             </div>
@@ -167,8 +200,11 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
         </Link>
       </div>
       <CookieBanner />
+      <Reveal />
+      <Scroll3D />
+      <WarmUp />
       <Analytics id={ga4Id()} />
       <JsonLd data={clinicJsonLd(location, hours, reviews)} />
-    </>
+    </div>
   );
 }

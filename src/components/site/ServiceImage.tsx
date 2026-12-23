@@ -22,6 +22,7 @@ export function ServiceImage({
       sizes={sizes}
       priority={priority}
       unoptimized={src.endsWith(".svg")}
+      quality={70}
       style={{ objectFit: "cover" }}
     />
   );

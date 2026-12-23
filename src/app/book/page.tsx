@@ -4,7 +4,7 @@ import { getContent, getLocation, getServices } from "@/server/domain/content";
 import { bookableDoctorsByService } from "@/server/domain/content/booking";
 import { findHold } from "@/server/domain/booking";
 import { DEVICE_COOKIE, knownPatientSummary } from "@/server/domain/patients";
-import { paymentsAreMocked } from "@/server/domain/payments";
+import { onlinePaymentsEnabled, paymentsAreMocked } from "@/server/domain/payments";
 import { getBookingSettings } from "@/server/domain/content/booking";
 import { renderMarkdown } from "@/components/site/Markdown";
 import { priceLabel } from "@/lib/format";
@@ -56,6 +56,7 @@ export default async function BookPage({
     findHold(jar.get("rm_hold")?.value),
     knownPatientSummary(jar.get(DEVICE_COOKIE)?.value, again),
   ]);
+  const online = onlinePaymentsEnabled();
   const list: WizardService[] = services
     .filter((s) => s.bookableOnline && s.priceCents !== null && (doctorsBy[s.id]?.length ?? 0) > 0)
     .map((s) => ({
@@ -64,7 +65,7 @@ export default async function BookPage({
       durationMin: s.durationMin,
       priceCents: s.priceCents ?? 0,
       priceLabel: priceLabel(s),
-      paymentMode: s.paymentMode,
+      paymentMode: online ? s.paymentMode : ("CLINIC_ONLY" as const),
       eligibilityNote: s.eligibilityNote,
       doctors: doctorsBy[s.id] ?? [],
       phoneOnly: s.channels.includes("PHONE") && !s.channels.includes("IN_PERSON"),

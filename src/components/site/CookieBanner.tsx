@@ -37,7 +37,7 @@ export function CookieBanner() {
     if (!open) return;
     const active = document.activeElement;
     prevFocus.current = active instanceof HTMLElement && active !== document.body ? active : null;
-    ref.current?.focus();
+    ref.current?.focus({ preventScroll: true });
   }, [open]);
 
   // While the banner is open on a phone, the sticky Call/Book bar steps aside (CSS: body.cookie-open .mbar).
@@ -53,7 +53,8 @@ export function CookieBanner() {
     // Persona 7: put focus back where the person was (or the main content), not on <body>.
     const back = prevFocus.current?.isConnected ? prevFocus.current : document.getElementById("main");
     if (back && !back.hasAttribute("tabindex") && back.id === "main") back.setAttribute("tabindex", "-1");
-    requestAnimationFrame(() => back?.focus());
+    // preventScroll: focusing <main> must not jump the page under the sticky header.
+    requestAnimationFrame(() => back?.focus({ preventScroll: true }));
   };
 
   return (

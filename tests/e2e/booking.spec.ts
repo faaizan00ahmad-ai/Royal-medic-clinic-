@@ -9,6 +9,12 @@ import { expect, test, type Page } from "@playwright/test";
 async function pickFirstSlot(page: Page) {
   await expect(page.getByRole("heading", { name: "Pick a time" })).toBeVisible();
   const slot = page.locator(".slots .slot").first();
+  // Holiday closures (e.g. Christmas) can leave the first ten days without free times: page forward.
+  for (let i = 0; i < 6; i++) {
+    await expect(page.getByText("Loading free times…")).toHaveCount(0, { timeout: 20_000 });
+    if (await slot.count()) break;
+    await page.getByRole("button", { name: "Later ›" }).click();
+  }
   await expect(slot).toBeVisible({ timeout: 20_000 });
   const label = (await slot.textContent())?.trim() ?? "";
   await slot.click();
@@ -85,6 +91,15 @@ test("new patient books (pay at clinic), changes the time on the way, and can ma
   // "Change time" goes back to the time step and keeps the hold until a new time is chosen.
   await page.getByRole("button", { name: "Change time" }).click();
   await expect(page.getByRole("heading", { name: "Pick a time" })).toBeVisible();
+  // Move at least ten days ahead ("Later"), so the booking is outside the online-cancel window whatever
+  // the time of day the test runs (tonight's slots cannot be cancelled online).
+  const openDays = page.locator(".days .day:not([disabled])");
+  for (let i = 0; i < 6; i++) {
+    await page.getByRole("button", { name: "Later ›" }).click();
+    await expect(page.getByText("Loading free times…")).toHaveCount(0);
+    if (await openDays.count()) break;
+  }
+  await openDays.first().click();
   await page.locator(".slots .slot:not(.sel)").first().click();
   await page.getByRole("button", { name: "Continue", exact: true }).click();
 

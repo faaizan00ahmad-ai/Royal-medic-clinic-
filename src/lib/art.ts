@@ -1,3 +1,5 @@
+import { PHOTOS as STOCK, type PhotoKey } from "@/lib/photos";
+
 /**
  * Illustrated SVG art for services (prototype `art()`), returned as a data URI.
  * Used when a service has no uploaded photo. Served as static, immutable SVG files.
@@ -12,7 +14,7 @@ const ART: Record<string, string> = {
   drop: '<path d="M160 36C160 36 118 88 118 114a42 42 0 0 0 84 0C202 88 160 36 160 36z" fill="#fff"/><path d="M140 118a20 20 0 0 0 14 18" stroke="#17335b" opacity=".5"/>',
   cert: '<rect x="118" y="30" width="84" height="116" rx="8"/><path d="M134 62h52M134 80h52M134 98h30"/><circle cx="178" cy="124" r="14"/><path d="M171 124l5 5 9-10"/>',
   heart:
-    '<path d="M160 142C98 102 108 52 140 52c12 0 20 10 20 20 0-10 8-20 20-20 32 0 42 50-20 90z" fill="#fff"/><path d="M92 98h36l10-22 14 46 12-30h44" stroke="#9b1c2b"/>',
+    '<path d="M160 142C98 102 108 52 140 52c12 0 20 10 20 20 0-10 8-20 20-20 32 0 42 50-20 90z" fill="#fff"/><path d="M92 98h36l10-22 14 46 12-30h44" stroke="#2f5487"/>',
   shield:
     '<path d="M160 34l50 14v40c0 32-22 52-50 64-28-12-50-32-50-64V48z" fill="#fff"/><path d="M138 92l16 16 30-34" stroke="#17335b"/>',
   syringe:
@@ -30,10 +32,11 @@ const ART: Record<string, string> = {
   lungs:
     '<path d="M160 40v50M160 90c-10 0-20 8-30 20s-20 30-20 40c0 8 10 10 20 6s20-14 22-30M160 90c10 0 20 8 30 20s20 30 20 40c0 8-10 10-20 6s-20-14-22-30"/>',
 };
+// Sanctuary greens (the chosen design), so any illustration sits with the rest of the site.
 const BGS: [string, string, string][] = [
-  ["#17335b", "#2f5b99", "#0f2447"],
-  ["#9b1c2b", "#c4414f", "#6e1220"],
-  ["#566075", "#8d96a8", "#3b4457"],
+  ["#17335b", "#2f5487", "#0f2440"],
+  ["#234776", "#6d88b0", "#17335b"],
+  ["#4a5b75", "#8fa898", "#2a3b58"],
 ];
 const TONE: Record<string, number> = {
   steth: 0,
@@ -98,7 +101,37 @@ export const ART_KEYS = Object.keys(ART);
 /** Prototype photos (extracted to public/images); other keys use the illustration. */
 const PHOTOS = new Set(["steth", "phone", "urgent", "drop", "heart", "syringe", "pills", "child"]);
 
+/**
+ * Stock photos matched to what each service is about (demo placeholders until the clinic's own
+ * photo shoot). A service's uploaded photo always wins over these.
+ */
+const SERVICE_PHOTO: Record<string, PhotoKey> = {
+  "gp-consultation": "consult",
+  "general-consultations": "consult",
+  "sick-certificate": "appointment",
+  "driving-medical": "bloodPressure",
+  "occupational-health": "bloodPressure",
+  medicals: "bloodPressure",
+  "heart-screening": "heartListen",
+  "chest-pain-cardiac-assessment": "cardioTest",
+  "palpitations-assessment": "heartListen",
+  "respiratory-assessment": "chestListen",
+  "endocrine-check-up": "bpCheck",
+  "womens-health": "womanConsult",
+  "smear-test": "womanConsult",
+  "mens-health": "manConsult",
+  "sti-screening": "privateTalk",
+  "premarital-couples-screening": "privateTalk",
+  "genetic-screening": "reassure",
+  "preventative-care": "reassure",
+  dermatology: "skinCheck",
+  "mole-check": "skinCheck",
+  "minor-surgery": "bandage",
+};
+
 export function artFor(slug: string): string {
+  const photo = SERVICE_PHOTO[slug];
+  if (photo) return STOCK[photo].replace("w=1400", "w=900");
   const key = SLUG_ART[slug] ?? "steth";
   return PHOTOS.has(key) ? `/images/${key}.jpg` : `/art/${key}.svg`;
 }

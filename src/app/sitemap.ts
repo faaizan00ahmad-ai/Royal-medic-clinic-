@@ -1,7 +1,8 @@
 import type { MetadataRoute } from "next";
+import { APP_URL } from "@/components/site/seo";
 import { getServices } from "@/server/domain/content";
+import { OLD_PACKAGE_REDIRECTS, MOVED_SERVICES, PACKAGES } from "@/content/packages";
 
-const APP_URL = (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
 export const revalidate = 300;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -16,15 +17,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     stat("/", 1),
     stat("/services", 0.9),
     stat("/prices", 0.8),
-    stat("/evening-weekend-gp-waterford", 0.8),
+    stat("/evening-weekend-gp-dublin", 0.8),
     stat("/about", 0.7),
     stat("/contact", 0.7),
     stat("/faqs", 0.6),
-    ...services.map((s) => ({
-      url: `${APP_URL}/services/${s.slug}`,
-      lastModified: new Date(s.updatedAt),
-      priority: s.bookableOnline ? 0.8 : 0.6,
-    })),
+    stat("/packages", 0.9),
+    ...PACKAGES.map((p) => stat(`/packages/${p.slug}`, 0.7)),
+    ...services
+      .filter((s) => !(s.slug in OLD_PACKAGE_REDIRECTS) && !MOVED_SERVICES.has(s.slug))
+      .map((s) => ({
+        url: `${APP_URL}/services/${s.slug}`,
+        lastModified: new Date(s.updatedAt),
+        priority: s.bookableOnline ? 0.8 : 0.6,
+      })),
     stat("/privacy", 0.2),
     stat("/terms", 0.2),
     stat("/cookies", 0.2),

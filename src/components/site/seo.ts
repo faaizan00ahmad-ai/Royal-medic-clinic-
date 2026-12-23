@@ -1,9 +1,15 @@
 import "server-only";
 import type { DoctorDTO, HoursDay, LocationDTO, ReviewsView, ServiceDTO } from "@/server/domain/content";
+import { addressPending } from "@/server/domain/content";
 import { minutesToHHMM } from "@/lib/time";
 import { normalisePhone } from "@/lib/format";
+import { demoAppUrl, isDemo } from "@/server/infra/demo";
 
-export const APP_URL = (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
+/** The site's public address (same rule as metadataBase in app/layout.tsx: the demo uses its Vercel URL). */
+export const APP_URL = ((isDemo() ? demoAppUrl() : process.env.APP_URL) ?? "http://localhost:3000").replace(
+  /\/$/,
+  "",
+);
 export const CLINIC_ID = `${APP_URL}/#clinic`;
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
@@ -20,10 +26,15 @@ export function clinicJsonLd(l: LocationDTO, hours: HoursDay[], reviews: Reviews
     email: l.email,
     address: {
       "@type": "PostalAddress",
-      streetAddress: [l.addressLine1, l.addressLine2].filter(Boolean).join(", "),
+      // No street or Eircode until the Dublin premises are confirmed (addressPending).
+      ...(addressPending(l)
+        ? {}
+        : {
+            streetAddress: [l.addressLine1, l.addressLine2].filter(Boolean).join(", "),
+            postalCode: l.eircode,
+          }),
       addressLocality: l.town,
-      addressRegion: "Co. Waterford",
-      postalCode: l.eircode,
+      addressRegion: l.county ?? "Co. Dublin",
       addressCountry: "IE",
     },
     ...(l.lat && l.lng ? { geo: { "@type": "GeoCoordinates", latitude: l.lat, longitude: l.lng } } : {}),
@@ -35,7 +46,7 @@ export function clinicJsonLd(l: LocationDTO, hours: HoursDay[], reviews: Reviews
         closes: minutesToHHMM(Math.min(e, 1439)),
       })),
     ),
-    priceRange: "€30–€250",
+    priceRange: "€25–€450",
     currenciesAccepted: "EUR",
     medicalSpecialty: "PrimaryCare",
     isAcceptingNewPatients: true,

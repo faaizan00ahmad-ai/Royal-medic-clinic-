@@ -6,6 +6,7 @@ import { MapEmbed } from "@/components/site/MapEmbed";
 import { Reviews } from "@/components/site/Reviews";
 import {
   addressLine,
+  addressPending,
   directionsUrl,
   getClinicHours,
   getContent,
@@ -17,6 +18,7 @@ import {
 import { telHref } from "@/lib/format";
 import { fmtDateStr, todayLocal } from "@/lib/time";
 import { ContactForm } from "./ContactForm";
+import { pkg } from "@/content/packages";
 
 export const revalidate = 300;
 
@@ -24,14 +26,17 @@ export async function generateMetadata(): Promise<Metadata> {
   const l = await getLocation();
   return {
     title: {
-      absolute: "Contact & Directions · Royal Medics GP Waterford",
+      absolute: "Contact Royal Medics · Private GP and Specialists, Dublin",
     },
-    description: `${l.addressLine1}, ${l.addressLine2 ?? ""}, ${l.town} ${l.eircode}. Phone ${l.phones[0] ?? ""}. Opening hours, map and accessibility.`,
+    description: addressPending(l)
+      ? `Royal Medics is opening in Dublin. Phone ${l.phones[0] ?? ""}, email or send a message. Opening hours and accessibility.`
+      : `${addressLine(l)}. Phone ${l.phones[0] ?? ""}. Opening hours, map and accessibility.`,
     alternates: { canonical: "/contact" },
   };
 }
 
-export default async function ContactPage() {
+export default async function ContactPage({ searchParams }: { searchParams: Promise<{ package?: string }> }) {
+  const chosen = pkg((await searchParams).package ?? "");
   const [l, hours, intro, reviews, closures] = await Promise.all([
     getLocation(),
     getClinicHours(),
@@ -39,10 +44,11 @@ export default async function ContactPage() {
     getReviews(),
     getPublicClosures(todayLocal(new Date())),
   ]);
+  const pending = addressPending(l);
   return (
     <section className="sec">
       <p className="eyebrow">Get in touch</p>
-      <h1>Contact and directions</h1>
+      <h1>{pending ? "Contact us" : "Contact and directions"}</h1>
       <p className="lead">{intro.text}</p>
       <div className="row quickacts">
         {l.phones[0] ? (
@@ -50,9 +56,11 @@ export default async function ContactPage() {
             <Icon name="phone" /> Call {l.phones[0]}
           </a>
         ) : null}
-        <a className="btn ghost" href={directionsUrl(l)} target="_blank" rel="noopener noreferrer">
-          <Icon name="map" /> Get directions
-        </a>
+        {pending ? null : (
+          <a className="btn ghost" href={directionsUrl(l)} target="_blank" rel="noopener noreferrer">
+            <Icon name="map" /> Get directions
+          </a>
+        )}
         <Link className="btn ghost" href="/book">
           <Icon name="cal" /> Book online
         </Link>
@@ -66,8 +74,12 @@ export default async function ContactPage() {
                 <Icon name="home" />
               </span>
               <span>
-                <b>{l.addressLine1}</b>
-                <small>{[l.addressLine2, `${l.town} ${l.eircode}`].filter(Boolean).join(", ")}</small>
+                <b>{pending ? l.town : l.addressLine1}</b>
+                <small>
+                  {pending
+                    ? l.addressLine1
+                    : [l.addressLine2, `${l.town} ${l.eircode}`].filter(Boolean).join(", ")}
+                </small>
               </span>
             </div>
             {l.phones.map((p) => (
@@ -119,9 +131,20 @@ export default async function ContactPage() {
         <div className="col">
           <div className="card">
             <h2 style={{ fontSize: "1.05rem", marginBottom: 10 }}>Send us a message</h2>
-            <ContactForm />
+            <ContactForm
+              defaultMessage={
+                chosen
+                  ? `I would like to book the ${chosen.name} (${chosen.price}). Please contact me with available times.`
+                  : ""
+              }
+            />
           </div>
-          <MapEmbed src={mapsEmbedUrl(l)} address={addressLine(l)} directions={directionsUrl(l)} />
+          <MapEmbed
+            src={mapsEmbedUrl(l)}
+            address={addressLine(l)}
+            directions={directionsUrl(l)}
+            pending={pending}
+          />
           <Reviews reviews={reviews} />
         </div>
       </div>

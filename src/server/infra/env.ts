@@ -110,13 +110,18 @@ export function env(): Env {
       "SMTP settings are all-or-nothing: set SMTP_HOST, SMTP_USER and SMTP_PASS (and SMTP_PORT/SMTP_SECURE), or none of them.",
     );
   if (isProductionDeployment() && !isDemo()) {
-    const missing = (
-      ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "SUPABASE_URL", "SUPABASE_SECRET_KEY"] as const
-    ).filter((k) => !e[k]);
-    if (missing.length) throw new Error(`Production requires: ${missing.join(", ")}`);
-    if (!e.RESEND_API_KEY && !e.SMTP_HOST)
+    // Free stack (Vercel + Neon): Stripe is optional (without it patients pay at the clinic), and
+    // patient uploads may use Vercel Blob instead of Supabase Storage. Stripe keys come as a pair.
+    if (!!e.STRIPE_SECRET_KEY !== !!e.STRIPE_WEBHOOK_SECRET)
+      throw new Error("Production requires both STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET, or neither");
+    const supabase = !!(e.SUPABASE_URL && e.SUPABASE_SECRET_KEY);
+    if (!supabase && !process.env.BLOB_READ_WRITE_TOKEN?.trim())
       throw new Error(
-        "Production requires an email provider: RESEND_API_KEY or SMTP_HOST/SMTP_USER/SMTP_PASS",
+        "Production requires file storage: SUPABASE_URL and SUPABASE_SECRET_KEY, or a Vercel Blob store (BLOB_READ_WRITE_TOKEN)",
+      );
+    if (!e.RESEND_API_KEY && !e.SMTP_HOST && process.env.EMAIL_LOG_ONLY !== "true")
+      throw new Error(
+        "Production requires an email provider: RESEND_API_KEY or SMTP_HOST/SMTP_USER/SMTP_PASS (or EMAIL_LOG_ONLY=true before launch: emails are kept in Admin → Emails and not sent)",
       );
   }
   if (isProductionDeployment()) {

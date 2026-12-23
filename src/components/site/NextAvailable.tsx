@@ -78,7 +78,10 @@ export function NextAvailableCard({
   );
 }
 
-/** "Choose a day" card with the next 5 days and the first free times (prototype home). */
+/**
+ * Hero booking card: leads with the next free time, then lets the patient pick between the next open
+ * days only (closed days are left out, so the card never reads as "hard to get an appointment").
+ */
 export function DayPickerCard({
   service,
   serviceName,
@@ -92,63 +95,68 @@ export function DayPickerCard({
   priceLabel: string;
   durationMin: number;
 }) {
-  const data = useAvailability(service, 7);
+  const data = useAvailability(service, 21);
   const [sel, setSel] = useState<string | null>(null);
-  const days = data && data !== "error" ? data.days.slice(0, 7) : [];
-  const chosen = sel ?? days.find((d) => d.count > 0)?.date ?? days[0]?.date ?? null;
+  const days = data && data !== "error" ? data.days.filter((d) => d.count > 0).slice(0, 5) : [];
+  const first = days[0];
+  const firstSlot = first && data && data !== "error" ? data.slots[first.date]?.[0] : undefined;
+  const chosen = sel ?? first?.date ?? null;
   const slots = chosen && data && data !== "error" ? (data.slots[chosen] ?? []).slice(0, 4) : [];
+  const today = todayDublin();
   return (
-    <div className="card">
-      <div className="cardhead">
-        <h3>Choose a day</h3>
-        <span className="sel">{serviceName}</span>
-      </div>
-      {data === null ? <p className="mut">Loading free times…</p> : null}
+    <div className="card nextcard">
+      <p className="eyebrow">Next available</p>
+      <p className="nexttime" aria-live="polite">
+        {data === null
+          ? "Checking free times…"
+          : data === "error"
+            ? "See free times online"
+            : first && firstSlot
+              ? `${label(first.date, today)} at ${firstSlot.t}`
+              : "No free times in the next three weeks"}
+      </p>
+      <p className="nextmeta">
+        {serviceName} · {priceLabel} · {durationMin} min
+        {doctorName ? ` · ${doctorName}` : ""}
+      </p>
       {data === "error" ? (
         <p className="mut">
           Free times could not be loaded. <Link href="/book">Open the booking page</Link>.
         </p>
       ) : null}
-      {days.length ? (
-        <div className="chips" role="group" aria-label="Days">
+      {days.length > 1 ? (
+        <div className="chips" role="group" aria-label="Days with free times">
           {days.map((d) => (
             <button
               key={d.date}
               type="button"
               className={`chip${d.date === chosen ? " on" : ""}`}
-              disabled={!d.count}
               aria-pressed={d.date === chosen}
               onClick={() => setSel(d.date)}
             >
               {wd(d.date)}
               <span>{dayNum(d.date)}</span>
-              <small>{d.count ? `${d.count} free` : "closed"}</small>
+              <small>{d.count} free</small>
             </button>
           ))}
         </div>
       ) : null}
-      {slots.map((s) => (
-        <Link
-          key={s.start}
-          className="li"
-          href={`/book?service=${service}&date=${chosen}&time=${encodeURIComponent(s.start)}`}
-        >
-          <span className="ico">{s.t}</span>
-          <span>
-            <b>{serviceName}</b>
-            <small>{doctorName}</small>
-          </span>
-          <span className="r">
-            {priceLabel}
-            <br />
-            {durationMin} min
-          </span>
-        </Link>
-      ))}
-      {data && data !== "error" && chosen && !slots.length ? (
-        <p className="mut">No free times this day.</p>
+      {slots.length ? (
+        <ul className="slotrow" aria-label="Free times">
+          {slots.map((s) => (
+            <li key={s.start}>
+              <Link
+                className="slot"
+                href={`/book?service=${service}&date=${chosen}&time=${encodeURIComponent(s.start)}`}
+                aria-label={`Book ${serviceName} on ${chosen ? label(chosen, today) : ""} at ${s.t}`}
+              >
+                {s.t}
+              </Link>
+            </li>
+          ))}
+        </ul>
       ) : null}
-      <p style={{ margin: "6px 0 0" }}>
+      <p style={{ margin: "10px 0 0" }}>
         <Link className="small" href={`/book?service=${service}`}>
           See all times
         </Link>

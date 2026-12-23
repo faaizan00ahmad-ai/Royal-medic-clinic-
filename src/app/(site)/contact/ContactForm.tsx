@@ -5,7 +5,7 @@ import { sendEnquiry } from "./actions";
 import { track } from "@/components/site/Analytics";
 import { keepFieldsOnSubmit } from "@/lib/formSubmit";
 
-export function ContactForm() {
+export function ContactForm({ defaultMessage = "" }: { defaultMessage?: string }) {
   const [state, action, pending] = useActionState(sendEnquiry, null);
   const [startedAt] = useState(() => Date.now());
   const err = (k: string) => (state && !state.ok ? state.fields?.[k] : undefined);
@@ -71,7 +71,15 @@ export function ContactForm() {
       </label>
       <label className="field">
         Message
-        <textarea name="message" rows={4} required aria-invalid={!!err("message")} aria-describedby="h-msg" />
+        <textarea
+          id="message"
+          name="message"
+          rows={4}
+          required
+          defaultValue={defaultMessage}
+          aria-invalid={!!err("message")}
+          aria-describedby="h-msg"
+        />
         <span className="hint" id="h-msg">
           Please do not include health details in this form. This form is not monitored for emergencies: call
           112 or 999.

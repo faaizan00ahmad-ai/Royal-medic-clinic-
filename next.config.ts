@@ -1,4 +1,6 @@
 import type { NextConfig } from "next";
+import { PEXELS_SOURCE_QUERY, PHOTO_IDS } from "./src/lib/photo-ids";
+import { OLD_PACKAGE_REDIRECTS } from "./src/content/packages";
 
 // Security headers that apply to every route. The CSP is set per request in
 // middleware.ts (nonce-based on sensitive routes, static policy on public pages).
@@ -50,7 +52,20 @@ const nextConfig: NextConfig = {
   },
   images: {
     formats: ["image/avif", "image/webp"],
-    remotePatterns: supabaseHost ? [{ protocol: "https", hostname: supabaseHost }] : [],
+    remotePatterns: [
+      // Demo stock photos (until the clinic's own shoot), resized and converted by the optimiser.
+      // Only the site's own photos, at the one source size pxImg asks for: the optimiser is not an
+      // open proxy for the whole Pexels catalogue (which would use up the image allowance).
+      ...Object.values(PHOTO_IDS).map((id) => ({
+        protocol: "https" as const,
+        hostname: "images.pexels.com",
+        pathname: `/photos/${id}/pexels-photo-${id}.jpeg`,
+        search: PEXELS_SOURCE_QUERY,
+      })),
+      ...(supabaseHost ? [{ protocol: "https" as const, hostname: supabaseHost }] : []),
+    ],
+    // Optimised photos change rarely: keep them in Vercel's cache for 30 days.
+    minimumCacheTTL: 2_592_000,
   },
   async headers() {
     return [
@@ -94,11 +109,21 @@ const nextConfig: NextConfig = {
       ["/terms-of-use", "/terms"],
       ["/cookie-policy", "/cookies"],
       ["/services/blood-collection", "/services/blood-tests"],
+      // Retired package services: a server redirect, so their old prices never reach a page or a link preview.
+      ...Object.entries(OLD_PACKAGE_REDIRECTS).map(([slug, to]): [string, string] => [
+        `/services/${slug}`,
+        to,
+      ]),
     ];
     return [
       ...old.map(([source, destination]) => ({ source, destination, permanent: true })),
       { source: "/doctors", destination: "/about", permanent: true },
-      { source: "/evening-gp", destination: "/evening-weekend-gp-waterford", permanent: true },
+      { source: "/evening-gp", destination: "/evening-weekend-gp-dublin", permanent: true },
+      {
+        source: "/evening-weekend-gp-waterford",
+        destination: "/evening-weekend-gp-dublin",
+        permanent: true,
+      },
     ];
   },
 };

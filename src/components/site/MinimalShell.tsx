@@ -1,7 +1,7 @@
 import { Logo } from "@/components/site/Logo";
 import { Icon } from "@/components/ui/Icon";
-import { getLocation } from "@/server/domain/content";
-import { paymentsAreMocked } from "@/server/domain/payments";
+import { addressLine, getLocation } from "@/server/domain/content";
+import { onlinePaymentsEnabled, paymentsAreMocked } from "@/server/domain/payments";
 import { telHref } from "@/lib/format";
 import { isDemo } from "@/server/infra/demo";
 
@@ -10,8 +10,8 @@ export async function MinimalShell({ children }: { children: React.ReactNode }) 
   const location = await getLocation();
   const phone = location.phones[0] ?? "";
   return (
-    <>
-      {paymentsAreMocked() && !isDemo() ? (
+    <div className="sanct">
+      {paymentsAreMocked() && onlinePaymentsEnabled() && !isDemo() ? (
         <div className="testbar" role="status">
           TEST MODE: payments are simulated and no money is taken.
         </div>
@@ -33,8 +33,7 @@ export async function MinimalShell({ children }: { children: React.ReactNode }) 
         </main>
         <footer className="site">
           <p className="fine">
-            {location.name}, {location.addressLine1}, {location.addressLine2}, {location.town}{" "}
-            {location.eircode}
+            {location.name}, {addressLine(location)}
           </p>
           <p className="fine">
             <b style={{ color: "var(--ink)" }}>This service is not for emergencies.</b> In an emergency call
@@ -42,6 +41,6 @@ export async function MinimalShell({ children }: { children: React.ReactNode }) 
           </p>
         </footer>
       </div>
-    </>
+    </div>
   );
 }
