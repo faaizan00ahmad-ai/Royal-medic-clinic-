@@ -1,0 +1,8 @@
+ie.royalmedics.app-pngs-0 /home/user/Royal-medic-clinic-/mobile/android/app/build/generated/res/pngs/debug
+ie.royalmedics.app-updated_navigation_xml-1 /home/user/Royal-medic-clinic-/mobile/android/app/build/generated/updated_navigation_xml/debug
+ie.royalmedics.app-packageDebugResources-2 /home/user/Royal-medic-clinic-/mobile/android/app/build/intermediates/incremental/debug/packageDebugResources/merged.dir
+ie.royalmedics.app-packageDebugResources-3 /home/user/Royal-medic-clinic-/mobile/android/app/build/intermediates/incremental/debug/packageDebugResources/stripped.dir
+ie.royalmedics.app-debug-4 /home/user/Royal-medic-clinic-/mobile/android/app/build/intermediates/merged_res/debug/mergeDebugResources
+ie.royalmedics.app-debug-5 /home/user/Royal-medic-clinic-/mobile/android/app/src/debug/res
+ie.royalmedics.app-main-6 /home/user/Royal-medic-clinic-/mobile/android/app/src/main/res
+gradleHome-0 /root/.gradle
