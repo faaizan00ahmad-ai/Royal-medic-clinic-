@@ -85,6 +85,8 @@
     "postcss": "8.5.34",
     "@vercel/cli-config": {
       "zod": "$zod"
-    }
+    },
+    "mysql2": "3.27.0",
+    "domutils": "4.1.2"
   }
 }
