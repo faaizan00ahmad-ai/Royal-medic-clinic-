@@ -45,7 +45,7 @@ export default async function EditService({
           ← All services
         </Link>
         {s ? (
-          <a className="btn ghost" href={`/services/${s.slug}`} target="_blank" rel="noreferrer">
+          <a className="btn ghost" href={`/services/${s.slug}`} target="_blank" rel="noopener noreferrer">
             View on website
           </a>
         ) : null}

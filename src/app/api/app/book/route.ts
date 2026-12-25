@@ -1,10 +1,10 @@
 import { after } from "next/server";
 import { submitBooking } from "@/server/domain/booking";
-import { checkRate, clientIpHash, rateLimitMessage } from "@/server/domain/security";
+import { checkRate, clientIpHash } from "@/server/domain/security";
 import { kickJobs } from "@/server/domain/jobs";
 import { BookingSubmitSchema } from "@/lib/schemas/booking";
 import { fieldErrors } from "@/lib/schemas/patient";
-import { HoldToken, fail, failFrom, ok, readJson } from "../_shared";
+import { HoldToken, fail, failFrom, ok, readJson, rateLimited } from "../_shared";
 
 export const dynamic = "force-dynamic";
 
@@ -24,8 +24,8 @@ const AppBookingSchema = BookingSubmitSchema.omit({
 export async function POST(req: Request) {
   const parsed = AppBookingSchema.safeParse(await readJson(req));
   if (!parsed.success) return fail("VALIDATION", 422, undefined, fieldErrors(parsed.error));
-  if (!(await checkRate("submitIp"))) return fail("RATE_LIMITED", 429, rateLimitMessage("submitIp"));
-  if (!(await checkRate("submitIpDay"))) return fail("RATE_LIMITED", 429, rateLimitMessage("submitIpDay"));
+  if (!(await checkRate("submitIp"))) return rateLimited("submitIp");
+  if (!(await checkRate("submitIpDay"))) return rateLimited("submitIpDay");
   const { holdToken, ...input } = parsed.data;
   try {
     const res = await submitBooking(

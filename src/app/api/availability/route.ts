@@ -1,3 +1,4 @@
+import { secondsUntilReset } from "@/server/infra/rateLimit";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getAvailability, serviceBySlug } from "@/server/domain/availability";
@@ -20,7 +21,10 @@ const noStore = { "Cache-Control": "no-store" };
 
 export async function GET(req: Request) {
   if (!(await checkRate("availabilityIp")))
-    return NextResponse.json({ error: "RATE_LIMITED" }, { status: 429, headers: noStore });
+    return NextResponse.json(
+      { error: "RATE_LIMITED" },
+      { status: 429, headers: { ...noStore, "Retry-After": String(secondsUntilReset("availabilityIp")) } },
+    );
   const q = Query.safeParse(Object.fromEntries(new URL(req.url).searchParams));
   if (!q.success) return NextResponse.json({ error: "VALIDATION" }, { status: 400, headers: noStore });
   const svc = await serviceBySlug(q.data.service);

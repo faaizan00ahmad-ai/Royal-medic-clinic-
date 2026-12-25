@@ -73,6 +73,11 @@ export default async function BookPage({
   const time = one("time");
   return (
     <section className="sec">
+      <noscript>
+        <p className="alert amber" role="alert">
+          Online booking needs JavaScript turned on. You can also book by phone on 051 876531.
+        </p>
+      </noscript>
       <Wizard
         services={list}
         initial={{

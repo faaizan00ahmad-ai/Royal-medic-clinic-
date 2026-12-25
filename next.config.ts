@@ -80,6 +80,10 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  async rewrites() {
+    // RFC 9116 location; served by src/app/security.txt (dot folders are outside the type check).
+    return [{ source: "/.well-known/security.txt", destination: "/security.txt" }];
+  },
   async redirects() {
     // Old-site routes (the current site is an SPA; mainly hash routes) and friendly aliases.
     // D-10: old site (single-page app at royalclinicmedics.ie) and common legacy paths -> new pages.

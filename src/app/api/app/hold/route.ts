@@ -1,10 +1,10 @@
 import { z } from "zod";
 import { createHold, extendHold, findHold, releaseHoldByToken } from "@/server/domain/booking";
 import { serviceBySlug } from "@/server/domain/availability";
-import { checkRate, rateLimitMessage } from "@/server/domain/security";
+import { checkRate } from "@/server/domain/security";
 import { HoldRequestSchema } from "@/lib/schemas/booking";
 import { errorCopy } from "@/lib/errors";
-import { HoldToken, fail, failFrom, ok, readJson } from "../_shared";
+import { HoldToken, fail, failFrom, ok, readJson, rateLimited } from "../_shared";
 
 export const dynamic = "force-dynamic";
 
@@ -15,11 +15,11 @@ const TokenBody = z.object({ token: HoldToken });
 export async function POST(req: Request) {
   const parsed = HoldBody.safeParse(await readJson(req));
   if (!parsed.success) return fail("VALIDATION", 400, errorCopy("SLOT_INVALID"));
-  if (!(await checkRate("holdIp"))) return fail("RATE_LIMITED", 429, rateLimitMessage("holdIp"));
+  if (!(await checkRate("holdIp"))) return rateLimited("holdIp");
   const previous = parsed.data.previousToken;
   // Only an app that already holds a live slot may swap it freely; fresh holds are capped per IP.
   if (!(previous && (await findHold(previous))) && !(await checkRate("holdNewIp")))
-    return fail("RATE_LIMITED", 429, rateLimitMessage("holdNewIp"));
+    return rateLimited("holdNewIp");
   try {
     const svc = await serviceBySlug(parsed.data.serviceSlug);
     if (!svc || !svc.active || !svc.bookableOnline) return fail("NOT_BOOKABLE", 404);

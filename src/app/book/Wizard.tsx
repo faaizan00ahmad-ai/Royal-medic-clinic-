@@ -167,6 +167,18 @@ export function Wizard(p: Props) {
     }
   }, [patient, relationship]);
 
+  // Design 322: warn before the tab closes on a half-made booking. Cleared just before redirecting.
+  const leaving = useRef(false);
+  useEffect(() => {
+    if (step < 3) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      if (leaving.current) return;
+      e.preventDefault();
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [step]);
+
   const go = (n: number) => {
     setStep(n);
     setMaxStep((m) => Math.max(m, n));
@@ -435,6 +447,7 @@ export function Wizard(p: Props) {
     } catch {
       /* ignore */
     }
+    leaving.current = true;
     window.location.assign(r.data.redirect);
   }
 
@@ -1020,7 +1033,7 @@ export function Wizard(p: Props) {
                   "privacy",
                   <>
                     I have read the{" "}
-                    <Link href="/privacy" target="_blank">
+                    <Link href="/privacy" target="_blank" rel="noopener">
                       privacy notice
                     </Link>
                   </>,
@@ -1029,11 +1042,11 @@ export function Wizard(p: Props) {
                   "terms",
                   <>
                     I accept the{" "}
-                    <Link href="/terms" target="_blank">
+                    <Link href="/terms" target="_blank" rel="noopener">
                       booking terms
                     </Link>{" "}
                     and{" "}
-                    <Link href="/cancellation-policy" target="_blank">
+                    <Link href="/cancellation-policy" target="_blank" rel="noopener">
                       cancellation policy
                     </Link>
                     : {p.cancellationText}

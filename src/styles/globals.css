@@ -1,5 +1,7 @@
 /* Design system ported verbatim from the approved prototype (docs/prototype.html). */
 :root {
+  /* Light-only design: keep native controls and scrollbars light even in system dark mode. */
+  color-scheme: light;
   --brand: #17335b;
   --brand-d: #0f2447;
   --brand-l: #e8edf5;

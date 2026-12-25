@@ -2,6 +2,7 @@
 import { ageOn } from "@/lib/time";
 import { DobField } from "./DobField";
 import { COVER_TYPES, GUARDIAN_AGE, SEX_AT_BIRTH } from "@/lib/schemas/patient";
+import { suggestEmail } from "@/lib/email-typo";
 
 export type PatientValues = Record<string, string | boolean>;
 
@@ -37,11 +38,20 @@ export function PatientForm({
     /^\d{4}-\d{2}-\d{2}$/.test(dob) && ageOn(dob, new Date().toISOString().slice(0, 10)) < GUARDIAN_AGE;
   const under16 = minor && ageOn(dob, new Date().toISOString().slice(0, 10)) < 16;
   const cover = s("coverType") || "NONE";
+  const emailFix = lockEmail ? null : suggestEmail(s("email"));
 
   const field = (
     k: string,
     label: string,
-    opts: { type?: string; auto?: string; required?: boolean; hint?: string; disabled?: boolean } = {},
+    opts: {
+      type?: string;
+      auto?: string;
+      required?: boolean;
+      hint?: string;
+      disabled?: boolean;
+      caps?: boolean;
+      after?: React.ReactNode;
+    } = {},
   ) => (
     <label className="field" htmlFor={`p-${k}`}>
       {label}
@@ -55,6 +65,8 @@ export function PatientForm({
         id={`p-${k}`}
         type={opts.type ?? "text"}
         autoComplete={opts.auto}
+        autoCapitalize={opts.caps ? "characters" : undefined}
+        spellCheck={opts.type === "email" || opts.type === "tel" ? false : undefined}
         value={s(k)}
         disabled={opts.disabled}
         required={opts.required !== false}
@@ -67,6 +79,7 @@ export function PatientForm({
           {errors[k]}
         </span>
       ) : null}
+      {opts.after}
     </label>
   );
 
@@ -113,6 +126,15 @@ export function PatientForm({
           auto: "email",
           disabled: lockEmail,
           hint: lockEmail ? "Confirmed with your code" : undefined,
+          after: emailFix ? (
+            <span className="hint email-fix" role="status">
+              Did you mean{" "}
+              <button type="button" className="linkbtn" onClick={() => set("email", emailFix)}>
+                {emailFix}
+              </button>
+              ?
+            </span>
+          ) : null,
         })}
       </div>
       <div className="edgrid">
@@ -121,6 +143,7 @@ export function PatientForm({
         {field("town", "Town or city", { auto: "address-level2" })}
         {field("eircode", "Eircode", {
           auto: "postal-code",
+          caps: true,
           hint: "e.g. D02 AB12. Don't know it? Look it up free at finder.eircode.ie",
         })}
       </div>

@@ -28,13 +28,24 @@ export async function refreshReviews(): Promise<{ ok: boolean; reason?: string }
   const current = await getSetting("reviews");
   const placeId = current.placeId || env().GOOGLE_PLACE_ID;
   if (!key || !placeId) return { ok: false, reason: "not-configured" };
-  const res = await fetch(
-    `https://places.googleapis.com/v1/places/${encodeURIComponent(placeId)}?languageCode=en`,
-    {
-      headers: { "X-Goog-Api-Key": key, "X-Goog-FieldMask": "rating,userRatingCount,reviews,googleMapsUri" },
-      cache: "no-store",
-    },
-  );
+  let res: Response;
+  try {
+    res = await fetch(
+      `https://places.googleapis.com/v1/places/${encodeURIComponent(placeId)}?languageCode=en`,
+      {
+        headers: {
+          "X-Goog-Api-Key": key,
+          "X-Goog-FieldMask": "rating,userRatingCount,reviews,googleMapsUri",
+        },
+        cache: "no-store",
+        // A slow Google response must not hold the daily job open.
+        signal: AbortSignal.timeout(10_000),
+      },
+    );
+  } catch (e) {
+    if (e instanceof Error && e.name === "TimeoutError") return { ok: false, reason: "timeout" };
+    throw e;
+  }
   if (!res.ok) return { ok: false, reason: `http-${res.status}` };
   const data = PlacesResponse.parse(await res.json());
   await setSetting(db, "reviews", {
