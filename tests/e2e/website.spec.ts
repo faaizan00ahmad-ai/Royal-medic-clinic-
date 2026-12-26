@@ -66,3 +66,17 @@ test("legal pages show a date and contents list", async ({ page }) => {
   await page.goto("/privacy");
   await expect(page.getByText(/Last updated/)).toBeVisible();
 });
+
+test("home-screen manifest, icons and security contact are served", async ({ request }) => {
+  const manifest = await request.get("/manifest.webmanifest");
+  expect(manifest.ok()).toBeTruthy();
+  const m = (await manifest.json()) as { name: string; icons: { src: string }[] };
+  expect(m.name).toBe("Royal Medics Clinic");
+  for (const icon of m.icons) expect((await request.get(icon.src)).ok()).toBeTruthy();
+  expect((await request.get("/apple-icon.png")).ok()).toBeTruthy();
+  const sec = await request.get("/.well-known/security.txt");
+  expect(sec.ok()).toBeTruthy();
+  const body = await sec.text();
+  expect(body).toMatch(/^Contact: mailto:/m);
+  expect(body).toMatch(/^Expires: \d{4}-/m);
+});

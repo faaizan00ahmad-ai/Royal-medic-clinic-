@@ -141,3 +141,34 @@ test("app API: catalogue, hold, health questions, booking confirmed", async ({ r
   });
   expect(again.ok()).toBeFalsy();
 });
+
+test("app details check uses the booking rules and stores nothing", async ({ request }) => {
+  const good = {
+    firstName: "Aoife",
+    lastName: "Test",
+    dateOfBirth: "1990-05-01",
+    sexAtBirth: "FEMALE",
+    mobile: "086 123 4567",
+    email: "Aoife@Example.ie",
+    addressLine1: "1 Main Street",
+    town: "Dublin",
+    eircode: "d02x285",
+  };
+  const ok = await request.post("/api/app/check-details", { data: { patient: good } });
+  expect(ok.status()).toBe(200);
+  const okBody = (await ok.json()) as { data: { patient: { email: string; eircode: string } } };
+  expect(okBody.data.patient.email).toBe("aoife@example.ie");
+  expect(okBody.data.patient.eircode).toBe("D02 X285");
+  const badPhone = await request.post("/api/app/check-details", {
+    data: { patient: { ...good, mobile: "12" } },
+  });
+  expect(badPhone.status()).toBe(422);
+  expect(((await badPhone.json()) as { fields: Record<string, string> }).fields).toHaveProperty("mobile");
+  // Under 18: a parent or guardian is needed (checked once the other details are valid).
+  const minor = await request.post("/api/app/check-details", {
+    data: { patient: { ...good, dateOfBirth: "2015-01-01" } },
+  });
+  expect(minor.status()).toBe(422);
+  const minorFields = ((await minor.json()) as { fields: Record<string, string> }).fields;
+  expect(Object.keys(minorFields)).toEqual(expect.arrayContaining(["guardianName", "guardianPhone"]));
+});

@@ -30,7 +30,11 @@ async function fillDetails(page: Page, email: string) {
   await page.getByLabel("Year", { exact: true }).fill("1959");
   await page.getByRole("radio", { name: "Female" }).check();
   await page.getByLabel("Mobile number").fill("086 123 4567");
+  // A common provider typo gets a one-tap suggestion that goes away once the address is right.
+  await page.getByLabel("Email address").fill("aoife@gmial.com");
+  await expect(page.getByText("Did you mean")).toContainText("aoife@gmail.com");
   await page.getByLabel("Email address").fill(email);
+  await expect(page.getByText("Did you mean")).toHaveCount(0);
   await page.getByLabel("Address line 1").fill("1 Main Street");
   await page.getByLabel("Town or city").fill("Waterford");
   await page.getByLabel("Eircode").fill("X91 W68E");

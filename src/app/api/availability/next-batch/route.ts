@@ -1,3 +1,4 @@
+import { secondsUntilReset } from "@/server/infra/rateLimit";
 import { NextResponse } from "next/server";
 import { getNextAvailable, serviceBySlug } from "@/server/domain/availability";
 import { checkRate } from "@/server/domain/security";
@@ -8,7 +9,10 @@ const noStore = { "Cache-Control": "no-store" };
 /** GET /api/availability/next-batch?services=a,b,c (max 12) -> { [slug]: { date, t, start } | null }. Always live. */
 export async function GET(req: Request) {
   if (!(await checkRate("availabilityIp")))
-    return NextResponse.json({ error: "RATE_LIMITED" }, { status: 429, headers: noStore });
+    return NextResponse.json(
+      { error: "RATE_LIMITED" },
+      { status: 429, headers: { ...noStore, "Retry-After": String(secondsUntilReset("availabilityIp")) } },
+    );
   const slugs = [
     ...new Set(
       (new URL(req.url).searchParams.get("services") ?? "")

@@ -4,6 +4,8 @@ import { z } from "zod";
 import { isDomainError, isLockContention } from "@/server/domain/errors";
 import { errorCopy } from "@/lib/errors";
 import { log } from "@/server/infra/logger";
+import { type LIMITS, secondsUntilReset } from "@/server/infra/rateLimit";
+import { rateLimitMessage } from "@/server/domain/security";
 
 /**
  * Mobile app API (/api/app/*). The Royal Medics Android app books through these JSON routes,
@@ -25,6 +27,14 @@ export function fail(
   fields?: Record<string, string>,
 ) {
   return NextResponse.json({ ok: false, error, message, fields }, { status, headers: noStore });
+}
+
+/** 429 with Retry-After, so the app can say how long to wait instead of retrying at once. */
+export function rateLimited(kind: keyof typeof LIMITS) {
+  return NextResponse.json(
+    { ok: false, error: "RATE_LIMITED", message: rateLimitMessage(kind) },
+    { status: 429, headers: { ...noStore, "Retry-After": String(secondsUntilReset(kind)) } },
+  );
 }
 
 export function failFrom(e: unknown, where: string) {
