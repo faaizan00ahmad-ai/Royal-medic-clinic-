@@ -1,43 +1,57 @@
-# Royal Medics Android app
+# Royal Medics mobile app (Flutter)
 
-The app opens the Royal Medics website in a native Android shell (Capacitor), so it shows exactly
-the same services, prices, packages, booking and admin as the website, from the same database.
-Nothing has to be changed twice: every website change shows in the app at once.
+The patient app for Royal Medics Clinic. It books through the website's `/api/app/*` routes, so
+the app, the website and the admin panel share one diary, one set of booking rules and one
+database. Nothing about bookings lives only on the phone.
 
-- App id `ie.royalmedics.app`, name "Royal Medics", icon and splash from the clinic shield.
-- Phone numbers, email, maps and other websites open in their own apps.
-- Without internet it shows a "No internet connection" page with Try again and the
-  emergency numbers.
-- The Android back button goes back a page, and closes the app on the first page.
+## What it does
 
-## Build an APK
+- **Home**: next free GP time, your next visit, quick booking, health check packages, emergency notice.
+- **Services**: search, filter by category, service details, packages with what is included.
+- **Booking** (6 steps): service, time (held for you while you finish, with a countdown and
+  automatic extension), who it is for, patient details (checked by the server on that step:
+  phone, Eircode, email, guardian for under-18s), health questions (same show-if rules and safety
+  messages as the website), review with payment choice and consents.
+- **My visits**: upcoming and past visits booked from this phone, with change/cancel and
+  complete-payment links.
+- **Clinic**: phones, email, directions, opening hours (Monday first, today highlighted),
+  closures, access, privacy and terms.
 
-Needs Node 24, Java 21 and the Android SDK (`ANDROID_HOME`).
+Health answers are never stored on the phone. Contact details are kept only if the patient turns
+on "Remember my details on this phone".
+
+## Code
+
+| File | What it holds |
+|---|---|
+| `lib/api.dart` | API client and models; `SITE` is the website the app books through |
+| `lib/questions.dart` | Questionnaire rules, ported from `src/lib/questionnaire/evaluate.ts` |
+| `lib/format.dart` | Prices, dates, phone links, email typo suggestion (from `src/lib/email-typo.ts`) |
+| `lib/store.dart` | Visits and remembered details on the phone |
+| `lib/screens/` | Home, Services, Package detail, Booking, My visits, Clinic |
+
+## Build
+
+Needs Flutter 3.50 (stable) and the Android SDK.
 
 ```bash
-cd mobile
-npm ci
-npm run apk          # android/app/build/outputs/apk/debug/app-debug.apk
+flutter pub get
+flutter test
+flutter build apk --release
 ```
 
-`APP_URL` picks the site the app opens. The default is the client demo. For the live site:
+The demo build talks to `https://royal-medics-client-demo.vercel.app`. For the live clinic:
 
 ```bash
-APP_URL=https://royalmedics.ie npm run apk
+flutter build apk --release --dart-define=SITE=https://royalclinicmedics.ie
 ```
 
-GitHub Actions builds the APK on every push to `mobile-app` that touches `mobile/`
-(workflow "Android APK", artifact `royal-medics-apk`). Run it by hand from the Actions tab to
-choose another site.
+Play Store releases need a signing key (`android/key.properties`); the plain `--release` build
+above is signed with the debug key and is for testing only.
 
-## Before Google Play
+## Backend
 
-- A release build signed with the clinic's own upload key (`npm run apk:release` after adding
-  the signing settings); the debug APK is for testing on phones only.
-- A Play Console account for the clinic, a privacy policy URL (the site's /privacy page),
-  screenshots and the health-app declarations Google asks for.
-
-## Ready-made APK
-
-`apk/Royal-Medics-1.0-demo.apk` opens the client demo. It is a debug build for testing: on the
-phone, allow "Install unknown apps" for the browser or file app, then open the file.
+The app has no database of its own. The website is the backend: it validates every booking and
+keeps the diary in Postgres. That Postgres can be Neon (current demo) or Supabase: set
+`DATABASE_URL` and `DIRECT_URL` on the website to the Supabase connection strings (pooled and
+direct) and run the migrations; the app does not change.
