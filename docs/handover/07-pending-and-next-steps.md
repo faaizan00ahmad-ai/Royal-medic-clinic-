@@ -32,7 +32,7 @@
 - **Doctors and consultants:** names, specialty, Medical Council numbers (Specialist Division
   for consultants), photos, short bios, how patients reach each one (clinic, referral, video).
 - Fees and booking method for specialist and video appointments.
-- **Tagline** choice (A or B) and the name to use (Royal Medics vs Royal Medical Clinic).
+- **Tagline** choice (A or B; the site shows B today) and the name to use (Royal Medics vs Royal Medical Clinic).
 - Homepage **film** and real photos (brief in `BRAND-BRIEF.md`).
 - **Pippo:** confirm with Clanwilliam that Pippo booking (and payments) are on for the
   practice. Until then keep `BOOKING_ROUTES=web` on the live site.

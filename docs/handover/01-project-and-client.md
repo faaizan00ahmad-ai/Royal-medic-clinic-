@@ -31,8 +31,10 @@
 4. **Homepage film:** a short professional film of the clinic, doctors and approach (not
    shot yet; the site uses a placeholder and stock photos).
 5. **Tagline options** (partners to choose):
-   - A. "Expert care. Specialist minds. One destination." (shown by default)
+   - A. "Expert care. Specialist minds. One destination."
    - B. "Consultant-led care. Closer to you." (only if consultants really lead the care)
+   - The live homepage currently shows **B** (hard-coded in `src/app/(site)/(home)/page.tsx`).
+     Confirm with the partners that "consultant-led" is literally true before launch, or switch to A.
 6. **Prices:** benchmarked against established Dublin clinics; competitive but premium.
    The client sent a price comparison spreadsheet and a 24-source research PDF; those prices
    are applied (see `prisma/seed/dublin-update.ts` and `src/content/packages.ts`).
