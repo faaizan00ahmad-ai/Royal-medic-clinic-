@@ -48,7 +48,7 @@ export default async function AboutPage() {
         </p>
 
         <h2 style={{ marginTop: "var(--s-32)" }}>Our medical team</h2>
-        <p className="mut" style={{ maxWidth: "70ch" }}>
+        <p className="mut" style={{ maxWidth: "38em" }}>
           Royal Medics is a multidisciplinary team. Our GPs and consultants work together, so you see the
           right clinician for your concern and your care stays joined up. Every doctor is registered with the
           Irish Medical Council.

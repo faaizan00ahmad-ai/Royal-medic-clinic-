@@ -16,9 +16,6 @@ export async function MinimalShell({ children }: { children: React.ReactNode }) 
           TEST MODE: payments are simulated and no money is taken.
         </div>
       ) : null}
-      <a className="skip" href="#main">
-        Skip to content
-      </a>
       <div className="shell">
         <header className="topbar">
           <Logo />

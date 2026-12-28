@@ -87,6 +87,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       className={`${sans.variable} ${display.variable} ${serif.variable} ${ui.variable} ${mono.variable}`}
     >
       <body>
+        {/* First Tab stop on every page, before the demo note and any banner. */}
+        <a className="skip" href="#main">
+          Skip to content
+        </a>
         {isDemo() ? <DemoBanner /> : null}
         {children}
       </body>

@@ -110,9 +110,6 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             .join(" · ")}
         </div>
       ) : null}
-      <a className="skip" href="#main">
-        Skip to content
-      </a>
       <div className="shell admin">
         <header className="topbar admtop">
           <Logo href="/admin" tag="Admin" clipId="ca" />

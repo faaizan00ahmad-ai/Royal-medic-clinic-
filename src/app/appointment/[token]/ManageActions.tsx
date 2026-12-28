@@ -30,6 +30,7 @@ export function ManageActions({
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
+  const [done, setDone] = useState("");
   const [avail, setAvail] = useState<Avail | null>(null);
   const [date, setDate] = useState<string | null>(null);
   const [slot, setSlot] = useState<string | null>(null);
@@ -60,12 +61,28 @@ export function ManageActions({
     setBusy(false);
     if (!r.ok) return setMsg(r.message);
     setMsg("");
+    // UX audit (B41): say clearly that the move worked and what the new time is.
+    const when = new Intl.DateTimeFormat("en-IE", {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+      timeZone: "Europe/Dublin",
+    }).format(new Date(slot));
+    setDone(`Done. Your appointment is now ${when} (Irish time). We have emailed you the new time.`);
     setMode("idle");
     router.refresh();
   }
 
   return (
     <div style={{ marginTop: 16 }}>
+      {done ? (
+        <p className="alert green" role="status">
+          {done}
+        </p>
+      ) : null}
       {msg ? (
         <p className="alert" role="alert">
           {msg}

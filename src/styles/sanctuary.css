@@ -3552,3 +3552,46 @@ body:has(.sanct) {
 .teamareas small {
   color: var(--mut);
 }
+
+/* UX audit 28 Dec 2026 (G28): on phones, reading text is at least 16 px and
+   secondary/meta lines at least 14.5 px. Small uppercase labels (eyebrows, tags) are unchanged. */
+@media (max-width: 640px) {
+  .sanct .pk-card p,
+  .sanct .pk-ticks li,
+  .sanct .pk-who li,
+  .sanct .sx-three p,
+  .sanct .sx-sos,
+  .sanct .s3-doortxt .s3-doorsub,
+  .sanct .pk-compare td,
+  .sanct .pk-compare th,
+  .sanct .li b {
+    font-size: 16px;
+  }
+  .sanct .small,
+  .sanct .pk-more,
+  .sanct .pk-jump a,
+  .sanct .pk-meta span,
+  .sanct .sx-doc .sx-disc li,
+  .sanct .pk-sos,
+  .sanct .nextcard .nextmeta,
+  .sanct .sx-svc .smeta,
+  .sanct .sx-film figcaption,
+  .sanct .li .r,
+  .sanct .li small,
+  .sanct .note,
+  .sanct .field .hint,
+  .sanct .stat {
+    font-size: 14.5px;
+  }
+}
+
+/* UX audit (G30): keep paragraphs to a comfortable line length on wide screens. */
+.sanct main p:not(.eyebrow) {
+  max-width: 38em; /* about 75 characters a line in Plus Jakarta Sans */
+}
+.sanct .chooser p,
+.sanct .chooser-head p,
+.sanct .sx-center p,
+.sanct .pk-hero p {
+  margin-inline: auto;
+}

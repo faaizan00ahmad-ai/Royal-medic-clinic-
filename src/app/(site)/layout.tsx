@@ -69,9 +69,6 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
 
   return (
     <div className="sanct">
-      <a className="skip" href="#main">
-        Skip to content
-      </a>
       <ShellFrame>
         {banner.on && banner.text ? (
           <div className="banner" role="status">

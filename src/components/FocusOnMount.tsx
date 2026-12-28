@@ -13,3 +13,15 @@ export function FocusHeading({ children, ...rest }: React.HTMLAttributes<HTMLHea
     </h1>
   );
 }
+
+/** Clears the booking wizard's saved details (sessionStorage) once a booking is confirmed. */
+export function ClearBookingDraft() {
+  useEffect(() => {
+    try {
+      sessionStorage.removeItem("rm_booking_details");
+    } catch {
+      /* storage unavailable */
+    }
+  }, []);
+  return null;
+}

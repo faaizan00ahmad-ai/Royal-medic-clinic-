@@ -442,10 +442,15 @@ export function Wizard(p: Props) {
       }
       return setMsg(r.message);
     }
-    try {
-      sessionStorage.removeItem(DRAFT_KEY);
-    } catch {
-      /* ignore */
+    // Keep the typed details while the patient is on the payment page: if they cancel there,
+    // they come back to step 3 with the form still filled. The appointment page clears the
+    // draft once the booking is confirmed (ClearBookingDraft).
+    if (/\/appointment\//.test(r.data.redirect)) {
+      try {
+        sessionStorage.removeItem(DRAFT_KEY);
+      } catch {
+        /* ignore */
+      }
     }
     leaving.current = true;
     window.location.assign(r.data.redirect);
@@ -614,6 +619,15 @@ export function Wizard(p: Props) {
                       setDate(null);
                     }
                     setService(s);
+                    // UX audit (B50): keep the chosen service in the address so a reload or a
+                    // shared link opens at the time step for it.
+                    try {
+                      const u = new URL(window.location.href);
+                      u.searchParams.set("service", s.slug);
+                      window.history.replaceState(window.history.state, "", u);
+                    } catch {
+                      /* ignore */
+                    }
                     go(2);
                   }}
                 >
@@ -704,27 +718,25 @@ export function Wizard(p: Props) {
                 </button>
               </div>
               <div className="days" role="group" aria-label="Days" ref={daysRef}>
-                {avail.days
-                  .filter((d) => d.count || d.open || d.date === date)
-                  .map((d) => (
-                    <button
-                      key={d.date}
-                      type="button"
-                      className={`day${date === d.date ? " sel" : ""}`}
-                      disabled={!d.count}
-                      aria-pressed={date === d.date}
-                      onClick={() => {
-                        setDate(d.date);
-                        setSlot(null);
-                      }}
-                    >
-                      {fmtDay(d.date)}
-                      <br />
-                      <span className="small">
-                        {d.count ? `${d.count} free` : d.open ? "full" : "closed"}
-                      </span>
-                    </button>
-                  ))}
+                {/* UX audit (B09): closed days stay in the strip, greyed and labelled "closed",
+                    so patients can see at a glance which days the clinic is shut. */}
+                {avail.days.map((d) => (
+                  <button
+                    key={d.date}
+                    type="button"
+                    className={`day${date === d.date ? " sel" : ""}`}
+                    disabled={!d.count}
+                    aria-pressed={date === d.date}
+                    onClick={() => {
+                      setDate(d.date);
+                      setSlot(null);
+                    }}
+                  >
+                    {fmtDay(d.date)}
+                    <br />
+                    <span className="small">{d.count ? `${d.count} free` : d.open ? "full" : "closed"}</span>
+                  </button>
+                ))}
               </div>
               {avail.days.every((d) => !d.count) ? (
                 <p className="mut">
